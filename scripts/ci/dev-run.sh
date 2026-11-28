@@ -39,15 +39,17 @@ published() { docker port "$1" "$2/tcp"; }
 
 echo "--- run_back.sh : port, données, options de docker run"
 api=http://localhost:18081
+# Origine du front lancé seul : autorisée par --cors, puis envoyée en en-tête comme le ferait un navigateur.
+origin=http://localhost:14280
 scripts/run_back.sh --name ci-run-back --image "$back_image" --build --port 18081 --data "$volume" \
-  --cors http://localhost:14280 -- --memory 1g
+  --cors "$origin" -- --memory 1g
 get --output /dev/null "$api/actuator/health/readiness"
 [[ $(published ci-run-back 8080) == 127.0.0.1:18081 ]] || fail "le back doit écouter sur 127.0.0.1:18081 seulement"
 [[ $(docker container inspect --format '{{.HostConfig.Memory}}' ci-run-back) == 1073741824 ]] ||
   fail "l'option --memory après -- n'a pas été transmise à docker run"
 pass "port demandé, boucle locale seule, options de docker run transmises"
 email=temoin-run@example.net
-id=$(add_person "$api" "$email" http://localhost:14280)
+id=$(add_person "$api" "$email" "$origin")
 refuses "existe déjà" scripts/run_back.sh --name ci-run-back --image "$back_image" --port 18081
 
 echo "--- run_front.sh : API appelée en direct par le navigateur"
@@ -79,24 +81,26 @@ refuses "n'a pas été lancé par ces scripts" scripts/run_back.sh --name ci-run
 if absent ci-run-other; then fail "un conteneur d'une autre origine a été supprimé"; fi
 docker rm ci-run-other >/dev/null
 
-echo "--- run_all.sh : ports personnalisés, HTTPS, API relayée, données déjà présentes"
+echo "--- run_all.sh : ports personnalisés, API relayée, données déjà présentes"
 run_all() {
   scripts/run_all.sh --name ci-run --front-image "$front_image" --back-image "$back_image" "$@"
 }
-run_all --front-port 15000 --back-port 15001 --https --data "$volume"
-proxy=https://localhost:15000
-SMOKE_INSECURE=1 scripts/smoke_test.sh "$proxy"
+run_all --front-port 15000 --back-port 15001 --data "$volume"
+scripts/smoke_test.sh http://localhost:15000
 get --output /dev/null http://localhost:15001/actuator/health/readiness
-has_person "$proxy/api" "$id" "$email"
+has_person http://localhost:15000/api "$id" "$email"
 run_all --stop
 for name in ci-run-front ci-run-back; do absent "$name" || fail "run_all.sh --stop a laissé $name"; done
 if docker network inspect ci-run-run >/dev/null 2>&1; then fail "run_all.sh --stop a laissé le réseau"; fi
 pass "run_all.sh --stop supprime les conteneurs et le réseau"
 
-echo "--- run_all.sh : ports par défaut, HTTP"
+echo "--- run_all.sh : ports par défaut, HTTPS"
 run_all
 scripts/smoke_test.sh http://localhost:4280
 get --output /dev/null http://localhost:8080/actuator/health/readiness
+run_all --stop
+run_all --https
+SMOKE_INSECURE=1 scripts/smoke_test.sh https://localhost:4280
 run_all --stop
 
 echo "--- run_all.sh : un front qui ne démarre pas arrête aussi le back"
