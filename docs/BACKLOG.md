@@ -174,6 +174,9 @@ la cible au moment de la migration si une version plus récente est sortie.
 
 ## Fait
 
+- [x] ci: contrôle hebdomadaire des scripts développeur (`dev-scripts.yml`, branche `ci/dev-scripts-weekly`, 28/11):
+  `deps.sh`, `app.sh`, `run_*.sh` et les scripts Helm réellement exécutés. Essai sur des runners GitHub: les quatre
+  jobs échouent avec une panne introduite chacun (run 46160823029) et réussissent sans (run 46161104615)
 - [x] ci: un job rejouable porte le nom de son script (`scripts/ci/<job>.sh`), lancé par la CI et par
   `ci_local.sh` (branche `ci/scripts-par-job`, 28/11). Correspondance vérifiée par `scripts/test_ci_scripts.py`
 - [x] outillage: scripts pour tester la CI à la main (`ci_local.sh`, lancement manuel) et pour utiliser l'application

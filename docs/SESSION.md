@@ -5,19 +5,27 @@ lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `
 
 **Dernière mise à jour: 28/11/2026**
 
-## Dernier lot: un script par job (PR #66, 28/11)
+## Dernier lot: contrôle hebdomadaire des scripts développeur (28/11)
+
+Workflow `dev-scripts.yml` (lundi 04 h 30 UTC et à la main, rien de publié, pas de déclenchement sur push ni PR):
+jobs `dev-deps`, `dev-app`, `dev-run`, `dev-helm`, rejouables par `ci_local.sh` (hors `all`). Vérifié: les trois
+premiers sur le poste; les quatre sur des runners GitHub, chacun en échec avec une panne introduite (run
+46160823029) puis réussi sans (run 46161104615). `dev-helm` pas lancé sur le poste. **À constater: le premier
+lancement programmé, le lundi 30/11.** GitHub suspend les lancements programmés après 60 jours sans activité.
+L'autorisation de fusionner valait pour ce lot: **la redemander**.
+
+## Lot précédent: un script par job (PR #66, 28/11)
 
 Chaque job rejouable de `ci.yml` lance `scripts/ci/<job>.sh`, que `ci_local.sh <job>` lance aussi (les anciennes
 étapes `test`, `infra` et `compose` n'existent plus). Vérifié: `ci_local.sh all` sur le poste; les deux chemins de
 `ci/staging.sh` sur des runners GitHub (minikube, et « version prévue » avec les empreintes de `v0.2.4`, run
-46080588509). L'autorisation de fusionner valait pour ce lot: **la redemander**. Reste possible: essais réels des
-scripts des développeurs (`app.sh`, `run_*.sh`, Helm), que la CI ne joue pas.
+46080588509).
 
 Documentation alignée ensuite (branche `docs/scripts-par-job`): déploiement, tests, livrable 02 et son `.docx`,
 passages périmés du backlog et de ces notes. Schéma inchangé (noms des jobs identiques). L'autorisation de fusionner
 valait pour ce lot: **la redemander**.
 
-## Lot précédent: documentation et scripts (27/11)
+## Lot du 27/11: documentation et scripts
 
 - PR #59 à #62: `standalone` supprimée, images construites à partir des artefacts des tests, jobs de build supprimés,
   Checkstyle et SpotBugs dans `test-back` et dans Sonar, `v0.2.4` **promue**, retours arrière essayés.
