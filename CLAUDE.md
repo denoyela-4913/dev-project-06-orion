@@ -25,8 +25,9 @@ et outils, ce fichier est la seule mémoire commune).
 ## Commandes
 
 `README.md` décrit les scripts. Toute la CI sur le poste : `scripts/ci_local.sh all` (hors Sonar et publication).
-**Un job rejouable de `ci.yml` lance `scripts/ci/<nom du job>.sh`** : les contrôles s'écrivent dans ces scripts, pas
-dans le YAML (`scripts/test_ci_scripts.py` vérifie les noms).
+**Un job rejouable de `ci.yml` ou de `dev-scripts.yml` lance `scripts/ci/<nom du job>.sh`** : les contrôles s'écrivent dans ces scripts, pas
+dans le YAML (`scripts/test_ci_scripts.py` vérifie les noms). Après avoir modifié `app.sh`, `run_*.sh`, `deps.sh` ou
+les scripts Helm : `gh workflow run dev-scripts.yml --ref <branche>` (sinon, contrôle le lundi seulement).
 
 ```bash
 # Back (http://localhost:8080) puis front (http://localhost:4200); arrêt: Ctrl+C
