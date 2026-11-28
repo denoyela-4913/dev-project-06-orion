@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# But: rejouer à la main, sur le poste, les jobs de la CI (.github/workflows/ci.yml), avant de pousser.
+# But: rejouer à la main, sur le poste, les jobs de la CI (.github/workflows/ci.yml), avant de pousser, et ceux du
+# contrôle hebdomadaire des scripts développeur (.github/workflows/dev-scripts.yml).
 # Fonctionnement: un job rejouable porte le nom de son script. `ci_local.sh <job>` lance scripts/ci/<job>.sh, le
 # script même que le job lance dans la CI ; ce fichier ne contient aucun contrôle. Chaque script décrit le sien.
 # Usage: scripts/ci_local.sh <job>...      dans l'ordre donné, arrêt au premier échec
-#        scripts/ci_local.sh all           tous les jobs ci-dessous sauf `staging`
+#        scripts/ci_local.sh all           les jobs de la CI, sauf `staging`
 # Jobs: lint test-front test-back coverage infra-check images compose-test e2e scan staging
+#   scripts développeur, hors de `all` : dev-deps
 #   coverage : après test-front et test-back ; compose-test, e2e, scan et staging : après images.
 #   images : reprend les produits des tests si test-front ET test-back ont tourné dans la même commande ; sinon le
 #   Dockerfile compile, pour ne jamais reprendre un produit périmé.
@@ -14,13 +16,15 @@
 set -euo pipefail
 
 all=(lint test-front test-back coverage infra-check images compose-test e2e scan)
-usage() { echo "Usage: $0 all | <${all[*]} staging>..." >&2; exit 2; }
+# Hors de `all` : `staging` demande minikube ; les `dev-*` vérifient les scripts développeur.
+extra=(staging dev-deps)
+usage() { echo "Usage: $0 all | <${all[*]} ${extra[*]}>..." >&2; exit 2; }
 [[ $# -ge 1 ]] || usage
 steps=("$@")
 if [[ "$*" = all ]]; then steps=("${all[@]}"); fi
 # Tout est vérifié avant de commencer : une faute de frappe ne doit pas apparaître après dix minutes.
 for step in "${steps[@]}"; do
-  [[ " ${all[*]} staging " = *" $step "* ]] || usage
+  [[ " ${all[*]} ${extra[*]} " = *" $step "* ]] || usage
 done
 
 # Outils du poste par job (Docker sert presque partout ; les versions de la CI sont dans ci.yml).
@@ -31,6 +35,7 @@ tools_of() {
     coverage) echo python3 git ;;
     infra-check) echo docker helm terraform ;;
     staging) echo docker helm terraform kubectl minikube python3 ;;
+    dev-deps) echo npm java git ;;
   esac
 }
 missing=()

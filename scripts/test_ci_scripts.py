@@ -1,7 +1,7 @@
-"""Correspondance entre les jobs de la CI et les scripts de scripts/ci/, et comportements de ces scripts.
+"""Correspondance entre les jobs des workflows et les scripts de scripts/ci/, et comportements de ces scripts.
 
-La règle est écrite en tête de .github/workflows/ci.yml. Le workflow est lu comme du texte : la bibliothèque standard
-n'a pas d'analyseur YAML.
+La règle est écrite en tête de .github/workflows/ci.yml et vaut aussi pour dev-scripts.yml. Les workflows sont lus
+comme du texte : la bibliothèque standard n'a pas d'analyseur YAML.
 """
 
 import os
@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent
-WORKFLOW = SCRIPTS.parent / ".github" / "workflows" / "ci.yml"
+WORKFLOWS = [SCRIPTS.parent / ".github" / "workflows" / name for name in ("ci.yml", "dev-scripts.yml")]
 # Jobs liés à des services, des droits ou des résultats propres à GitHub : pas de script rejouable.
 GITHUB_ONLY = {"sonar-front", "sonar-back", "sonar-infra", "candidate", "release", "notify"}
 # Variables posées par la CI qui changeraient le comportement des scripts : ces tests tournent aussi dans la CI.
@@ -20,10 +20,16 @@ CI_VARIABLES = ("GITHUB_ACTIONS", "GITHUB_OUTPUT", "IMAGE_ARTIFACTS", "BASE", "P
 
 
 def jobs():
-    """Nom de chaque job du workflow, avec son texte."""
-    body = WORKFLOW.read_text().split("\njobs:\n", 1)[1]
-    parts = re.split(r"^  ([A-Za-z0-9_-]+):\n", body, flags=re.M)
-    return dict(zip(parts[1::2], parts[2::2]))
+    """Nom de chaque job des workflows rejouables, avec son texte."""
+    found = {}
+    for workflow in WORKFLOWS:
+        body = workflow.read_text().split("\njobs:\n", 1)[1]
+        parts = re.split(r"^  ([A-Za-z0-9_-]+):\n", body, flags=re.M)
+        for name, text in zip(parts[1::2], parts[2::2]):
+            # Un nom commun aux deux workflows désignerait un seul script pour deux jobs différents.
+            assert name not in found, f"job en double : {name}"
+            found[name] = text
+    return found
 
 
 def job_scripts():
@@ -47,9 +53,11 @@ class CorrespondenceTests(unittest.TestCase):
 
     def test_ci_local_knows_every_replayable_job(self):
         source = (SCRIPTS / "ci_local.sh").read_text()
-        everything = re.search(r"^all=\(([^)]*)\)$", source, flags=re.M).group(1).split()
-        # `staging` demande un cluster : accepté, mais hors de `all`.
-        self.assertEqual(sorted([*everything, "staging"]), sorted(job_scripts()))
+        lists = {name: re.search(rf"^{name}=\(([^)]*)\)$", source, flags=re.M).group(1).split()
+                 for name in ("all", "extra")}
+        self.assertEqual(sorted(lists["all"] + lists["extra"]), sorted(job_scripts()))
+        # `all` ne demande pas de cluster et ne lance pas les essais des scripts développeur.
+        self.assertEqual([name for name in lists["all"] if name == "staging" or name.startswith("dev-")], [])
 
     def test_job_scripts_are_executable_and_documented(self):
         for path in (SCRIPTS / "ci").glob("*.sh"):
@@ -139,6 +147,18 @@ class StagingJobTests(JobScriptCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(output.read_text(), "version=9.8.7\n")
         self.assertNotIn("kind load", self.calls())
+
+
+class DevScriptJobTests(JobScriptCase):
+    """Les refus qui protègent le poste : rien ne doit être modifié ni supprimé."""
+
+    def test_dev_deps_refuses_to_start_over_a_modified_lock(self):
+        self.fake("git", 'echo " M back/gradle.lockfile"')
+        self.fake("npm")
+        result = self.run_job("dev-deps")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("modifications sont en cours", result.stderr)
+        self.assertNotIn("npm", self.calls())
 
 
 if __name__ == "__main__":
