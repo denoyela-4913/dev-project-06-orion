@@ -85,6 +85,8 @@ produite ni publiée, aucun déploiement, aucune notification, aucune mesure.
   (`scripts/ci/<job>.sh`), que `ci_local.sh <job>` lance aussi. Les contrôles s'écrivent dans ces scripts ; le
   workflow décrit les déclencheurs, les outils, les artefacts et les droits. Un test vérifie la correspondance des
   noms. Les analyses SonarQube et la publication, qui dépendent de GitHub, ne se rejouent pas.
+- **Scripts des développeurs** : la CI n'ayant pas besoin d'eux, un workflow hebdomadaire, lançable à la main, les
+  exécute réellement (application avec Docker, conteneurs réglables, dépendances, Helm sur minikube).
 - Fréquence d'intégration : au moins une PR par jour de travail sur une fonctionnalité ; branches de moins de
   quelques jours.
 - Critère de réussite : tous les jobs obligatoires verts (lint, tests, build, scans).
