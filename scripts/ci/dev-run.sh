@@ -79,14 +79,13 @@ refuses "n'a pas été lancé par ces scripts" scripts/run_back.sh --name ci-run
 if absent ci-run-other; then fail "un conteneur d'une autre origine a été supprimé"; fi
 docker rm ci-run-other >/dev/null
 
-echo "--- run_all.sh : ports personnalisés, API relayée, données déjà présentes"
+echo "--- run_all.sh : ports personnalisés, HTTPS, API relayée, données déjà présentes"
 run_all() {
   scripts/run_all.sh --name ci-run --front-image "$front_image" --back-image "$back_image" "$@"
 }
-run_all --front-port 15000 --back-port 15001 --data "$volume"
-# Adresse du front, qui relaie l'API : HTTP sur la boucle locale, le mode par défaut de run_all.sh.
-proxy=http://localhost:15000
-scripts/smoke_test.sh "$proxy"
+run_all --front-port 15000 --back-port 15001 --https --data "$volume"
+proxy=https://localhost:15000
+SMOKE_INSECURE=1 scripts/smoke_test.sh "$proxy"
 get --output /dev/null http://localhost:15001/actuator/health/readiness
 has_person "$proxy/api" "$id" "$email"
 run_all --stop
@@ -94,13 +93,10 @@ for name in ci-run-front ci-run-back; do absent "$name" || fail "run_all.sh --st
 if docker network inspect ci-run-run >/dev/null 2>&1; then fail "run_all.sh --stop a laissé le réseau"; fi
 pass "run_all.sh --stop supprime les conteneurs et le réseau"
 
-echo "--- run_all.sh : ports par défaut, HTTPS"
+echo "--- run_all.sh : ports par défaut, HTTP"
 run_all
 scripts/smoke_test.sh http://localhost:4280
 get --output /dev/null http://localhost:8080/actuator/health/readiness
-run_all --stop
-run_all --https
-SMOKE_INSECURE=1 scripts/smoke_test.sh https://localhost:4280
 run_all --stop
 
 echo "--- run_all.sh : un front qui ne démarre pas arrête aussi le back"
