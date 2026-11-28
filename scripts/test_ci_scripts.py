@@ -152,6 +152,25 @@ class StagingJobTests(JobScriptCase):
 class DevScriptJobTests(JobScriptCase):
     """Les refus qui protègent le poste : rien ne doit être modifié ni supprimé."""
 
+    def fake_minikube(self, existing_namespace):
+        self.fake("minikube")
+        self.fake("helm")
+        self.fake("kubectl", f'''case "$*" in
+"config current-context") echo minikube ;;
+"get namespace {existing_namespace}") exit 0 ;;
+"get namespace "*) exit 1 ;;
+esac''')
+
+    def test_dev_helm_never_touches_an_existing_installation(self):
+        for namespace in ("microcrm-dev", "microcrm-staging"):
+            with self.subTest(namespace=namespace):
+                self.fake_minikube(namespace)
+                result = self.run_job("dev-helm")
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn(f"{namespace} existe déjà", result.stderr)
+                self.assertNotIn("delete namespace", self.calls())
+                self.assertNotIn("docker", self.calls())
+
     def test_dev_deps_refuses_to_start_over_a_modified_lock(self):
         self.fake("git", 'echo " M back/gradle.lockfile"')
         self.fake("npm")
