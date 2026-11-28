@@ -84,9 +84,11 @@ run_all() {
   scripts/run_all.sh --name ci-run --front-image "$front_image" --back-image "$back_image" "$@"
 }
 run_all --front-port 15000 --back-port 15001 --data "$volume"
-scripts/smoke_test.sh http://localhost:15000
+# Adresse du front, qui relaie l'API : HTTP sur la boucle locale, le mode par défaut de run_all.sh.
+proxy=http://localhost:15000
+scripts/smoke_test.sh "$proxy"
 get --output /dev/null http://localhost:15001/actuator/health/readiness
-has_person http://localhost:15000/api "$id" "$email"
+has_person "$proxy/api" "$id" "$email"
 run_all --stop
 for name in ci-run-front ci-run-back; do absent "$name" || fail "run_all.sh --stop a laissé $name"; done
 if docker network inspect ci-run-run >/dev/null 2>&1; then fail "run_all.sh --stop a laissé le réseau"; fi
