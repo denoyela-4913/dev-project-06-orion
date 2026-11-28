@@ -148,6 +148,24 @@ gh workflow run ci.yml --ref <branche>     # ou onglet Actions, « Run workflow 
 gh run watch
 ```
 
+**Scripts développeur** : la CI n'a pas besoin d'eux ; le workflow *Scripts développeur* (`dev-scripts.yml`) les
+exécute réellement chaque lundi à 04 h 30 UTC, sans rien publier. Même règle de noms.
+
+| Job et script de `scripts/ci/` | Scripts exécutés | Sur le poste |
+|---|---|---|
+| `dev-deps` | `deps.sh` : les verrous ne doivent pas changer | Node, JDK 21 |
+| `dev-app` | `app.sh` en dev et staging, données de staging conservées | Docker ; ports 4280, 4281, 4443, 8080 libres |
+| `dev-run` | `run_back.sh`, `run_front.sh`, `run_all.sh` | Docker ; ports 4280, 8080, 14280, 14443, 15000, 15001, 18081 libres |
+| `dev-helm` | `helm-deploy.sh`, `install-*.sh`, `upgrade-*.sh` | minikube démarré, sans espace `microcrm-dev` ni `microcrm-staging` |
+
+```shell
+scripts/ci_local.sh dev-deps dev-app dev-run     # hors de `all` ; ajouter dev-helm avec minikube
+gh workflow run dev-scripts.yml --ref <branche>  # après avoir modifié un de ces scripts : rien ne le lance sur une PR
+```
+
+`dev-app` et `dev-run` utilisent des noms, volumes et images réservés. `dev-helm`, comme `helm-deploy.sh`,
+reconstruit les images `microcrm-*:local`, et ne supprime que les espaces de noms qu'il a créés.
+
 Chaque script de `scripts/ci/` se lance aussi seul. `ci_test.sh <front|back>` et `build_images.sh [artifacts]` sont
 les outils qu'ils appellent. Autres commandes de test : [`docs/TESTS.md`](./docs/TESTS.md).
 
@@ -160,8 +178,8 @@ les outils qu'ils appellent. Autres commandes de test : [`docs/TESTS.md`](./docs
 | `compose.sh` | Compose par environnement | `<env> <commande compose>` |
 | `helm-deploy.sh` | Helm sur minikube (`lib_minikube.sh`) | `install\|upgrade\|status\|open\|uninstall <dev\|staging>` ; `SKIP_BUILD`, `LOCAL_PORT` |
 | `install-*.sh`, `upgrade-*.sh` | raccourcis de `helm-deploy.sh` | aucun |
-| `ci_local.sh` | rejouer la CI | `all` ou noms de jobs |
-| `ci/<job>.sh` | ce que fait le job de même nom (`lib_ci.sh`) | aucun ; variables en tête de fichier |
+| `ci_local.sh` | rejouer la CI et le contrôle des scripts développeur | `all` ou noms de jobs |
+| `ci/<job>.sh` | ce que fait le job de même nom (`lib_ci.sh`, `lib_dev.sh`) | aucun ; variables en tête de fichier |
 | `ci_test.sh` | tests dans l'étape de compilation, produit extrait | `<front\|back>` |
 | `build_images.sh` | images front et back | `[dossier des artefacts]` ; `IMAGE_TAG` |
 | `deps.sh` | dépendances : installation verrouillée, verrous, retards | `install\|lock\|outdated [front\|back\|all]` |
