@@ -1,0 +1,34 @@
+# Contrôle hebdomadaire des scripts développeur. La CI n'a besoin ni de app.sh, ni de run_*.sh, ni de
+# helm-deploy.sh : une régression passerait inaperçue. Chaque job les exécute réellement. Rien n'est publié.
+# Même règle que ci.yml : le job `<nom>` lance scripts/ci/<nom>.sh, rejouable par `scripts/ci_local.sh <nom>` ;
+# les contrôles s'écrivent dans le script, pas ici. Un échec envoie la notification GitHub habituelle d'un workflow
+# en échec. Pas de déclenchement sur push ni sur PR (décision du 28/11) : après avoir modifié un de ces scripts,
+# lancer à la main : `gh workflow run dev-scripts.yml --ref <branche>`.
+name: Scripts développeur
+
+on:
+  schedule:
+    # Le lundi à 04 h 30 UTC, avant le scan de sécurité. GitHub suspend les lancements programmés d'un dépôt public
+    # resté 60 jours sans activité.
+    - cron: '30 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dev-deps:
+    runs-on: ubuntu-26.04 # cf. justification dans ci.yml
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24 # cf. justification dans ci.yml
+          package-manager-cache: false # cf. justification dans ci.yml
+      # Seul job qui lance Gradle hors du Dockerfile, comme un développeur. JDK 21, celui du Dockerfile (LTS).
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: scripts/ci/dev-deps.sh
