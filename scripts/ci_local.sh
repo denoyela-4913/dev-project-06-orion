@@ -6,7 +6,7 @@
 # Usage: scripts/ci_local.sh <job>...      dans l'ordre donné, arrêt au premier échec
 #        scripts/ci_local.sh all           les jobs de la CI, sauf `staging`
 # Jobs: lint test-front test-back coverage infra-check images compose-test e2e scan staging
-#   scripts développeur, hors de `all` : dev-deps
+#   scripts développeur, hors de `all` : dev-deps dev-app dev-run
 #   coverage : après test-front et test-back ; compose-test, e2e, scan et staging : après images.
 #   images : reprend les produits des tests si test-front ET test-back ont tourné dans la même commande ; sinon le
 #   Dockerfile compile, pour ne jamais reprendre un produit périmé.
@@ -17,7 +17,7 @@ set -euo pipefail
 
 all=(lint test-front test-back coverage infra-check images compose-test e2e scan)
 # Hors de `all` : `staging` demande minikube ; les `dev-*` vérifient les scripts développeur.
-extra=(staging dev-deps)
+extra=(staging dev-deps dev-app dev-run)
 usage() { echo "Usage: $0 all | <${all[*]} ${extra[*]}>..." >&2; exit 2; }
 [[ $# -ge 1 ]] || usage
 steps=("$@")
@@ -36,6 +36,7 @@ tools_of() {
     infra-check) echo docker helm terraform ;;
     staging) echo docker helm terraform kubectl minikube python3 ;;
     dev-deps) echo npm java git ;;
+    dev-app | dev-run) echo docker curl ;;
   esac
 }
 missing=()
