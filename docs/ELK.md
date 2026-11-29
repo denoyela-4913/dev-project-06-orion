@@ -1,6 +1,7 @@
 # Étude : mise en place d'une pile ELK
 
-Étude du 29/11/2026. **Rien n'est mis en place** : ce document propose où insérer ELK et comment.
+Étude du 29/11/2026. **ELK n'est pas en place** : ce document propose où l'insérer et comment. Seul le lot 1
+(journaux JSON sans adresse) est réalisé ; la section « État actuel » décrit la situation à la date de l'étude.
 
 ## Demande du sujet (étape 4)
 
@@ -40,8 +41,8 @@ Filebeat s'ajoute aux trois composants demandés pour lire les journaux des cont
 |---|---|
 | `deploy/elk/` | projet Compose **séparé** : configurations, durée de conservation, tableaux de bord exportés |
 | `scripts/elk.sh` | `start`, `stop`, `status`, `logs` |
-| `misc/docker/Caddyfile` | journaux d'accès JSON, sans les appels `/healthz` |
-| Compose et Helm | `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs` pour le back, identique en staging et en production |
+| `misc/docker/Caddyfile` | journaux d'accès JSON, sans les appels `/healthz` (lot 1, fait) |
+| `Dockerfile`, image du back | `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs` et masquage des adresses (lot 1, fait) |
 | `scripts/dora_collect.py` | lecture de l'historique GitHub et envoi vers ELK |
 | `infra-check` | validation des configurations |
 | `dev-scripts.yml` | job `dev-elk` (script `scripts/ci/dev-elk.sh`) : démarrer la pile et retrouver un événement témoin |
@@ -58,20 +59,16 @@ Ordre : **staging Compose** d'abord ; Kubernetes ensuite, avec Filebeat sur chaq
 - Uniquement les conteneurs de MicroCRM.
 - La découverte automatique de Filebeat passe par le socket Docker, qui donne un contrôle très large de la
   machine. Préférer la lecture seule des fichiers de journaux ; **à valider sous WSL**.
-- `LOGGING_STRUCTURED_FORMAT_CONSOLE` (propriété Spring Boot `logging.structured.format.console`) : à
-  confirmer sur la version du projet. En dev, les journaux restent lisibles.
+- `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs` est réglé dans l'image du back (lot 1) : il vaut pour tous les
+  déploiements en conteneur. Sur le poste (`./gradlew bootRun`), les journaux restent en texte.
 
 ### Données personnelles
 
 `/persons/search/findByEmail?email=…` (exposé par Spring Data REST) met une adresse électronique dans l'URL.
-Avant tout stockage :
-
-- masquer les paramètres des URL ;
-- tronquer les adresses IP ;
-- exclure les en-têtes sensibles ;
-- vérifier de même les journaux du back.
-
-Test attendu : une adresse témoin envoyée à l'application n'apparaît nulle part dans les journaux.
+Fait au lot 1, à l'écriture des journaux : paramètres, en-têtes et **adresses IP retirés** (retirées plutôt que
+tronquées, demande de l'utilisateur du 29/11), adresses électroniques masquées, y compris dans les erreurs du back.
+Détail et limites : [`DEPLOIEMENT.md`](DEPLOIEMENT.md), « Journaux ». Conséquence pour les tableaux de bord de
+sécurité : les refus et les erreurs se comptent, mais ne se rattachent pas à une origine.
 
 ### Sécurité
 
@@ -136,7 +133,7 @@ configuration à changer**, pas qu'il serait le seul à convenir.
 
 | Lot | Contenu | Remarque |
 |---|---|---|
-| 1 | journaux JSON du front et du back, masquage, test de l'adresse témoin | un commit `feat` publie une pré-version à la fusion |
+| 1 | **fait** : journaux JSON du front et du back, masquage, test de l'adresse témoin | un commit `feat` publie une pré-version à la fusion |
 | 2 | `deploy/elk/` : installer et vérifier chaque composant, puis les relier | |
 | 3 | tableaux de bord performance et sécurité | |
 | 4 | collecte DORA, définitions et tests | |

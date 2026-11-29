@@ -24,8 +24,8 @@
 commencer, avec les décisions listées dans l'étude (lieu d'exécution, alertes et licence, source des incidents,
 conservation).
 
-- [ ] journaux JSON du front et du back, données personnelles masquées, test avec une adresse témoin
-      (un commit `feat` publie une pré-version à la fusion)
+- [x] journaux JSON du front et du back, adresses électroniques et IP écartées, `check_logs.sh` dans
+      `compose-test` (lot 1, 29/11)
 - [ ] `deploy/elk/` : installer et vérifier chaque composant, puis les relier (staging Compose d'abord)
 - [ ] tableaux de bord performance et sécurité
 - [ ] collecte et définitions des métriques DORA

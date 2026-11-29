@@ -5,7 +5,14 @@ lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `
 
 **Dernière mise à jour: 29/11/2026**
 
-## Dernier lot: étude ELK (29/11)
+## Dernier lot: journaux sans adresse, lot 1 d'ELK (29/11, branche `back/journaux-sans-adresses`)
+
+Caddy écrit accès et erreurs en JSON sans paramètres, en-têtes ni adresses IP; le back écrit en ECS dans son image,
+adresses électroniques masquées (`EmailMaskingLogCustomizer`). Constaté avant correctif: les traces d'erreur du back
+recopiaient les adresses reçues. Détail et limites: `docs/DEPLOIEMENT.md`, « Journaux ». PR préparée à la demande
+de l'utilisateur: **la fusion n'est pas autorisée** (un `feat` publie une pré-version).
+
+## Lot précédent: étude ELK (29/11)
 
 [`docs/ELK.md`](ELK.md): où insérer ELK et comment, métriques DORA, lots proposés. **Rien n'est mis en place**:
 attendre l'accord de l'utilisateur et ses décisions (fin de l'étude). Versions, licence des alertes et
