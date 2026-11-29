@@ -3,18 +3,30 @@
 Fichier de passage de relais entre sessions (Claude CLI, Claude dans VS Code). À mettre à jour à la fin de chaque
 lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `docs/BACKLOG.md`.
 
-**Dernière mise à jour: 28/11/2026**
+**Dernière mise à jour: 29/11/2026**
 
-## Dernier lot: contrôle hebdomadaire des scripts développeur (28/11)
+## Dernier lot: étude ELK (29/11)
+
+[`docs/ELK.md`](ELK.md): où insérer ELK et comment, métriques DORA, lots proposés. **Rien n'est mis en place**:
+attendre l'accord de l'utilisateur et ses décisions (fin de l'étude). Versions, licence des alertes et
+dimensionnement restent à vérifier. L'autorisation de fusionner valait pour ce lot: **la redemander**.
+
+## Lot précédent: contrôle hebdomadaire des scripts développeur (28 et 29/11, PR #69)
 
 Workflow `dev-scripts.yml` (lundi 04 h 30 UTC et à la main, rien de publié, pas de déclenchement sur push ni PR):
 jobs `dev-deps`, `dev-app`, `dev-run`, `dev-helm`, rejouables par `ci_local.sh` (hors `all`). Vérifié: les trois
 premiers sur le poste; les quatre sur des runners GitHub, chacun en échec avec une panne introduite (run
 46160823029) puis réussi sans (run 46161104615). `dev-helm` pas lancé sur le poste. **À constater: le premier
 lancement programmé, le lundi 30/11.** GitHub suspend les lancements programmés après 60 jours sans activité.
+Sur `main` après la fusion (29/11): les quatre jobs réussis (run 46241273008), aucune publication. La PR #69
+remplace la #68 (même contenu, historique sans les essais sur Sonar). Les essais avec panne précèdent la dernière
+version de `dev-run`, sabotée sur le poste seulement.
+Sonar (`shell:S5332`) sur une relecture dans `dev-run`: passer la seule relecture en HTTPS ne suffisait pas;
+l'alerte a disparu avec la création **et** la relecture en HTTPS (cause probable, règle non lue: l'identifiant
+issu d'une requête HTTP).
 L'autorisation de fusionner valait pour ce lot: **la redemander**.
 
-## Lot précédent: un script par job (PR #66, 28/11)
+## Lot du 28/11: un script par job (PR #66)
 
 Chaque job rejouable de `ci.yml` lance `scripts/ci/<job>.sh`, que `ci_local.sh <job>` lance aussi (les anciennes
 étapes `test`, `infra` et `compose` n'existent plus). Vérifié: `ci_local.sh all` sur le poste; les deux chemins de
