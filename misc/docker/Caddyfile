@@ -2,11 +2,50 @@
 	# Caddy ne tourne pas en root: il ne peut pas installer son autorité de certification interne dans le
 	# magasin de confiance du système (sans intérêt dans un conteneur, et source d'une erreur au démarrage).
 	skip_install_trust
+
+	# Tous les journaux de Caddy, accès et erreurs, sortent en JSON sur la sortie standard, sans adresse
+	# électronique ni adresse IP. Le filtre porte sur le journal par défaut : une erreur de relais (back arrêté)
+	# écrit elle aussi la requête complète. Masqué à l'écriture : rien d'identifiant n'est gardé sur le disque.
+	log default {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				# Les en-têtes peuvent porter des adresses (X-Forwarded-For, Referer, Location), des jetons et des
+				# témoins de connexion : aucun n'est gardé.
+				request>headers delete
+				resp_headers delete
+				user_id delete
+				# Paramètres retirés (findByEmail?email=…) ; segment de chemin contenant « @ », encodé ou non, masqué.
+				request>uri multi_regexp {
+					regexp \?.*$ ""
+					regexp [^/]*(@|%40)[^/]* masque
+				}
+				# Textes libres des erreurs : ils peuvent citer l'adresse du client.
+				msg multi_regexp {
+					regexp `(\d{1,3}\.){3}\d{1,3}|\[?([0-9a-fA-F]{0,4}:){2,}[0-9a-fA-F.]*\]?` masque
+					regexp [^\s/?&=]*(@|%40)[^\s/?&]* masque
+				}
+				error multi_regexp {
+					regexp `(\d{1,3}\.){3}\d{1,3}|\[?([0-9a-fA-F]{0,4}:){2,}[0-9a-fA-F.]*\]?` masque
+					regexp [^\s/?&=]*(@|%40)[^\s/?&]* masque
+				}
+			}
+		}
+	}
 }
 
 # SITE_ADDRESS (adresse écoutée): `*` par défaut, soit HTTPS sur 443 avec le certificat interne de Caddy et
 # redirection depuis le port 80. Derrière un ingress qui porte déjà le TLS: `:8080` (HTTP seul).
 {$SITE_ADDRESS:*} {
+	# Journal d'accès : une ligne par requête (méthode, chemin, code, durée), filtrée par les réglages ci-dessus.
+	# Les sondes de santé du front sont écartées : elles noieraient les visites.
+	log
+	log_skip /healthz
+
 	# Compression de toutes les réponses.
 	encode gzip
 
