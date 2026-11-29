@@ -39,15 +39,15 @@ published() { docker port "$1" "$2/tcp"; }
 
 echo "--- run_back.sh : port, données, options de docker run"
 api=http://localhost:18081
+# Origine du front lancé seul, autorisée par --cors.
+origin=http://localhost:14280
 scripts/run_back.sh --name ci-run-back --image "$back_image" --build --port 18081 --data "$volume" \
-  --cors http://localhost:14280 -- --memory 1g
+  --cors "$origin" -- --memory 1g
 get --output /dev/null "$api/actuator/health/readiness"
 [[ $(published ci-run-back 8080) == 127.0.0.1:18081 ]] || fail "le back doit écouter sur 127.0.0.1:18081 seulement"
 [[ $(docker container inspect --format '{{.HostConfig.Memory}}' ci-run-back) == 1073741824 ]] ||
   fail "l'option --memory après -- n'a pas été transmise à docker run"
 pass "port demandé, boucle locale seule, options de docker run transmises"
-email=temoin-run@example.net
-id=$(add_person "$api" "$email" http://localhost:14280)
 refuses "existe déjà" scripts/run_back.sh --name ci-run-back --image "$back_image" --port 18081
 
 echo "--- run_front.sh : API appelée en direct par le navigateur"
@@ -56,9 +56,14 @@ get --output /dev/null http://localhost:14280/healthz
 config=$(get http://localhost:14280/config.js)
 grep -qF "\"apiBaseUrl\": \"$api\"" <<<"$config" || fail "--api-url absent des réglages du front : $config"
 pass "le front est réglé sur l'API demandée"
-code=$(curl --silent --max-time 10 --output /dev/null --write-out '%{http_code}' \
-  -H 'Origin: https://origine-etrangere.invalid' -H 'Content-Type: application/json' -d '{"firstName":"Intrus"}' \
-  "$api/persons")
+# write_code <origine> : code HTTP d'une écriture envoyée à l'API, comme par un navigateur venant de cette origine.
+write_code() {
+  curl --silent --max-time 10 --output /dev/null --write-out '%{http_code}' \
+    -H "Origin: $1" -H 'Content-Type: application/json' -d '{"firstName":"Essai"}' "$api/persons"
+}
+code=$(write_code "$origin")
+[[ $code == 201 ]] || fail "l'origine de --cors doit pouvoir écrire (code $code)"
+code=$(write_code https://origine-etrangere.invalid)
 [[ $code == 403 ]] || fail "une origine absente de --cors doit être refusée (code $code)"
 pass "seule l'origine de --cors peut écrire"
 scripts/run_front.sh --name ci-run-front --stop
@@ -79,18 +84,31 @@ refuses "n'a pas été lancé par ces scripts" scripts/run_back.sh --name ci-run
 if absent ci-run-other; then fail "un conteneur d'une autre origine a été supprimé"; fi
 docker rm ci-run-other >/dev/null
 
-echo "--- run_all.sh : ports personnalisés, API relayée, données déjà présentes"
+echo "--- run_all.sh : ports personnalisés, HTTPS, API relayée, données conservées"
 run_all() {
   scripts/run_all.sh --name ci-run --front-image "$front_image" --back-image "$back_image" "$@"
 }
-run_all --front-port 15000 --back-port 15001 --data "$volume"
-scripts/smoke_test.sh http://localhost:15000
+custom=(--front-port 15000 --back-port 15001 --https --data "$volume")
+base=https://localhost:15000
+run_all "${custom[@]}"
+SMOKE_INSECURE=1 scripts/smoke_test.sh "$base"
 get --output /dev/null http://localhost:15001/actuator/health/readiness
-has_person http://localhost:15000/api "$id" "$email"
+email=temoin-run@example.net
+id=$(add_person "$base/api" "$email" "$base")
+run_all --stop
+run_all "${custom[@]}"
+has_person "$base/api" "$id" "$email"
 run_all --stop
 for name in ci-run-front ci-run-back; do absent "$name" || fail "run_all.sh --stop a laissé $name"; done
 if docker network inspect ci-run-run >/dev/null 2>&1; then fail "run_all.sh --stop a laissé le réseau"; fi
 pass "run_all.sh --stop supprime les conteneurs et le réseau"
+
+echo "--- run_back.sh : relit les données écrites dans le volume"
+scripts/run_back.sh --name ci-run-back --image "$back_image" --port 18081 --data "$volume"
+found=$(get "$api/persons/search/findByEmail?email=$email") || fail "run_back.sh --data : personne témoin absente"
+grep -qF -- "$email" <<<"$found" || fail "run_back.sh --data : réponse sans la personne témoin : $found"
+pass "run_back.sh --data retrouve la donnée du volume"
+scripts/run_back.sh --name ci-run-back --stop
 
 echo "--- run_all.sh : ports par défaut, HTTPS"
 run_all
