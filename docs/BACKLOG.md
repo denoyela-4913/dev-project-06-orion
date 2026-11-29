@@ -15,7 +15,21 @@
   - Raison donnée par l'utilisateur: Caddy s'intègre bien avec ELK pour générer les rapports.
   - À écrire dans `docs/DEPLOIEMENT.md` (et les livrables si concernés). ELK n'est pas en place dans le dépôt:
     vérifier l'argument avant de le rédiger (format des journaux de Caddy, activation des journaux d'accès absente
-    du `Caddyfile`, collecte vers ELK) et le comparer honnêtement à nginx.
+    du `Caddyfile`, collecte vers ELK) et le comparer honnêtement à nginx. Premiers éléments :
+    [`ELK.md`](ELK.md), « Caddy ».
+
+### ELK et métriques DORA (étape 4 du sujet)
+
+Étude du 29/11 : [`ELK.md`](ELK.md). Rien n'est mis en place : **accord de l'utilisateur nécessaire** avant de
+commencer, avec les décisions listées dans l'étude (lieu d'exécution, alertes et licence, source des incidents,
+conservation).
+
+- [ ] journaux JSON du front et du back, données personnelles masquées, test avec une adresse témoin
+      (un commit `feat` publie une pré-version à la fusion)
+- [ ] `deploy/elk/` : installer et vérifier chaque composant, puis les relier (staging Compose d'abord)
+- [ ] tableaux de bord performance et sécurité
+- [ ] collecte et définitions des métriques DORA
+- [ ] job `dev-elk`, documentation, captures et début du rapport de performance
 
 ### Priorité (donnée par l'utilisateur le 26/11): sécurité et accélération de la CI
 
