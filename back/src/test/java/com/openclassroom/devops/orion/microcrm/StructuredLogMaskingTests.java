@@ -31,7 +31,7 @@ class StructuredLogMaskingTests {
     void emailAddressesAreMaskedInMessagesAndStackTraces(CapturedOutput output) {
         try (var context = startWithStructuredLogs()) {
             IllegalArgumentException cause =
-                    new IllegalArgumentException("For input string: \"cause.o'neil@example.net\"");
+                    new IllegalArgumentException("For input string: \"cause.o'neil@example.net\" Outer$Inner");
 
             LOG.error("repere {} {} {} {}", "[jean+crm@example.net]", "/persons?email=encodee%40example.net",
                     "double@@example", "élise@exemple.fr",
@@ -39,7 +39,7 @@ class StructuredLogMaskingTests {
         }
 
         String line = output.getOut().lines().filter(text -> text.contains("repere")).findFirst().orElseThrow();
-        assertThat(line).startsWith("{").contains("\"error\"", "For input string", "masque")
+        assertThat(line).startsWith("{").contains("\"error\"", "For input string", "masque", "Outer$Inner")
                 .doesNotContain("jean", "encodee", "double", "lise", "o'neil", "exception@", "example.net",
                         "exemple.fr");
     }
@@ -47,9 +47,9 @@ class StructuredLogMaskingTests {
     @Test
     void textWithoutAddressIsKept(CapturedOutput output) {
         try (var context = startWithStructuredLogs()) {
-            LOG.info("temoin 100% intact : java.lang.Object, /persons/1, remise %40");
+            LOG.info("temoin 100% intact : java.lang.Object, /persons/1, @Email, remise %40");
         }
 
-        assertThat(output.getOut()).contains("temoin 100% intact : java.lang.Object, /persons/1, remise %40");
+        assertThat(output.getOut()).contains("temoin 100% intact : java.lang.Object, /persons/1, @Email, remise %40");
     }
 }

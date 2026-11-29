@@ -1,5 +1,6 @@
 package com.openclassroom.devops.orion.microcrm;
 
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.springframework.boot.json.JsonWriter;
@@ -16,13 +17,10 @@ import org.springframework.boot.logging.structured.StructuredLoggingJsonMembersC
  */
 public class EmailMaskingLogCustomizer implements StructuredLoggingJsonMembersCustomizer<Object> {
 
-    // Ce qui ne peut pas faire partie d'une adresse telle qu'elle apparaît dans un message : espaces, guillemets,
-    // crochets, séparateurs d'URL. L'apostrophe est permise (o'neil@…).
-    private static final String PART = "[^\\s\"<>()\\[\\]{},;:=?&/\\\\|@]";
-
-    // Quantificateurs possessifs et début imposé en tête de mot : durée proportionnelle à la longueur du texte,
-    // sans retour arrière, même sur une trace très longue.
-    private static final Pattern ADDRESS = Pattern.compile("(?<!" + PART + ")" + PART + "++@++" + PART + "++");
+    // Un mot, tel qu'une adresse apparaît dans un message : sans espaces, guillemets, crochets ni séparateurs
+    // d'URL. L'apostrophe est permise (o'neil@…). Une seule répétition possessive, sans retour arrière : la durée
+    // reste proportionnelle à la longueur du texte, même sur une trace très longue (Sonar S8786).
+    private static final Pattern WORD = Pattern.compile("[^\\s\"<>()\\[\\]{},;:=?&/\\\\|]++");
 
     private static final String MASK = "masque";
 
@@ -37,7 +35,14 @@ public class EmailMaskingLogCustomizer implements StructuredLoggingJsonMembersCu
         }
         // « %40 » : le « @ » d'une adresse dans une URL. Le texte n'est rendu modifié que si une adresse est trouvée.
         String decoded = text.replace("%40", "@");
-        var matcher = ADDRESS.matcher(decoded);
-        return matcher.find() ? matcher.replaceAll(MASK) : text;
+        // quoteReplacement : un mot gardé peut contenir « $ » (classes internes dans une trace).
+        String masked = WORD.matcher(decoded).replaceAll(
+                word -> isAddress(word.group()) ? MASK : Matcher.quoteReplacement(word.group()));
+        return masked.equals(decoded) ? text : masked;
+    }
+
+    // Un « @ » précédé et suivi de quelque chose : « @Annotation » et « @ » seul ne sont pas des adresses.
+    private static boolean isAddress(String word) {
+        return word.indexOf('@') > 0 && !word.endsWith("@");
     }
 }
