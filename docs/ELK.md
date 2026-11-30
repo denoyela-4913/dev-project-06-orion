@@ -1,6 +1,8 @@
 # Étude : mise en place d'une pile ELK
 
-Étude du 29/11/2026. **Rien n'est mis en place** : ce document propose où insérer ELK et comment.
+Étude du 29/11/2026, complétée le 30/11 (adresses IP, contenu, chiffrement). **ELK n'est pas en place** : ce
+document propose où l'insérer et comment. Seul le lot 1 (journaux JSON, adresses électroniques masquées, adresses IP
+gardées) est réalisé ; la section « État actuel » décrit la situation à la date de l'étude.
 
 ## Demande du sujet (étape 4)
 
@@ -40,8 +42,8 @@ Filebeat s'ajoute aux trois composants demandés pour lire les journaux des cont
 |---|---|
 | `deploy/elk/` | projet Compose **séparé** : configurations, durée de conservation, tableaux de bord exportés |
 | `scripts/elk.sh` | `start`, `stop`, `status`, `logs` |
-| `misc/docker/Caddyfile` | journaux d'accès JSON, sans les appels `/healthz` |
-| Compose et Helm | `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs` pour le back, identique en staging et en production |
+| `misc/docker/Caddyfile` | journaux d'accès JSON, sans les appels `/healthz` (lot 1, fait) |
+| `Dockerfile`, image du back | `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs` et masquage des adresses (lot 1, fait) |
 | `scripts/dora_collect.py` | lecture de l'historique GitHub et envoi vers ELK |
 | `infra-check` | validation des configurations |
 | `dev-scripts.yml` | job `dev-elk` (script `scripts/ci/dev-elk.sh`) : démarrer la pile et retrouver un événement témoin |
@@ -58,25 +60,113 @@ Ordre : **staging Compose** d'abord ; Kubernetes ensuite, avec Filebeat sur chaq
 - Uniquement les conteneurs de MicroCRM.
 - La découverte automatique de Filebeat passe par le socket Docker, qui donne un contrôle très large de la
   machine. Préférer la lecture seule des fichiers de journaux ; **à valider sous WSL**.
-- `LOGGING_STRUCTURED_FORMAT_CONSOLE` (propriété Spring Boot `logging.structured.format.console`) : à
-  confirmer sur la version du projet. En dev, les journaux restent lisibles.
+- `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs` est réglé dans l'image du back (lot 1) : il vaut pour tous les
+  déploiements en conteneur. Sur le poste (`./gradlew bootRun`), les journaux restent en texte.
 
-### Données personnelles
+### Contenu des journaux
 
-`/persons/search/findByEmail?email=…` (exposé par Spring Data REST) met une adresse électronique dans l'URL.
-Avant tout stockage :
+Repères tirés du guide de journalisation de l'OWASP :
 
-- masquer les paramètres des URL ;
-- tronquer les adresses IP ;
-- exclure les en-têtes sensibles ;
-- vérifier de même les journaux du back.
+| Sujet | Préconisation | Dans MicroCRM |
+|---|---|---|
+| Chaque événement | quand, où, qui, quoi, type et gravité ; adresse source et identifiant d'interaction recommandés | date, chemin, code, durée, adresse IP ; **pas d'identifiant commun** au front et au back ; pas d'utilisateur (pas d'authentification) |
+| Événements à garder | authentifications, refus d'accès, échecs de validation, actions d'administration, démarrages et arrêts | requêtes et refus HTTP (front), démarrage, avertissements et erreurs (back) ; le reste à ajouter avec les fonctions concernées |
+| À exclure | mots de passe, jetons, clés, données de carte | en-têtes et paramètres d'URL retirés du journal du front |
+| Données personnelles | supprimer ou pseudonymiser ce qui n'est pas utile | adresses électroniques masquées ; noms et téléphones non reconnus |
+| Injection | format structuré, valeurs reçues nettoyées et limitées en taille | JSON ; **taille des valeurs non limitée** par le projet |
 
-Test attendu : une adresse témoin envoyée à l'application n'apparaît nulle part dans les journaux.
+Noms de champs : **ECS**. Le back l'écrit déjà ; les journaux de Caddy ont leur propre JSON, à convertir dans
+Logstash (date, adresse IP, méthode, chemin, code, durée).
 
-### Sécurité
+### Adresses IP
 
-Authentification d'Elasticsearch active, ports limités à `127.0.0.1`, mots de passe dans un fichier `.env` non
-suivi par Git.
+**Décision (30/11, utilisateur) : les adresses IP sont gardées, les analyses en ont besoin.** Le lot 1 écrit
+`remote_ip` et `client_ip` dans les journaux d'accès et d'erreur de Caddy. Le port source et les en-têtes sont retirés.
+
+Une adresse IP est à traiter comme une **donnée personnelle**. Conséquences :
+
+| Sujet | À faire |
+|---|---|
+| Finalité | écrire les analyses prévues (sécurité, origine du trafic…) et s'y tenir ; information des visiteurs et base légale à valider avec la personne chargée de la protection des données si les données sont réelles |
+| Durée | la fixer pour **chaque copie** : journaux Docker, files de Logstash, Elasticsearch, sauvegardes. Repère de la CNIL : 6 mois à 1 an, énoncé pour la journalisation des utilisateurs habilités, pas pour des visiteurs anonymes |
+| Accès | comptes nommés ou par usage, droits minimaux ; qui n'a pas besoin des adresses n'a pas accès à l'index qui les contient. Cacher un champ dans Kibana semble relever des offres payantes |
+| Transport et stockage | chiffrés (voir « Chiffrement ») |
+| Partage | captures et exports du rapport : données d'essai, ou adresses masquées |
+
+**Exactitude, à vérifier avant d'analyser** : `client_ip` vaut aujourd'hui `remote_ip`, l'adresse que voit Caddy.
+
+- Avec Docker (Docker Desktop, WSL, redirection de port), Caddy peut voir une passerelle au lieu du visiteur :
+  **non vérifié** sur ce projet.
+- Derrière un ingress ou un répartiteur, Caddy voit celui-ci : déclarer `trusted_proxies`, limité aux adresses de ce
+  proxy, pour que `client_ip` reprenne l'adresse qu'il transmet. Sans cela, un `X-Forwarded-For` envoyé par un client
+  est ignoré (contrôlé par `check_logs.sh`).
+
+**Dans Elasticsearch** : champ de type `ip` (recherche par plage), par exemple `source.ip` en ECS. La géolocalisation
+(processeur `geoip`) est possible ; ses positions sont estimées.
+
+**Autres techniques, non retenues** : suppression (aucune analyse par origine), troncature (réseau seulement),
+empreinte avec clé (corrélation sans l'adresse, avec Logstash). Elles restent utiles pour un index ou un export
+destiné à un public plus large.
+
+### Adresses électroniques
+
+`/persons/search/findByEmail?email=…` (exposé par Spring Data REST) met une adresse électronique dans l'URL. Au lot 1,
+à l'écriture des journaux : paramètres et en-têtes retirés, adresses électroniques masquées, y compris dans les
+erreurs du back. Détail et limites : [`DEPLOIEMENT.md`](DEPLOIEMENT.md), « Journaux ».
+
+### Chiffrement
+
+**Décision (30/11, utilisateur) : chiffrement prévu en transit et au stockage.** Pour la démonstration, la pile est
+d'abord mise en place **sans chiffrement du disque**, ajouté dans un second temps. Proposition : activer le TLS dès la
+première mise en place.
+
+**En transit**
+
+| Liaison | Protection | Remarque |
+|---|---|---|
+| journaux Docker → Filebeat | aucune liaison réseau | lecture locale de fichiers, à protéger par les droits |
+| Filebeat → Logstash | TLS | à configurer à la main ; certificat de Logstash vérifié par Filebeat |
+| Logstash → Elasticsearch | HTTPS | autorité d'Elasticsearch déclarée dans Logstash ; compte limité à l'écriture |
+| Kibana → Elasticsearch | HTTPS | couvert par l'enrôlement de la configuration automatique, sous ses conditions ; à vérifier avec Compose |
+| navigateur → Kibana | HTTPS | **non activé** par la configuration automatique |
+| script DORA → ELK | HTTPS | compte dédié |
+| entre nœuds Elasticsearch | TLS de transport | requis en production à plusieurs nœuds |
+
+La vérification des certificats n'est pas désactivée. Clés privées et mots de passe ne sont pas commités ;
+les réglages qui l'acceptent vont dans le keystore. Hors ELK, la liaison Caddy → back reste en HTTP sur le réseau
+interne : elle ne transporte pas les journaux.
+
+**Au stockage**
+
+Elasticsearch auto-hébergé ne chiffre pas ses données par défaut : Elastic recommande de chiffrer le **disque**
+(par exemple `dm-crypt`). Le chiffrement doit couvrir toutes les copies : volume d'Elasticsearch, journaux des
+conteneurs, files de Logstash, sauvegardes (chiffrées à part si elles quittent le disque).
+
+Sur le poste WSL, les données sont dans un disque virtuel : chiffrer le disque de la machine hôte (BitLocker, par
+exemple) est la piste à étudier, **non vérifiée**. Le chiffrement du disque protège contre le vol du disque ou de la
+machine éteinte, **pas** contre un compte autorisé ou compromis sur le système en marche.
+
+**En deux temps**
+
+| Temps | Contenu | Données |
+|---|---|---|
+| Démonstration, mise en place | authentification, droits, TLS, ports limités à `127.0.0.1`, durées de conservation ; disque non chiffré | **d'essai uniquement** |
+| Démonstration, second temps | chiffrement du disque et des sauvegardes, puis vérification | d'essai |
+| Données réelles | tout ce qui précède **avant** la première donnée | réelles |
+
+Tant que le disque n'est pas chiffré, les adresses IP sont en clair sur le disque.
+
+### Sécurité, conservation et intégrité
+
+- Authentification d'Elasticsearch active, ports limités à `127.0.0.1`, mots de passe dans un fichier `.env` non
+  suivi par Git.
+- Un compte par usage (collecte, consultation, administration), avec les droits minimaux.
+- Elasticsearch : flux de données et cycle de vie (ILM) pour le renouvellement et la suppression.
+- **Journaux Docker : le projet ne règle pas leur rotation.** À limiter en taille et en nombre, puisqu'ils contiennent
+  les adresses IP ; une limite de taille ne garantit pas une durée.
+- Intégrité : aucun compte de consultation ne peut modifier ni supprimer ; copie protégée selon le risque. Le
+  chiffrement n'y suffit pas.
+- Le journal d'audit d'Elasticsearch (qui a consulté quoi) est classé dans les offres payantes.
 
 ### Tableaux de bord
 
@@ -124,7 +214,8 @@ seront une **démonstration**, à présenter comme telle. Les retours arrière m
   Soit environ 4 Go. Le poste WSL a 7,8 Gio, dont 3,6 disponibles à la mesure : **trop juste** sans augmenter la
   mémoire de WSL ou arrêter d'autres services (minikube, autres piles).
 - **Machine** : `vm.max_map_count` vaut 262144 ; la documentation Docker actuelle demande 1048576.
-- **Conservation** : 7 jours en staging pour commencer (politique ILM), puis ajustement selon le volume mesuré.
+- **Conservation** : 7 jours en staging pour commencer (politique ILM), puis ajustement selon le volume mesuré et la
+  finalité. C'est un choix de départ, pas une norme.
 
 ## Caddy
 
@@ -136,18 +227,23 @@ configuration à changer**, pas qu'il serait le seul à convenir.
 
 | Lot | Contenu | Remarque |
 |---|---|---|
-| 1 | journaux JSON du front et du back, masquage, test de l'adresse témoin | un commit `feat` publie une pré-version à la fusion |
-| 2 | `deploy/elk/` : installer et vérifier chaque composant, puis les relier | |
-| 3 | tableaux de bord performance et sécurité | |
+| 1 | **fait** : journaux JSON du front et du back, masquage, test de l'adresse témoin | un commit `feat` publie une pré-version à la fusion |
+| 2 | `deploy/elk/` : installer et vérifier chaque composant, puis les relier, avec authentification, droits, TLS, cycle de vie et rotation des journaux Docker | données d'essai ; disque non chiffré |
+| 3 | tableaux de bord performance et sécurité (dont analyses par adresse IP) | vérifier d'abord l'adresse réellement vue par Caddy |
 | 4 | collecte DORA, définitions et tests | |
 | 5 | `dev-elk`, documentation, captures, début du rapport de performance | alertes selon la licence |
+| 6 | chiffrement du disque et des sauvegardes, puis vérification | second temps ; obligatoire avant toute donnée réelle |
 
 ## Décisions à prendre
 
 1. Où tourne ELK : poste WSL (staging Compose, proposé) ou hébergement dédié.
 2. Canal d'alerte et licence.
 3. Source des incidents pour DORA (issues `incident` proposées).
-4. Durée de conservation.
+4. Durée de conservation, pour chaque copie.
+5. Analyses qui utilisent les adresses IP (finalité à écrire).
+
+Déjà prises le 30/11 : adresses IP gardées ; chiffrement en transit et au stockage, disque dans un second temps pour la
+démonstration.
 
 ## Sources
 
@@ -159,3 +255,17 @@ Consultées par recherche web ; à revérifier au moment de la mise en place.
 - [Elasticsearch avec Docker](https://www.elastic.co/docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-prod)
 - [Abonnements Elastic](https://www.elastic.co/subscriptions)
 - [Discussion sur les alertes en Basic](https://discuss.elastic.co/t/what-can-i-do-with-kibana-alerts-with-basic-free-and-open-2-subscription/278785)
+
+Ajoutées le 30/11 :
+
+- [OWASP, journalisation](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+- [CNIL, recommandation de 2021 sur la journalisation](https://www.cnil.fr/fr/la-cnil-publie-une-recommandation-relative-aux-mesures-de-journalisation)
+  (un projet révisé a été mis en consultation ; adoption non vérifiée)
+- [Sécurité Elastic](https://www.elastic.co/docs/deploy-manage/security) et
+  [configuration initiale](https://www.elastic.co/docs/deploy-manage/security/self-setup)
+- [Flux de données](https://www.elastic.co/docs/manage-data/data-store/data-streams) et
+  [cycle de vie des index](https://www.elastic.co/docs/manage-data/lifecycle/index-lifecycle-management)
+- [Offres auto-hébergées](https://www.elastic.co/pricing/self-managed) ; sauvegardes chiffrées et connecteurs d'alerte
+  **non confirmés** pour l'offre gratuite
+- [Journaux de Caddy](https://caddyserver.com/docs/caddyfile/directives/log),
+  [processeur `geoip`](https://www.elastic.co/docs/reference/enrich-processor/geoip-processor)
