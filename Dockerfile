@@ -86,6 +86,12 @@ WORKDIR /app
 
 EXPOSE 8080
 
+# Journaux en JSON au format ECS (lisibles par ELK), adresses électroniques masquées (EmailMaskingLogCustomizer).
+# Réglé dans l'image pour valoir partout (Compose, Helm, `docker run`) : en texte simple, rien n'est masqué. La
+# bannière de démarrage, qui n'est pas du JSON, est coupée.
+ENV LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs \
+    SPRING_MAIN_BANNER_MODE=off
+
 # `/data`: emplacement des données quand la base HSQLDB est configurée sur fichier (Compose et Helm en staging et
 # en production). Par défaut la base reste en mémoire.
 USER 10001
