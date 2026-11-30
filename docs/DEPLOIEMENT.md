@@ -50,6 +50,26 @@ docker build --target back -t microcrm-back:local .
 
 `API_BASE_URL` est lu au démarrage : la même image sert à tous les environnements, sans reconstruction.
 
+### Journaux
+
+Les deux images écrivent en JSON sur la sortie standard (`docker logs`, `kubectl logs`).
+
+| Image | Contenu | Retiré ou masqué |
+|---|---|---|
+| front | accès (**adresse IP**, méthode, chemin, code, durée, sans `/healthz`) et erreurs de Caddy | paramètres des URL, port source, en-têtes de requête et de réponse ; segment de chemin contenant `@` |
+| back | format ECS : démarrage, avertissements et erreurs avec leur trace (pas une ligne par requête) | adresses électroniques, dans toutes les valeurs texte |
+
+- Les **adresses IP sont gardées** pour les analyses : ce sont des données personnelles, en clair dans les journaux
+  des conteneurs, dont la rotation n'est pas réglée. Durée, accès et chiffrement : [`ELK.md`](ELK.md).
+- `client_ip` est l'adresse vue par Caddy : derrière un proxy, un ingress ou la redirection de port de Docker, ce peut
+  ne pas être celle du visiteur. Aucun `trusted_proxies` n'est déclaré.
+- Le masquage des adresses électroniques a lieu **à l'écriture** : elles ne sont pas gardées sur le disque.
+- Il est nécessaire côté back : Spring et Tomcat recopient les valeurs reçues dans leurs messages d'erreur.
+- Limites : les noms et numéros de téléphone ne sont pas reconnus. En texte simple (poste de développement, ou
+  `LOGGING_STRUCTURED_FORMAT_CONSOLE` vidée), **le back ne masque rien**.
+- Un journal qui précède cette version peut contenir des adresses.
+- Contrôle : `scripts/check_logs.sh`, lancé par `compose-test` dans les trois environnements.
+
 ### Santé
 
 | Chemin | Image | Sens |
