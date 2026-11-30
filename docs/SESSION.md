@@ -3,9 +3,18 @@
 Fichier de passage de relais entre sessions (Claude CLI, Claude dans VS Code). À mettre à jour à la fin de chaque
 lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `docs/BACKLOG.md`.
 
-**Dernière mise à jour: 29/11/2026**
+**Dernière mise à jour: 30/11/2026**
 
-## Dernier lot: étude ELK (29/11)
+## Dernier lot: journaux avec adresses IP, lot 1 d'ELK (29 et 30/11)
+
+Caddy écrit accès et erreurs en JSON sans paramètres ni en-têtes; le back écrit en ECS dans son image, adresses
+électroniques masquées (`EmailMaskingLogCustomizer`). **Décision du 30/11 (utilisateur): les adresses IP sont gardées**
+(nécessaires aux analyses) et le chiffrement est prévu en transit et au stockage, disque dans un second temps pour la
+démonstration. `docs/ELK.md` complété. Branche `back/journaux-json`: sa PR remplace la #71, qui supprimait les IP.
+**La fusion n'est pas autorisée** (un `feat` publie une pré-version). Vérifié le 30/11 sans Docker (Caddy 2.11.9 et
+jar du back en local): `check_logs.sh` réussit, et échoue avec les IP supprimées ou le back sans masquage.
+
+## Lot précédent: étude ELK (29/11)
 
 [`docs/ELK.md`](ELK.md): où insérer ELK et comment, métriques DORA, lots proposés. **Rien n'est mis en place**:
 attendre l'accord de l'utilisateur et ses décisions (fin de l'étude). Versions, licence des alertes et
@@ -16,8 +25,9 @@ dimensionnement restent à vérifier. L'autorisation de fusionner valait pour ce
 Workflow `dev-scripts.yml` (lundi 04 h 30 UTC et à la main, rien de publié, pas de déclenchement sur push ni PR):
 jobs `dev-deps`, `dev-app`, `dev-run`, `dev-helm`, rejouables par `ci_local.sh` (hors `all`). Vérifié: les trois
 premiers sur le poste; les quatre sur des runners GitHub, chacun en échec avec une panne introduite (run
-46160823029) puis réussi sans (run 46161104615). `dev-helm` pas lancé sur le poste. **À constater: le premier
-lancement programmé, le lundi 30/11.** GitHub suspend les lancements programmés après 60 jours sans activité.
+46160823029) puis réussi sans (run 46161104615). `dev-helm` pas lancé sur le poste. Premier lancement
+programmé constaté le lundi 30/11: réussi (run 46456579187). GitHub suspend les lancements programmés après
+60 jours sans activité.
 Sur `main` après la fusion (29/11): les quatre jobs réussis (run 46241273008), aucune publication. La PR #69
 remplace la #68 (même contenu, historique sans les essais sur Sonar). Les essais avec panne précèdent la dernière
 version de `dev-run`, sabotée sur le poste seulement.

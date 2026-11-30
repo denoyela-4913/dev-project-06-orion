@@ -24,12 +24,15 @@
 commencer, avec les décisions listées dans l'étude (lieu d'exécution, alertes et licence, source des incidents,
 conservation).
 
-- [ ] journaux JSON du front et du back, données personnelles masquées, test avec une adresse témoin
-      (un commit `feat` publie une pré-version à la fusion)
-- [ ] `deploy/elk/` : installer et vérifier chaque composant, puis les relier (staging Compose d'abord)
+- [x] journaux JSON du front et du back, adresses électroniques écartées, adresses IP gardées, `check_logs.sh` dans
+      `compose-test` (lot 1, 29/11)
+- [ ] `deploy/elk/` : installer et vérifier chaque composant, puis les relier (staging Compose d'abord), avec
+      authentification, droits, TLS, cycle de vie et rotation des journaux Docker
 - [ ] tableaux de bord performance et sécurité
 - [ ] collecte et définitions des métriques DORA
 - [ ] job `dev-elk`, documentation, captures et début du rapport de performance
+- [ ] chiffrement du disque et des sauvegardes (second temps pour la démonstration ; avant toute donnée réelle)
+- [ ] vérifier l'adresse IP réellement vue par Caddy (Docker, WSL, ingress) ; `trusted_proxies` si proxy
 
 ### Priorité (donnée par l'utilisateur le 26/11): sécurité et accélération de la CI
 
