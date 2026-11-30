@@ -120,7 +120,7 @@ et `scripts/ci_local.sh compose-test` lance le même.
 | `coverage` | tests des scripts, seuils de couverture | les deux tests |
 | `infra-check` | Helm, parité, ShellCheck, Terraform | – |
 | `images` | images front et back | – |
-| `compose-test` | déploiement des trois environnements | `images` |
+| `compose-test` | déploiement et journaux (sans adresse électronique) des trois environnements | `images` |
 | `e2e` | parcours dans un navigateur | `images` |
 | `scan` | Trivy sur le dépôt et les images | `images` |
 | `staging` | dev et staging avec Terraform, secours compris | `images` ; minikube |
@@ -187,6 +187,7 @@ les outils qu'ils appellent. Autres commandes de test : [`docs/TESTS.md`](./docs
 | `check_parity.sh` | staging identique à la production | aucun |
 | `deploy.sh` | déployer une version : sauvegarde, Helm, test, retour arrière | `<env> <version> [options helm]` |
 | `deploy_demo.sh` | démonstration CD avec Terraform | `<version> [préfixe]` ; `KUBE_CONTEXT` |
+| `check_logs.sh` | journaux d'une application Compose : JSON, visites et erreurs avec adresse IP, aucune adresse électronique | `<URL> <commande compose…>` |
 | `verify_deployment.sh`, `smoke_test.sh` | test de déploiement | `<espace de noms>` ; `<URL>` |
 | `rollback.sh` | retour arrière puis vérification | `<espace> [release] [révision]` |
 | `backup.sh`, `restore.sh` | sauvegarde, restauration (`lib_volume.sh`) | `<espace>` ; `<archive> <espace>`, `CONFIRM=oui` |
