@@ -8,7 +8,7 @@ projets DataShare (P3) et OlympicTracker (P4).
 
 | Dossier | Rôle | Format |
 |---|---|---|
-| [`fiches/`](fiches/) | une fiche par sujet : le concept, un tableau comparatif, le lien avec le code du projet | Markdown (sources) ; images dans [`fiches/img/`](fiches/img/) |
+| [`fiches/`](fiches/) | une fiche par sujet : le concept, un tableau comparatif, le lien avec le code du projet | Markdown (sources), ou HTML pour une page à schémas ; images dans [`fiches/img/`](fiches/img/) |
 | [`flashcards/`](flashcards/) | une série de cartes par sujet, pour la mémorisation | Markdown, cartes `Q:` / `R:` séparées par `---` |
 | [`build/fiches/`](build/fiches/) | PDF des fiches, **générés** : ne pas les modifier à la main | PDF |
 | [`build/flashcards/`](build/flashcards/) | CSV d'import Anki, **générés** : idem | CSV |
@@ -23,6 +23,7 @@ projets DataShare (P3) et OlympicTracker (P4).
 | Qualité et sécurité dans le pipeline | [fiche](fiches/securite-qualite-orion.md) · [PDF](build/fiches/securite-qualite-orion.pdf) | [cartes](flashcards/securite-qualite-orion.md) · [CSV Anki](build/flashcards/securite-qualite-orion.csv) |
 | Les tests | [fiche](fiches/tests-orion.md) · [PDF](build/fiches/tests-orion.pdf) | [cartes](flashcards/tests-orion.md) · [CSV Anki](build/flashcards/tests-orion.csv) |
 | Pense-bête DevOps : Terraform, Ansible, Docker, Compose, Kubernetes, Helm | [fiche](fiches/pense-bete-devops-outils.md) · [PDF](build/fiches/pense-bete-devops-outils.pdf) | [cartes](flashcards/pense-bete-devops-outils.md) · [CSV Anki](build/flashcards/pense-bete-devops-outils.csv) |
+| Ajout et intégration d'une stack ELK (fiche A4 ; ELK pas encore installé) | [fiche](fiches/stack-elk-orion.html) · [PDF](build/fiches/stack-elk-orion.pdf) | — |
 
 ## Conventions
 
@@ -31,7 +32,8 @@ projets DataShare (P3) et OlympicTracker (P4).
 - **Ancrage dans le projet** : chaque fiche a une section « Dans Orion » qui renvoie vers les fichiers
   réels (`Dockerfile`, `ci.yml`, docs du plan…), pour que le cours reste lié au code.
 - **Markdown d'abord** : il se lit sur GitHub et se compare bien dans git. Les fiches `.md` sont les
-  sources ; les fichiers de `build/` en dérivent.
+  sources ; les fichiers de `build/` en dérivent. Exception : une page unique à schémas peut avoir une source
+  `.html` ; GitHub en montre alors le code, la lecture se fait sur le PDF.
 - **Acronymes** : développés à la première occurrence dans la fiche, et une carte dédiée par sigle
   dans les flashcards.
 
@@ -40,6 +42,7 @@ projets DataShare (P3) et OlympicTracker (P4).
 `learning/build.sh [source...]` produit les fichiers dans `build/fiches/` (PDF) et `build/flashcards/`
 (CSV) ; sans argument, toutes les sources sont traitées :
 
+- une fiche `.html` est imprimée telle quelle en PDF ;
 - une fiche `.md` passe par `pandoc` et [`style.css`](style.css), puis Chrome, Chromium ou Edge en mode
   headless imprime le HTML en PDF (les images de `fiches/img/` sont intégrées) ;
 - un fichier de flashcards devient un CSV par [`anki_csv.py`](anki_csv.py) (`python3`), deck

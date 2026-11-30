@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ajout et intégration d'une stack ELK</title>
+<!-- Fiche A4 recto : le HTML est la source (cf. learning/build.sh). Reprend docs/ELK.md. -->
+<style>
+  @page { size: A4; margin: 9mm 10mm; }
+  * { box-sizing: border-box; }
+  body { width: 190mm; margin: 0 auto; color: #1f1b18; font: 8.5pt/1.28 "Liberation Sans", "DejaVu Sans", sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1 { font-size: 16pt; margin: 0; line-height: 1.15; }
+  h2 { font-size: 10.2pt; margin: 1.8mm 0 1mm; border-bottom: 1.5px solid #1f1b18; padding-bottom: .6mm; }
+  p { margin: .8mm 0; }
+  .sub { color: #6a5f57; margin: .6mm 0 0; }
+  .key { background: #fff3dc; border: 1.5px solid #8f4a12; border-radius: 2.5mm; padding: 1.6mm 3mm; margin-top: 1.8mm; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: "Liberation Sans", "DejaVu Sans", sans-serif; font-size: 12px; fill: #1f1b18; }
+  svg .t { font-weight: bold; font-size: 12.5px; }
+  svg .s { font-size: 11px; fill: #4d443d; }
+  .app { fill: #e8f0fb; stroke: #2f5d99; }
+  .elk { fill: #fff3dc; stroke: #8f4a12; }
+  .pipe { fill: #f1eeea; stroke: #6a5f57; }
+  .box { stroke-width: 1.5; }
+  .flow { stroke: #1f1b18; stroke-width: 1.5; fill: none; marker-end: url(#fleche); }
+  .dash { stroke: #8f4a12; stroke-width: 1.5; fill: none; stroke-dasharray: 5 3; marker-end: url(#fleche2); }
+  table { border-collapse: collapse; width: 100%; font-size: 8.1pt; }
+  th, td { text-align: left; vertical-align: top; padding: .5mm 1.4mm; border-bottom: 1px solid #d9d2cb; }
+  th { border-bottom: 1px solid #1f1b18; color: #6a5f57; }
+  code { font: 7.8pt "Liberation Mono", "DejaVu Sans Mono", monospace; background: #f1ece7; padding: 0 .6mm; }
+  .cols { display: flex; gap: 4mm; }
+  .cols > div { flex: 1; }
+  ol, ul { margin: .8mm 0; padding-left: 4.5mm; }
+  li { margin: .3mm 0; }
+  .foot { margin-top: 2mm; color: #6a5f57; font-size: 7.6pt; border-top: 1px solid #d9d2cb; padding-top: 1mm; }
+</style>
+</head>
+<body>
+
+<h1>Ajout et intégration d'une stack ELK dans Orion (MicroCRM)</h1>
+<p class="sub">Fiche du 30/11/2026. <b>ELK n'est pas encore installé</b> : seuls les journaux (lot 1) sont en place ; le reste est une proposition.</p>
+
+<div class="key"><b>L'essentiel :</b> ELK est le <b>carnet de bord central</b> de l'application. Il ne se place
+<b>ni dans la CI ni dans la CD</b> : il tourne <b>à côté de l'application, pendant qu'elle fonctionne</b>.
+La CI vérifie ses fichiers ; l'historique de la CD sert à calculer les métriques DORA.</div>
+
+<h2>1. Où s'insère ELK ?</h2>
+<svg viewBox="0 0 720 176" role="img" aria-label="La CI et la CD livrent l'application ; ELK observe l'application en fonctionnement">
+  <defs>
+    <marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f1b18"/></marker>
+    <marker id="fleche2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8f4a12"/></marker>
+  </defs>
+  <rect class="box pipe" x="2" y="8" width="112" height="56" rx="6"/>
+  <text class="t" x="58" y="31" text-anchor="middle">Code</text><text class="s" x="58" y="48" text-anchor="middle">commit, PR</text>
+  <rect class="box pipe" x="152" y="8" width="166" height="56" rx="6"/>
+  <text class="t" x="235" y="31" text-anchor="middle">CI : vérifier</text><text class="s" x="235" y="48" text-anchor="middle">tests, images, sécurité</text>
+  <rect class="box pipe" x="356" y="8" width="156" height="56" rx="6"/>
+  <text class="t" x="434" y="31" text-anchor="middle">CD : livrer</text><text class="s" x="434" y="48" text-anchor="middle">version, promotion</text>
+  <rect class="box app" x="550" y="8" width="168" height="56" rx="6"/>
+  <text class="t" x="634" y="31" text-anchor="middle">Application en marche</text><text class="s" x="634" y="48" text-anchor="middle">staging Compose d'abord</text>
+  <path class="flow" d="M114 36H150"/><path class="flow" d="M318 36H354"/><path class="flow" d="M512 36H548"/>
+
+  <rect class="box elk" x="520" y="112" width="198" height="60" rx="6"/>
+  <text class="t" x="619" y="134" text-anchor="middle">ELK (à côté)</text>
+  <text class="s" x="619" y="150" text-anchor="middle">projet Compose séparé</text>
+  <text class="s" x="619" y="165" text-anchor="middle">deploy/elk/</text>
+  <path class="flow" d="M690 64V110"/>
+  <text class="s" x="682" y="84" text-anchor="end">journaux de</text><text class="s" x="682" y="98" text-anchor="end">l'application</text>
+
+  <path class="dash" d="M190 64V158H518"/>
+  <text class="s" x="200" y="116">① La CI contrôle les fichiers d'ELK (<tspan font-weight="bold">infra-check</tspan>)</text>
+  <text class="s" x="200" y="151">② Chaque lundi : <tspan font-weight="bold">dev-elk</tspan> le démarre pour de vrai</text>
+
+  <path class="dash" d="M434 64V90H545V110"/>
+  <text class="s" x="426" y="86" text-anchor="end">③ données DORA (GitHub)</text>
+</svg>
+<table>
+  <tr><th style="width:23mm">Étape</th><th>Ce qui change avec ELK</th></tr>
+  <tr><td><b>CI</b> (<code>ci.yml</code>)</td><td>Valide les configurations d'ELK. Elle ne lance pas ELK ; son staging sur cluster jetable ne l'installe pas.</td></tr>
+  <tr><td><b>Hebdomadaire</b></td><td><code>dev-scripts.yml</code> : le job <code>dev-elk</code> démarre la pile, envoie un événement témoin et le retrouve.</td></tr>
+  <tr><td><b>CD</b> (<code>promote.yml</code>)</td><td>N'installe pas ELK. Un script placé près d'ELK <b>va lire</b> son historique sur GitHub (un runner GitHub ne peut pas joindre un ELK local).</td></tr>
+  <tr><td><b>Exécution</b></td><td>ELK lit les journaux de l'application. Il se démarre et s'arrête à part : <b>l'application ne dépend pas de lui</b>.</td></tr>
+</table>
+
+<h2>2. Le trajet d'un journal</h2>
+<svg viewBox="0 0 720 142" role="img" aria-label="Caddy et Spring écrivent des journaux ; Filebeat les ramasse, Logstash les trie, Elasticsearch les range, Kibana les affiche">
+  <rect class="box app" x="2" y="6" width="112" height="52" rx="6"/>
+  <text class="t" x="58" y="28" text-anchor="middle">Front (Caddy)</text><text class="s" x="58" y="45" text-anchor="middle">visites (JSON)</text>
+  <rect class="box app" x="2" y="86" width="112" height="52" rx="6"/>
+  <text class="t" x="58" y="108" text-anchor="middle">Back (Spring)</text><text class="s" x="58" y="125" text-anchor="middle">événements (ECS)</text>
+  <path class="flow" d="M58 60V84"/><text class="s" x="65" y="76">/api</text>
+
+  <rect class="box elk" x="150" y="40" width="120" height="66" rx="6"/>
+  <text class="t" x="210" y="63" text-anchor="middle">Filebeat</text><text class="s" x="210" y="80" text-anchor="middle">le facteur :</text><text class="s" x="210" y="95" text-anchor="middle">ramasse</text>
+  <rect class="box elk" x="300" y="40" width="120" height="66" rx="6"/>
+  <text class="t" x="360" y="63" text-anchor="middle">Logstash</text><text class="s" x="360" y="80" text-anchor="middle">le centre de tri :</text><text class="s" x="360" y="95" text-anchor="middle">met en forme</text>
+  <rect class="box elk" x="450" y="40" width="120" height="66" rx="6"/>
+  <text class="t" x="510" y="63" text-anchor="middle">Elasticsearch</text><text class="s" x="510" y="80" text-anchor="middle">les archives :</text><text class="s" x="510" y="95" text-anchor="middle">range et cherche</text>
+  <rect class="box elk" x="600" y="40" width="118" height="66" rx="6"/>
+  <text class="t" x="659" y="63" text-anchor="middle">Kibana</text><text class="s" x="659" y="80" text-anchor="middle">l'écran :</text><text class="s" x="659" y="95" text-anchor="middle">graphiques</text>
+
+  <path class="flow" d="M114 32H132V60H148"/><path class="flow" d="M114 112H132V86H148"/>
+  <path class="flow" d="M270 73H298"/><path class="flow" d="M420 73H448"/><path class="flow" d="M570 73H598"/>
+  <text class="s" x="360" y="134" text-anchor="middle">Les flèches suivent les données. Kibana interroge Elasticsearch pour les afficher.</text>
+</svg>
+<p><b>Exemple :</b> une recherche par adresse électronique passe par
+<code>/api/persons/search/findByEmail?email=…</code>. ① Caddy note l'appel, le code (200, 404…) et la durée, en
+<b>retirant l'adresse électronique dès l'écriture</b> ; l'adresse IP est gardée. ② Filebeat ramasse la ligne. ③ Logstash la met en
+forme (second filet de masquage). ④ Elasticsearch la range. ⑤ Kibana la compte dans le trafic, les erreurs et les temps de réponse.</p>
+
+<h2>3. Ce qu'il faut ajouter</h2>
+<table>
+  <tr><th style="width:66mm">Où</th><th>Quoi</th></tr>
+  <tr><td><code>misc/docker/Caddyfile</code></td><td><b>Fait :</b> journaux d'accès JSON avec adresse IP, sans adresse électronique ni <code>/healthz</code>.</td></tr>
+  <tr><td><code>Dockerfile</code>, image du back</td><td><b>Fait :</b> <code>LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs</code>, adresses électroniques masquées.</td></tr>
+  <tr><td><code>deploy/elk/</code> et <code>scripts/elk.sh</code></td><td>Les 4 composants, leurs réglages et tableaux de bord ; <code>start</code>, <code>stop</code>, <code>status</code>, <code>logs</code>.</td></tr>
+  <tr><td><code>scripts/dora_collect.py</code></td><td>Fréquence de déploiement, délai de livraison, taux d'échec, temps de rétablissement.</td></tr>
+  <tr><td><code>scripts/ci/infra-check.sh</code>, <code>dev-elk.sh</code></td><td>Contrôle des fichiers, puis essai réel hebdomadaire.</td></tr>
+</table>
+
+<div class="cols">
+<div>
+<h2>4. Dans quel ordre ?</h2>
+<ol>
+  <li><b>Fait :</b> journaux JSON et <b>masquage</b>, testés avec une adresse témoin.</li>
+  <li>Installer et vérifier chaque composant, puis les relier (staging).</li>
+  <li>Tableaux de bord performance et sécurité.</li>
+  <li>Métriques DORA.</li>
+  <li>Test <code>dev-elk</code>, documentation, captures.</li>
+  <li>Chiffrement du disque et des sauvegardes.</li>
+</ol>
+<p>Kubernetes viendra ensuite : un Filebeat sur chaque nœud.</p>
+</div>
+<div>
+<h2>5. Points de vigilance</h2>
+<ul>
+  <li><b>IP gardées</b> (données personnelles) : TLS dès le début ; disque chiffré ensuite en démo (données d'essai), avant toute donnée réelle.</li>
+  <li><b>Accès :</b> mot de passe, <code>127.0.0.1</code>, secrets hors de Git ; éviter le socket Docker.</li>
+  <li><b>Mémoire :</b> environ 4 Go (estimé), à ajuster sous WSL. <b>Conservation :</b> 7 jours au départ.</li>
+  <li><b>Limites :</b> ni erreurs du navigateur, ni processeur ou disponibilité.</li>
+  <li><b>DORA :</b> une démonstration ; incidents et retours arrière à noter.</li>
+  <li><b>À vérifier :</b> version 9.x, alertes (peut-être payantes).</li>
+</ul>
+</div>
+</div>
+
+<p class="foot">Détails, définitions DORA et sources : <code>docs/ELK.md</code>. ECS (Elastic Common Schema) : format commun des champs d'un journal. DORA : 4 mesures de la performance de livraison.</p>
+</body>
+</html>
