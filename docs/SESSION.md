@@ -5,14 +5,16 @@ lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `
 
 **Dernière mise à jour: 30/11/2026**
 
-## Dernier lot: journaux avec adresses IP, lot 1 d'ELK (29 et 30/11)
+## Dernier lot: journaux avec adresses IP, lot 1 d'ELK (29 et 30/11, PR #72), et fiche A4
 
 Caddy écrit accès et erreurs en JSON sans paramètres ni en-têtes; le back écrit en ECS dans son image, adresses
 électroniques masquées (`EmailMaskingLogCustomizer`). **Décision du 30/11 (utilisateur): les adresses IP sont gardées**
 (nécessaires aux analyses) et le chiffrement est prévu en transit et au stockage, disque dans un second temps pour la
-démonstration. `docs/ELK.md` complété. Branche `back/journaux-json`: sa PR remplace la #71, qui supprimait les IP.
-**La fusion n'est pas autorisée** (un `feat` publie une pré-version). Vérifié le 30/11 sans Docker (Caddy 2.11.9 et
-jar du back en local): `check_logs.sh` réussit, et échoue avec les IP supprimées ou le back sans masquage.
+démonstration. `docs/ELK.md` complété. La #72 remplace la #71 (fermée sans fusion, branche
+`back/journaux-sans-adresses` conservée). Fusionnée avec accord: CI de `main` réussie (run 46515044805), pré-version
+**v0.3.0** (la dernière version stable reste v0.2.4; aucune promotion lancée). Fiche A4:
+`learning/fiches/stack-elk-orion.html`. L'autorisation de fusionner valait pour ces deux PR: **la redemander**.
+Reste à vérifier avant les analyses: l'adresse IP réellement vue par Caddy (Docker, WSL, ingress).
 
 ## Lot précédent: étude ELK (29/11)
 
