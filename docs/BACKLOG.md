@@ -26,8 +26,9 @@ conservation).
 
 - [x] journaux JSON du front et du back, adresses électroniques écartées, adresses IP gardées, `check_logs.sh` dans
       `compose-test` (lot 1, 29/11)
-- [ ] `deploy/elk/` : installer et vérifier chaque composant, puis les relier (staging Compose d'abord), avec
-      authentification, droits, TLS, cycle de vie et rotation des journaux Docker
+- [x] `deploy/elk/` : pile reliée, authentification, droits, TLS, cycle de vie et rotation des journaux Docker
+      (lot 2, 01/12 ; essayée en environnement dev sur le poste)
+- [ ] ELK : recoller les lignes de journal de plus de 16 Ko (essai T10 en échec)
 - [ ] tableaux de bord performance et sécurité
 - [ ] collecte et définitions des métriques DORA
 - [ ] job `dev-elk`, documentation, captures et début du rapport de performance

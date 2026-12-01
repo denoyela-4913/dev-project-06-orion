@@ -3,9 +3,16 @@
 Fichier de passage de relais entre sessions (Claude CLI, Claude dans VS Code). À mettre à jour à la fin de chaque
 lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `docs/BACKLOG.md`.
 
-**Dernière mise à jour: 30/11/2026**
+**Dernière mise à jour: 01/12/2026**
 
-## Dernier lot: journaux avec adresses IP, lot 1 d'ELK (29 et 30/11, PR #72), et fiche A4
+## Dernier lot: pile ELK, lot 2 (01/12, branche `ci/elk`)
+
+`deploy/elk/` et `scripts/elk.sh`; essais `scripts/elk_check.py`: 14/15 sur le poste, **T10 en échec** (lignes de plus
+de 16 Ko non recollées). **Constat: `source.ip` est la passerelle Docker, pas le visiteur.** Détail: `docs/ELK.md`.
+Mandat du 01/12: commit, push, PR et fusion autorisés **jusqu'à 9 h 30 ce jour-là seulement**; ensuite redemander.
+Le mandat de la nuit précédente a expiré à 6 h sans résultat. Non faits: tableaux de bord, DORA, `dev-elk`.
+
+## Lot précédent: journaux avec adresses IP, lot 1 d'ELK (29 et 30/11, PR #72), et fiche A4
 
 Caddy écrit accès et erreurs en JSON sans paramètres ni en-têtes; le back écrit en ECS dans son image, adresses
 électroniques masquées (`EmailMaskingLogCustomizer`). **Décision du 30/11 (utilisateur): les adresses IP sont gardées**
