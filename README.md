@@ -158,6 +158,7 @@ exécute réellement chaque lundi à 04 h 30 UTC, sans rien publier. Même règl
 | `dev-deps` | `deps.sh` : les verrous ne doivent pas changer | Node, JDK 21 |
 | `dev-app` | `app.sh` en dev et staging, données de staging conservées | Docker ; ports 4280, 4281, 4443, 8080 libres |
 | `dev-run` | `run_back.sh`, `run_front.sh`, `run_all.sh` | Docker ; ports 4280, 8080, 14280, 14443, 15000, 15001, 18081 libres |
+| `dev-elk` | `elk.sh` : relance, 16 essais, collecte DORA, tableaux de bord dans un navigateur | Docker, `gh` ; ports 4280, 5601, 8080, 9200 libres ; environ 5 Gio de mémoire |
 | `dev-helm` | `helm-deploy.sh`, `install-*.sh`, `upgrade-*.sh` | minikube démarré, sans espace `microcrm-dev` ni `microcrm-staging` |
 
 ```shell
@@ -192,6 +193,8 @@ les outils qu'ils appellent. Autres commandes de test : [`docs/TESTS.md`](./docs
 | `elk.sh` | pile ELK : démarrer, arrêter, état, journaux (`docs/ELK.md`) | `start\|stop\|destroy\|status\|logs\|init\|dora [--index]` |
 | `elk_check.py` | essais et mesures de la pile ELK en marche ; arrête puis relance Logstash | `<URL du front>` |
 | `dora_collect.py` | métriques DORA depuis l'historique GitHub (`docs/DORA.md`) | `[--index]` ; `elk.sh dora` |
+| `elk_traffic.py` | trafic d'essai de quatre clients, pour les tableaux de bord | `TRAFFIC_SECONDS` |
+| `elk_captures.sh` | tableaux de bord : données affichées et captures | `ELK_PROJECT`, `CAPTURE_SINCE` |
 | `check_logs.sh` | journaux d'une application Compose : JSON, visites et erreurs avec adresse IP, aucune adresse électronique | `<URL> <commande compose…>` |
 | `check_proxy.sh` | derrière un proxy de confiance, le journal donne l'adresse vue par ce proxy | `<URL> <commande compose…>` |
 | `verify_deployment.sh`, `smoke_test.sh` | test de déploiement | `<espace de noms>` ; `<URL>` |
