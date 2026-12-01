@@ -63,6 +63,16 @@ def verdict(sent, indexed, max_lag_seconds, restarts, out_of_memory):
     return problems
 
 
+def disk_watermarks(settings):
+    """Seuils de disque de la répartition des index : low, high et flood_stage, avec leur marge maximale.
+
+    D'autres réglages contiennent « disk.watermark » (fusion des segments, par exemple) : seul le préfixe exact compte.
+    """
+    prefix = "cluster.routing.allocation.disk.watermark."
+    return {key[len(prefix):]: value for key, value in settings.items()
+            if key.startswith(prefix) and "frozen" not in key}
+
+
 # --- Mesures ---
 
 def random_request():
@@ -197,8 +207,7 @@ class Sizing:
             oom += bool(state["State"]["OOMKilled"])
         max_age = max((s["age_dernier_s"] for s in self.samples), default=0)
         cluster = self.elk("/_cluster/settings?include_defaults=true&flat_settings=true")
-        watermarks = {key.rsplit(".", 2)[-2] if key.endswith(".watermark") else key.split("watermark.")[-1]: value
-                      for key, value in cluster["defaults"].items() if "disk.watermark" in key}
+        watermarks = disk_watermarks(cluster["defaults"])
         added_documents = after["documents"] - before["documents"]
         added_bytes = after["index_octets"] - before["index_octets"]
         peaks = {service: max((s["services"][service]["mem_pct"] for s in self.samples), default=0)
