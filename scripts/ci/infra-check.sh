@@ -66,6 +66,12 @@ for environment in dev staging production; do
 done
 end
 
+title "Terraform AWS : validation et tests (fournisseur simulé, sans compte ni ressource)"
+terraform -chdir=deploy/terraform/aws init -backend=false -input=false -lockfile=readonly
+terraform -chdir=deploy/terraform/aws validate
+terraform -chdir=deploy/terraform/aws test
+end
+
 title "Terraform : tests du module platform (fournisseur simulé, sans cluster)"
 terraform -chdir=deploy/terraform/modules/platform init -backend=false -input=false
 terraform -chdir=deploy/terraform/modules/platform test
