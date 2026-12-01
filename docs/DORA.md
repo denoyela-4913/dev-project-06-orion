@@ -30,19 +30,19 @@ Ne rien y inventer : les essais de panne et de retour arrière ne sont pas des i
 
 ## Mesures
 
-Collecte du 2026-12-01T10:52:28+01:00.
+Collecte du 2026-12-01T11:21:41+01:00.
 
 | Mesure | Production | Staging |
 |---|---|---|
-| Déploiements observés (réussis) | 1 (1) | 12 (12) |
-| Période observée | non mesurable | 3.68 j |
-| **Fréquence** de déploiements réussis | non mesurable | 3.26 par jour |
-| **Délai de livraison** (médiane) | 1.27 h sur 6 commits | 0.57 h sur 53 commits |
-| **Taux d'échec** des changements | 0.0 % (0 sur 1) | 0.0 % (0 sur 12) |
+| Déploiements observés (réussis) | 1 (1) | 14 (14) |
+| Période observée | non mesurable | 3.71 j |
+| **Fréquence** de déploiements réussis | non mesurable | 3.77 par jour |
+| **Délai de livraison** (médiane) | 1.27 h sur 6 commits | 0.52 h sur 62 commits |
+| **Taux d'échec** des changements | 0.0 % (0 sur 1) | 0.0 % (0 sur 14) |
 | **Temps de rétablissement** après incident | non mesurable (0 incident déclaré) | non mesurable (0 incident déclaré) |
 | Reprise du pipeline après échec (indicateur voisin) | non mesurable (0 reprise) | non mesurable (0 reprise) |
 
-CI sur `main` : 68 exécutions terminées, 2 en échec ; durée médiane 2.99 min.
+CI sur `main` : 70 exécutions terminées, 2 en échec ; durée médiane 3.02 min.
 
 ## Comment les lire : ces valeurs sont une démonstration
 

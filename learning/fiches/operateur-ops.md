@@ -29,7 +29,7 @@ Ne jamais commiter ni copier ailleurs `deploy/elk/.env` et `deploy/elk/certs/` (
 | Compte | Sert à | Voit les adresses IP |
 |---|---|---|
 | `microcrm_viewer` | exploiter, analyser | oui |
-| `microcrm_direction` | mesures DORA (collecte pas encore écrite) | non |
+| `microcrm_direction` | mesures DORA (`docs/DORA.md`) | non |
 | `elastic` | administrer | oui |
 
 ## Chercher dans les journaux (syntaxe KQL)
@@ -42,6 +42,12 @@ Ne jamais commiter ni copier ailleurs `deploy/elk/.env` et `deploy/elk/certs/` (
 | avertissements et erreurs du back | `event.dataset : "microcrm.back" and log.level : ("warn" or "error")` |
 
 Ces requêtes n'ont pas été essayées dans l'interface de Kibana : les champs, eux, sont vérifiés par les essais.
+
+## Métriques DORA
+
+`git fetch --tags`, puis `scripts/elk.sh dora` (rapport, environ 2 minutes ; `gh` connecté) ou
+`scripts/elk.sh dora --index` (et envoi dans Kibana, vue « Mesures DORA »). Relançable sans doublon. Valeurs de
+démonstration : un seul déploiement en production.
 
 ## Vérifier la pile
 
