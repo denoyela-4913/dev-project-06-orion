@@ -1,0 +1,76 @@
+# Fiche opérateur « ops » : ELK, déploiement et secours
+
+Commandes à la racine du dépôt. ELK (Elasticsearch, Logstash, Kibana, plus Filebeat) est un projet Compose
+**séparé** : l'application fonctionne sans lui.
+
+## Démarrer et arrêter ELK
+
+| Action | Commande |
+|---|---|
+| 1. application (crée ou recrée les conteneurs) | `scripts/app.sh start` |
+| 2. ELK (plusieurs minutes la première fois) | `scripts/elk.sh start` |
+| état | `scripts/elk.sh status` |
+| journaux d'un service | `scripts/elk.sh logs --tail 50 logstash` |
+| arrêter, **données gardées** | `scripts/elk.sh stop` |
+| arrêter et **effacer les données** | `scripts/elk.sh destroy` |
+
+- Mémoire : environ 3,4 Gio mesurés après un essai de charge. Fermer ce qui est inutile (minikube).
+- `start` est relançable : il garde les mots de passe et les certificats.
+
+## Se connecter à Kibana
+
+1. Ouvrir <https://localhost:5601>. Le certificat vient d'une autorité locale
+   (`deploy/elk/certs/ca/ca.crt`) : le navigateur avertit.
+2. Compte `microcrm_viewer` ; mot de passe : `grep VIEWER_PASSWORD deploy/elk/.env`.
+3. Menu **Discover**, vue « Journaux MicroCRM ».
+
+Ne jamais commiter ni copier ailleurs `deploy/elk/.env` et `deploy/elk/certs/` (ignorés par Git).
+
+| Compte | Sert à | Voit les adresses IP |
+|---|---|---|
+| `microcrm_viewer` | exploiter, analyser | oui |
+| `microcrm_direction` | mesures DORA (collecte pas encore écrite) | non |
+| `elastic` | administrer | oui |
+
+## Chercher dans les journaux (syntaxe KQL)
+
+| Question | Requête |
+|---|---|
+| visites du front | `event.dataset : "microcrm.front.access"` |
+| erreurs HTTP | `http.response.status_code >= 400` |
+| requêtes lentes (plus de 200 ms) | `microcrm.duration_ms > 200` |
+| avertissements et erreurs du back | `event.dataset : "microcrm.back" and log.level : ("warn" or "error")` |
+
+Ces requêtes n'ont pas été essayées dans l'interface de Kibana : les champs, eux, sont vérifiés par les essais.
+
+## Vérifier la pile
+
+`python3 scripts/elk_check.py http://localhost:4280` : 15 essais (TLS, droits, collecte, adresses électroniques,
+charge…). **Il arrête puis relance Logstash** : à ne pas lancer sur une pile en service. `T10` est un échec connu.
+Résultats : sortie standard et `artifacts/elk/report.json`. Quelques essais seulement : `ELK_ONLY="T01 T05"`.
+
+## Dépannage ELK
+
+| Symptôme | À vérifier |
+|---|---|
+| aucun journal dans Kibana | application **recréée** depuis la rotation ? `docker inspect -f '{{.HostConfig.LogConfig.Type}}' microcrm-dev-front-1` doit donner `json-file` |
+| | période choisie en haut à droite de Discover |
+| back visible, mais **pas le front** | version d'avant le correctif de date (événements datés de 1970) : mettre à jour le dépôt, puis `scripts/elk.sh stop` et `start` ; `destroy` efface les anciens événements |
+| | `scripts/elk.sh logs --tail 50 filebeat`, puis `logstash` ; après une relance, attendre une minute |
+| un service reste « unhealthy » | `scripts/elk.sh logs <service>` ; mémoire disponible (`free -h`) |
+| port 9200 ou 5601 pris | `ES_PORT=19200 KIBANA_PORT=15601 scripts/elk.sh start` |
+
+**Limites actuelles :** `source.ip` est la passerelle Docker sur ce poste, pas le visiteur ; les lignes de plus de
+16 Ko perdent leurs champs ; disque non chiffré, donc **données d'essai seulement** ; pas encore de tableaux de bord.
+
+## Déployer et secourir (Kubernetes, minikube)
+
+| Action | Commande |
+|---|---|
+| installer | `minikube start`, puis `scripts/install-dev.sh` ou `install-staging.sh` |
+| état, accès | `scripts/helm-deploy.sh status dev` ; `scripts/helm-deploy.sh open dev` |
+| mettre à niveau | `scripts/upgrade-dev.sh` ou `upgrade-staging.sh` |
+| déployer une version | `scripts/deploy.sh <env> <version>` (sauvegarde en staging, test, retour arrière si échec) |
+| revenir en arrière | `scripts/rollback.sh microcrm-staging` (les données ne changent pas) |
+| sauvegarder | `scripts/backup.sh microcrm-staging` (coupure de service) |
+| restaurer, **efface les données actuelles** | `CONFIRM=oui scripts/restore.sh <archive> microcrm-staging` |

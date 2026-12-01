@@ -1,0 +1,16 @@
+#separator:comma
+#html:true
+#notetype:Basic
+#deck:Orion::operateur-dev
+"Quelle commande démarre l'application complète en dev, et à quelle adresse répond-elle ?",<code>scripts/app.sh start</code> : http://localhost:4280 (API sur le port 8080).
+Comment arrêter le staging Compose sans perdre ses données ?,<code>scripts/app.sh stop staging</code> : les volumes sont conservés.
+Quelle commande Compose efface les données du staging ?,<code>scripts/compose.sh staging down -v</code> : <code>-v</code> supprime les volumes.
+Comment suivre les journaux de l'application ?,"<code>scripts/app.sh logs</code> (Ctrl+C pour sortir, l'application continue)."
+Quel script lance le front et le back avec d'autres ports ?,<code>scripts/run_all.sh --front-port 5000 --back-port 5001</code>.
+Comment arrêter ce que <code>run_all.sh</code> a lancé ?,<code>scripts/run_all.sh --stop</code> ; le volume de <code>--data</code> est conservé.
+À quoi sert <code>--build</code> avec les scripts <code>run_*.sh</code> ?,À reconstruire l'image après un changement de code.
+Pourquoi les ports n'écoutent-ils que sur 127.0.0.1 par défaut ?,L'API n'a pas d'authentification.
+Comment rejouer le job <code>infra-check</code> de la CI sur le poste ?,"<code>scripts/ci_local.sh infra-check</code>, qui lance <code>scripts/ci/infra-check.sh</code>."
+Comment vérifier rapidement qu'une application déployée fonctionne ?,<code>scripts/smoke_test.sh &lt;URL du front&gt;</code>.
+Que signifie en général le code de sortie 2 des scripts du dépôt ?,Les arguments sont faux : lire la ligne « Usage ».
+Comment installer les dépendances aux versions verrouillées ?,<code>scripts/deps.sh install</code>.
