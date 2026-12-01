@@ -1,0 +1,22 @@
+#separator:comma
+#html:true
+#notetype:Basic
+#deck:Orion::base-postgresql-orion
+Pourquoi le back d'Orion ne pouvait-il avoir qu'une seule instance avant ?,Sa base HSQLDB vivait dans le processus du back (fichier <code>/data</code>) : deux copies auraient eu deux bases différentes.
+Qu'apporte une base séparée ?,"Le back ne garde plus de données : on peut lancer plusieurs copies derrière le front, pour la charge et pour des mises à jour progressives."
+"Quelle base a été choisie, et dans quelle version ?","PostgreSQL 18.7, soutenu jusqu'au 14/11/2030 (au-delà de 05/2027), image épinglée par empreinte."
+Qu'est-ce que Flyway ?,"Un outil qui applique des fichiers SQL numérotés (<code>V1__…</code>) une seule fois, dans l'ordre, et enregistre les versions faites (table <code>flyway_schema_history</code>)."
+Pourquoi ne faut-il jamais modifier une migration déjà appliquée ?,Flyway a enregistré son contenu : la changer ferait échouer le contrôle. On ajoute une nouvelle migration (<code>V2</code>…).
+Que fait <code>spring.jpa.hibernate.ddl-auto=validate</code> ?,"Hibernate compare les entités au schéma et fait échouer le démarrage en cas d'écart, au lieu de modifier la base."
+Comment active-t-on PostgreSQL dans le back ?,"Avec le profil Spring <code>postgres</code> (<code>SPRING_PROFILES_ACTIVE=postgres</code>) et <code>SPRING_DATASOURCE_URL</code>, <code>_USERNAME</code> et le mot de passe. Sans lui, HSQLDB reste le défaut."
+Pourquoi les données d'exemple sont-elles désactivées avec le profil <code>postgres</code> ?,La vérification « table vide » puis l'insertion pourrait s'exécuter deux fois en même temps avec deux instances : doublons.
+Que garantit une séquence « par blocs de 50 » ?,Chaque instance du back réserve un bloc de 50 identifiants : deux instances n'obtiennent jamais le même identifiant.
+Où se trouve le mot de passe de la base en staging et en production ?,"Dans le secret Compose <code>deploy/compose/secrets/db_password</code>, créé par <code>scripts/compose.sh</code>, ignoré par Git. Il n'apparaît ni dans l'environnement du conteneur ni dans <code>docker inspect</code>."
+Pourquoi ne faut-il pas supprimer ce fichier tant que le volume <code>db-data</code> existe ?,La base a été initialisée avec ce mot de passe : un nouveau fichier ne serait plus reconnu et le back ne pourrait plus se connecter.
+Pourquoi le secret est-il en 644 dans un dossier en 700 ?,"Compose le monte avec les droits du poste, et l'utilisateur du conteneur n'en est pas propriétaire : en 600, PostgreSQL n'a pas pu le lire (« Permission denied »). La protection vient du dossier."
+Qu'est-ce que le réseau <code>data</code> de Compose ?,"Un réseau interne que seuls le back et la base partagent : le front ne joint pas la base, et la base n'a aucun accès sortant."
+Où se monte le volume de PostgreSQL 18 ?,Sur <code>/var/lib/postgresql</code> (et non plus <code>/var/lib/postgresql/data</code> comme avant la version 18).
+Pourquoi un job <code>test-postgres</code> séparé dans la CI ?,"Les tests de <code>test-back</code> tournent dans un conteneur sans Docker ; Testcontainers a besoin de Docker, donc Gradle tourne directement sur le runner."
+À quoi sert Testcontainers ?,"À lancer un vrai PostgreSQL jetable pendant les essais, pour tester le schéma et rejouer les scénarios de l'API sur la vraie base."
+Comment prouve-t-on que les essais PostgreSQL dépendent de la migration ?,En retirant <code>V1</code> : le démarrage échoue avec « Schema validation: missing table [organization] ».
+Qu'est-ce qui reste un point de panne unique ?,La base elle-même : une seule instance de PostgreSQL. La haute disponibilité de la base est hors du périmètre.
