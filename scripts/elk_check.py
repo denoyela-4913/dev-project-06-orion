@@ -13,7 +13,6 @@ Chaque refus attendu a son témoin positif : une pile muette ne doit pas réussi
 import json
 import os
 import socket
-import ssl
 import statistics
 import subprocess
 import sys
@@ -134,7 +133,8 @@ def check_tls(stack):
         address = urllib.parse.urlsplit(url)
         require(not answers_in_clear(address.hostname, address.port), f"{name} répond en HTTP non chiffré")
         try:
-            urllib.request.urlopen(url, timeout=10, context=ssl.create_default_context())
+            # Sans contexte précisé, le certificat est vérifié avec les autorités du système.
+            urllib.request.urlopen(url, timeout=10)
             raise CheckFailed(f"{name} : certificat accepté sans l'autorité de l'installation")
         except urllib.error.URLError as error:
             require("CERTIFICATE_VERIFY_FAILED" in str(error.reason), f"{name} : erreur inattendue : {error.reason}")
