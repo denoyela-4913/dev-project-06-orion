@@ -271,6 +271,9 @@ vérifier**.
 
 ## Métriques DORA
 
+**Collecte en place** depuis le 01/12 : [`DORA.md`](DORA.md) (définitions, mesures, limites ; incidents déclarés dans un
+fichier versionné, les issues étant désactivées). La suite de cette section est l'étude d'origine.
+
 Les journaux de l'application ne suffisent pas. Un script lancé près d'ELK **va chercher** les données sur
 GitHub, car un runner GitHub ne peut pas joindre un ELK local.
 
