@@ -25,6 +25,14 @@ class EstimateTests(unittest.TestCase):
         self.assertEqual(sizing.disk_estimate_gb(10, 270, 8, 0.75, 2), 4.5)
 
 
+class WatermarkTests(unittest.TestCase):
+    def test_only_the_allocation_watermarks_are_kept(self):
+        settings = {"cluster.routing.allocation.disk.watermark.high": "90%",
+                    "indices.merge.disk.watermark.high": "95%",
+                    "cluster.routing.allocation.disk.watermark.flood_stage.frozen": "95%"}
+        self.assertEqual(sizing.disk_watermarks(settings), {"high": "90%"})
+
+
 class VerdictTests(unittest.TestCase):
     def test_a_clean_run_has_no_problem(self):
         self.assertEqual(sizing.verdict(100, 100, 12.0, 0, 0), [])
