@@ -1,0 +1,7 @@
+# API de supervision : à l'intérieur du conteneur seulement (aucun port publié).
+api.http.host: 127.0.0.1
+xpack.monitoring.enabled: false
+pipeline.ecs_compatibility: v8
+# File sur disque : un événement accepté n'est pas perdu si Logstash redémarre ou si Elasticsearch est arrêté.
+queue.type: persisted
+queue.max_bytes: 512mb

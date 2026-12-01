@@ -1,0 +1,9 @@
+{
+  "policy": {
+    "_meta": { "description": "Journaux de MicroCRM : un index par jour, supprimé 7 jours après sa clôture" },
+    "phases": {
+      "hot": { "actions": { "rollover": { "max_age": "1d", "max_primary_shard_size": "5gb" } } },
+      "delete": { "min_age": "7d", "actions": { "delete": {} } }
+    }
+  }
+}

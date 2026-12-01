@@ -1,0 +1,32 @@
+# Collecte des journaux de MicroCRM sans le socket Docker, qui donnerait la main sur la machine. Le pilote json-file
+# de Docker recopie dans chaque ligne l'étiquette microcrm_logs des conteneurs de l'application (deploy/compose/
+# compose.yaml) : tout ce qui ne la porte pas est écarté ici, avant tout envoi.
+filebeat.inputs:
+  - type: filestream
+    id: microcrm-docker
+    paths:
+      - /var/lib/docker/containers/*/*-json.log
+    parsers:
+      # Limite connue : une ligne de plus de 16 Ko, découpée par Docker, n'est pas recollée (essai T10, docs/ELK.md).
+      # Enveloppe de Docker : {"log": "...", "stream": "...", "attrs": {...}, "time": "..."}.
+      - ndjson:
+          target: docker
+          add_error_key: true
+
+processors:
+  - drop_event:
+      when:
+        not:
+          has_fields: ['docker.attrs.microcrm_logs']
+
+# TLS avec certificat client : Logstash n'accepte que Filebeat, et Filebeat vérifie le nom de Logstash.
+output.logstash:
+  hosts: ["logstash:5044"]
+  ssl:
+    certificate_authorities: ["/usr/share/filebeat/certs/ca.crt"]
+    certificate: /usr/share/filebeat/certs/node.crt
+    key: /usr/share/filebeat/certs/node.key
+    verification_mode: full
+
+logging.to_stderr: true
+logging.level: info

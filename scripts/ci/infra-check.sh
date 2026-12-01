@@ -48,6 +48,12 @@ title "ShellCheck des scripts"
 scripts/lint_scripts.sh
 end
 
+title "Pile ELK : fichier Compose valide"
+# Valeurs factices : seule la forme du fichier est contrôlée, la pile n'est pas démarrée (essais : scripts/elk_check.py).
+ELASTIC_PASSWORD=x KIBANA_PASSWORD=x LOGSTASH_PASSWORD=x KIBANA_ENCRYPTION_KEY=x \
+  docker compose -f deploy/elk/compose.yaml config -q
+end
+
 title "Terraform : mise en forme"
 terraform fmt -check -recursive -diff deploy/terraform
 end

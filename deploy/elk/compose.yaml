@@ -1,0 +1,153 @@
+# Pile ELK de MicroCRM : projet Compose séparé de l'application (docs/ELK.md). L'application ne dépend pas d'elle.
+# À lancer avec scripts/elk.sh, qui crée d'abord les certificats et les mots de passe (deploy/elk/.env, non suivi),
+# puis les comptes, la durée de conservation et les modèles d'index (scripts/elk_setup.py).
+# Chiffrement : TLS sur chaque liaison. Le disque n'est pas chiffré (second temps) : données d'essai seulement.
+# Elastic 9.5.7, images épinglées par empreinte. Dependabot ne les suit pas : les quatre se mettent à jour ensemble.
+name: microcrm-elk
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  elasticsearch:
+    <<: *restart
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7@sha256:8aa3b18f6a26880f4c2fa1ffb37a48213e201b0b6a1a47412c66b1f5d533de91
+    environment:
+      cluster.name: microcrm-elk
+      node.name: elasticsearch
+      # Un seul nœud : les index n'ont pas de réplique (modèles d'index).
+      discovery.type: single-node
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+      # Mot de passe du compte d'administration « elastic ».
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?lancer scripts/elk.sh}
+      # Apprentissage automatique hors périmètre : mémoire économisée.
+      xpack.ml.enabled: "false"
+      xpack.security.enabled: "true"
+      xpack.security.http.ssl.enabled: "true"
+      xpack.security.http.ssl.key: certs/node.key
+      xpack.security.http.ssl.certificate: certs/node.crt
+      xpack.security.http.ssl.certificate_authorities: certs/ca.crt
+      xpack.security.transport.ssl.enabled: "true"
+      xpack.security.transport.ssl.verification_mode: full
+      xpack.security.transport.ssl.key: certs/node.key
+      xpack.security.transport.ssl.certificate: certs/node.crt
+      xpack.security.transport.ssl.certificate_authorities: certs/ca.crt
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+      - ./certs/elasticsearch:/usr/share/elasticsearch/config/certs:ro
+    ports:
+      # Poste seulement : pour la mise en place (elk_setup.py), la collecte DORA et les essais.
+      - "127.0.0.1:${ES_PORT:-9200}:9200"
+    mem_limit: 2g
+    healthcheck:
+      # Sans identifiant, Elasticsearch répond 401 : il est prêt, et le certificat est vérifié.
+      test: ["CMD-SHELL", "curl -s --cacert config/certs/ca.crt https://localhost:9200 | grep -q 'missing authentication'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  logstash:
+    <<: *restart
+    image: docker.elastic.co/logstash/logstash:9.5.7@sha256:f5a6622629188d48b9e45ddc659384b35e097931ca2ea09df4394508ba900c21
+    environment:
+      LS_JAVA_OPTS: -Xms512m -Xmx512m
+      LOGSTASH_PASSWORD: ${LOGSTASH_PASSWORD:?lancer scripts/elk.sh}
+    volumes:
+      - ./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+      - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ./certs/logstash:/usr/share/logstash/certs:ro
+      # File persistante : les événements acceptés survivent à un redémarrage.
+      - logstash-data:/usr/share/logstash/data
+    mem_limit: 1g
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9600/_node/pipelines | grep -q '\"main\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  kibana:
+    <<: *restart
+    image: docker.elastic.co/kibana/kibana:9.5.7@sha256:e34ecf8da9b5d858cbdff21a9049b4f21ee99e1039933b20c4fbdf8b500eabf5
+    environment:
+      SERVER_PUBLICBASEURL: https://localhost:${KIBANA_PORT:-5601}
+      SERVER_SSL_ENABLED: "true"
+      SERVER_SSL_KEY: /usr/share/kibana/config/certs/node.key
+      SERVER_SSL_CERTIFICATE: /usr/share/kibana/config/certs/node.crt
+      ELASTICSEARCH_HOSTS: https://elasticsearch:9200
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: ${KIBANA_PASSWORD:?lancer scripts/elk.sh}
+      ELASTICSEARCH_SSL_CERTIFICATEAUTHORITIES: /usr/share/kibana/config/certs/ca.crt
+      ELASTICSEARCH_SSL_VERIFICATIONMODE: full
+      XPACK_SECURITY_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY:?lancer scripts/elk.sh}
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY}
+      XPACK_REPORTING_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY}
+      TELEMETRY_OPTIN: "false"
+      NODE_OPTIONS: --max-old-space-size=768
+    volumes:
+      - ./certs/kibana:/usr/share/kibana/config/certs:ro
+    ports:
+      - "127.0.0.1:${KIBANA_PORT:-5601}:5601"
+    mem_limit: 1536m
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s --cacert config/certs/ca.crt https://localhost:5601/api/status | grep -q '\"level\":\"available\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+
+  filebeat:
+    <<: *restart
+    image: docker.elastic.co/beats/filebeat:9.5.7@sha256:6249b9ebe009870253817e73276ada580751aba41844bbb7923f9b764d3e94ad
+    # root : les fichiers de journaux de Docker ne sont lisibles que par lui. En échange, aucun droit Linux
+    # supplémentaire, système de fichiers en lecture seule et pas de socket Docker.
+    user: root
+    # --strict.perms=false : le fichier de configuration appartient à l'utilisateur du poste, pas à root.
+    command: ["--strict.perms=false"]
+    read_only: true
+    cap_drop: [ALL]
+    # Seule capacité rendue : lire des fichiers dont root n'est pas forcément propriétaire (registre, certificats).
+    cap_add: [DAC_READ_SEARCH]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+      - /usr/share/filebeat/logs
+    volumes:
+      - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./certs/filebeat:/usr/share/filebeat/certs:ro
+      # Lecture seule. Filebeat lit les journaux de tous les conteneurs de la machine, et n'envoie que ceux qui
+      # portent l'étiquette microcrm_logs (filebeat.yml).
+      - docker-logs:/var/lib/docker/containers:ro
+      # Registre de lecture : après un redémarrage, la lecture reprend où elle s'était arrêtée.
+      - filebeat-data:/usr/share/filebeat/data
+    mem_limit: 256m
+    depends_on:
+      logstash:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "filebeat", "--strict.perms=false", "test", "config"]
+      interval: 30s
+      timeout: 20s
+      retries: 5
+
+volumes:
+  es-data:
+  logstash-data:
+  filebeat-data:
+  # Dossier des journaux, désigné par un volume et non par un montage direct : le chemin est ainsi lu du côté du moteur
+  # Docker. Avec Docker Desktop sous WSL, un montage direct désignait le dossier (vide) de la distribution Ubuntu.
+  # Supprimer ce volume ne touche pas aux fichiers.
+  docker-logs:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind,ro
+      device: ${DOCKER_CONTAINERS_DIR:-/var/lib/docker/containers}
