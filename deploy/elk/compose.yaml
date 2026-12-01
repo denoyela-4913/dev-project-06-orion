@@ -87,12 +87,14 @@ services:
       XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY}
       XPACK_REPORTING_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY}
       TELEMETRY_OPTIN: "false"
-      NODE_OPTIONS: --max-old-space-size=768
+      # Avec 768 Mo, Kibana redémarrait en boucle (« JavaScript heap out of memory ») à la relance d'une pile déjà
+      # installée.
+      NODE_OPTIONS: --max-old-space-size=1280
     volumes:
       - ./certs/kibana:/usr/share/kibana/config/certs:ro
     ports:
       - "127.0.0.1:${KIBANA_PORT:-5601}:5601"
-    mem_limit: 1536m
+    mem_limit: 2g
     depends_on:
       elasticsearch:
         condition: service_healthy
