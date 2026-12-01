@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ansible dans Orion : avant et après</title>
+<!-- Fiche A4 recto : le HTML est la source (cf. learning/build.sh). Reprend docs/AWS.md ; Ansible est une PROPOSITION. -->
+<style>
+  @page { size: A4; margin: 9mm 10mm; }
+  * { box-sizing: border-box; }
+  body { width: 190mm; margin: 0 auto; color: #1f1b18; font: 8.5pt/1.28 "Liberation Sans", "DejaVu Sans", sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1 { font-size: 16pt; margin: 0; line-height: 1.15; }
+  h2 { font-size: 10.2pt; margin: 2mm 0 1mm; border-bottom: 1.5px solid #1f1b18; padding-bottom: .6mm; }
+  p { margin: .8mm 0; }
+  .sub { color: #6a5f57; margin: .6mm 0 0; }
+  .warn { background: #fdeaea; border: 1.5px solid #b3261e; border-radius: 2.5mm; padding: 1.2mm 3mm; margin-top: 1.6mm; }
+  .key { background: #fff3dc; border: 1.5px solid #8f4a12; border-radius: 2.5mm; padding: 1.6mm 3mm; margin-top: 1.6mm; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: "Liberation Sans", "DejaVu Sans", sans-serif; font-size: 12px; fill: #1f1b18; }
+  svg .t { font-weight: bold; font-size: 12.5px; }
+  svg .s { font-size: 11px; fill: #4d443d; }
+  svg .lane { font-weight: bold; font-size: 12.5px; }
+  svg .bad { font-size: 11px; fill: #9c1f17; }
+  svg .good { font-size: 11px; fill: #1f6b38; }
+  .tf { fill: #efe9fb; stroke: #5b3fa0; }
+  .vm { fill: #f1eeea; stroke: #6a5f57; }
+  .an { fill: #fff3dc; stroke: #8f4a12; }
+  .app { fill: #e8f0fb; stroke: #2f5d99; }
+  .box { stroke-width: 1.5; }
+  .flow { stroke: #1f1b18; stroke-width: 1.5; fill: none; marker-end: url(#fleche); }
+  table { border-collapse: collapse; width: 100%; font-size: 8.1pt; }
+  th, td { text-align: left; vertical-align: top; padding: .5mm 1.4mm; border-bottom: 1px solid #d9d2cb; }
+  th { border-bottom: 1px solid #1f1b18; color: #6a5f57; }
+  code { font: 7.8pt "Liberation Mono", "DejaVu Sans Mono", monospace; background: #f1ece7; padding: 0 .6mm; }
+  .cols { display: flex; gap: 4mm; }
+  .cols > div { flex: 1; }
+  ul { margin: .8mm 0; padding-left: 4.5mm; }
+  li { margin: .3mm 0; }
+  .foot { margin-top: 2mm; color: #6a5f57; font-size: 7.6pt; border-top: 1px solid #d9d2cb; padding-top: 1mm; }
+</style>
+</head>
+<body>
+
+<h1>Ansible dans Orion : ce qui change dans l'installation</h1>
+<p class="sub">Fiche du 01/12/2026. Suite : « Ansible : vocabulaire, playbooks et tests ».</p>
+
+<div class="warn"><b>Proposition, pas encore faite :</b> le dépôt ne contient <b>aucun playbook</b>. Aujourd'hui, le serveur AWS est
+configuré par un <b>script de démarrage</b> (<code>user_data.sh.tftpl</code>). Le schéma « après » est la cible envisagée.</div>
+
+<div class="key"><b>L'essentiel :</b> <b>Terraform construit</b> la machine (réseau, serveur, droits) ; <b>Ansible l'aménage</b> (installe, copie, règle,
+démarre). Ansible décrit un <b>état voulu</b> et n'agit que sur l'écart : relancé sur une machine déjà conforme, il ne change rien
+(<b>idempotence</b>).</div>
+
+<h2>1. L'installation sur AWS, avant et après</h2>
+<svg viewBox="0 0 720 262" role="img" aria-label="Avant : un script Bash exécuté une seule fois. Après : une amorce lance ansible-pull, qui applique des rôles rejouables">
+  <defs>
+    <marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f1b18"/></marker>
+  </defs>
+
+  <text class="lane" x="2" y="13">AVANT : tout est dans un script de démarrage, exécuté une seule fois</text>
+  <rect class="box tf" x="2" y="22" width="140" height="62" rx="6"/>
+  <text class="t" x="72" y="46" text-anchor="middle">Terraform</text><text class="s" x="72" y="63" text-anchor="middle">terraform apply</text>
+  <rect class="box vm" x="192" y="22" width="140" height="62" rx="6"/>
+  <text class="t" x="262" y="46" text-anchor="middle">Instance EC2</text><text class="s" x="262" y="63" text-anchor="middle">+ script de démarrage</text>
+  <rect class="box an" x="382" y="22" width="140" height="62" rx="6"/>
+  <text class="t" x="452" y="46" text-anchor="middle">Script Bash</text><text class="s" x="452" y="63" text-anchor="middle">apt, snap, fichiers,</text><text class="s" x="452" y="76" text-anchor="middle">compose, minuterie</text>
+  <rect class="box app" x="572" y="22" width="140" height="62" rx="6"/>
+  <text class="t" x="642" y="46" text-anchor="middle">Application</text><text class="s" x="642" y="63" text-anchor="middle">en marche</text>
+  <path class="flow" d="M142 53H190"/><path class="flow" d="M332 53H380"/><path class="flow" d="M522 53H570"/>
+  <text class="bad" x="2" y="102">✗ Un téléchargement échoue : le script s'arrête et rien n'est repris (premier essai sur AWS, 01/12).</text>
+  <text class="bad" x="2" y="117">✗ Terraform ignore ensuite ce script : toute mise à jour des fichiers se copie à la main sur le serveur.</text>
+
+  <path d="M0 131H720" stroke="#d9d2cb" stroke-width="1" stroke-dasharray="4 3"/>
+
+  <text class="lane" x="2" y="152">APRÈS : une amorce courte, puis Ansible configure, et peut le refaire à tout moment</text>
+  <rect class="box tf" x="2" y="161" width="96" height="62" rx="6"/>
+  <text class="t" x="50" y="185" text-anchor="middle">Terraform</text><text class="s" x="50" y="202" text-anchor="middle">apply</text>
+  <rect class="box vm" x="128" y="161" width="124" height="62" rx="6"/>
+  <text class="t" x="190" y="185" text-anchor="middle">Instance EC2</text><text class="s" x="190" y="202" text-anchor="middle">+ amorce courte</text><text class="s" x="190" y="215" text-anchor="middle">(installe Ansible)</text>
+  <rect class="box an" x="282" y="161" width="130" height="62" rx="6"/>
+  <text class="t" x="347" y="185" text-anchor="middle">ansible-pull</text><text class="s" x="347" y="202" text-anchor="middle">lit le dépôt à un</text><text class="s" x="347" y="215" text-anchor="middle">commit précis</text>
+  <rect class="box an" x="442" y="161" width="150" height="62" rx="6"/>
+  <text class="t" x="517" y="185" text-anchor="middle">Rôles Ansible</text><text class="s" x="517" y="202" text-anchor="middle">docker, aws_cli,</text><text class="s" x="517" y="215" text-anchor="middle">microcrm, sauvegarde</text>
+  <rect class="box app" x="622" y="161" width="98" height="62" rx="6"/>
+  <text class="t" x="671" y="185" text-anchor="middle">Application</text><text class="s" x="671" y="202" text-anchor="middle">en marche</text>
+  <path class="flow" d="M98 192H126"/><path class="flow" d="M252 192H280"/><path class="flow" d="M412 192H440"/><path class="flow" d="M592 192H620"/>
+  <text class="good" x="2" y="241">✓ Chaque tâche peut être retentée ; si la panne dure, l'erreur dit laquelle. ✓ Relançable quand on veut : machine conforme = rien ne change.</text>
+  <text class="good" x="2" y="256">✓ Le changement se fait dans le dépôt (commit), puis on relance. ✓ Les rôles sont essayés sur le poste avant d'aller sur AWS.</text>
+</svg>
+
+<h2>2. Point par point</h2>
+<table>
+  <tr><th style="width:38mm">Sujet</th><th style="width:70mm">Avant (script de démarrage)</th><th>Après (Ansible)</th></tr>
+  <tr><td><b>Qui configure</b></td><td>un script Bash, exécuté une fois au premier démarrage</td><td>des rôles Ansible, rejouables</td></tr>
+  <tr><td><b>Un téléchargement échoue</b></td><td>le script s'arrête</td><td>la tâche est retentée (<code>retries</code>, <code>until</code>), puis l'erreur nomme la tâche</td></tr>
+  <tr><td><b>Nouveaux fichiers Compose</b></td><td>copiés à la main sur le serveur</td><td>on modifie le dépôt, on relance <code>ansible-pull</code></td></tr>
+  <tr><td><b>Relancer la configuration</b></td><td>non prévu</td><td>à tout moment ; le second passage affiche <code>changed=0</code></td></tr>
+  <tr><td><b>Contrôle avant AWS</b></td><td>ShellCheck, répétition manuelle sur le poste</td><td><code>ansible-lint</code>, <code>--syntax-check</code>, essai joué deux fois</td></tr>
+  <tr><td><b>Autres machines</b></td><td>pas de machine ELK sur AWS : pile lancée à la main sur le poste</td><td>mêmes rôles pour une machine ELK (<code>docker</code>, <code>elk</code>) et <code>filebeat</code> sur celle de l'application</td></tr>
+  <tr><td><b>Accès au serveur</b></td><td>Session Manager, aucun port entrant</td><td><b>inchangé</b> : le serveur se configure lui-même, sans SSH</td></tr>
+</table>
+
+<div class="cols">
+<div>
+<h2>3. Ce qui ne change pas</h2>
+<ul>
+  <li>Terraform garde réseau, serveur, droits, S3, alarmes et budget.</li>
+  <li>Images déployées par <b>empreinte</b> ; application sur <code>127.0.0.1</code>, tunnel Session Manager.</li>
+  <li>L'outil <code>microcrm</code> (sauvegarde, restauration, mise à jour) : Ansible l'installe, il ne le remplace pas au début.</li>
+</ul>
+</div>
+<div>
+<h2>4. Limites et points à décider</h2>
+<ul>
+  <li><b>Serveur déjà créé :</b> Terraform ignore le script de démarrage (<code>ignore_changes</code>) ; on lance Ansible <b>à la main</b> dessus.</li>
+  <li><b>Sécurité :</b> <code>ansible-pull</code> exécute en administrateur ce que contient le dépôt : <b>commit fixé</b>, comme les images.</li>
+  <li><b>Mentor :</b> Ansible est-il exigé, et jusqu'où ? Question encore ouverte.</li>
+</ul>
+</div>
+</div>
+
+<p class="foot">Sources : <code>docs/AWS.md</code> (déploiement actuel), <code>deploy/terraform/aws/files/user_data.sh.tftpl</code> (le script « avant »),
+<code>docs/suivi/</code> (étape M2-3, « aucun playbook Ansible »). Fiche suivante : <code>ansible-orion-playbooks</code>.</p>
+
+</body>
+</html>
