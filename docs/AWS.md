@@ -1,0 +1,143 @@
+# Déploiement sur AWS
+
+État au 01/12/2026 : **préparé, pas déployé.** Aucune ressource n'a été créée. Code :
+[`deploy/terraform/aws/`](../deploy/terraform/aws).
+
+## Architecture
+
+```text
+ Votre poste                                   AWS, région eu-north-1 (Stockholm)
+ navigateur ── https://localhost:4443 ──┐      ┌─ VPC dédié, un sous-réseau public ───────────────┐
+ aws ssm start-session (tunnel) ────────┼─────▶│ EC2 t3.small, Ubuntu 24.04, disque chiffré       │
+                                        │ SSM  │   Docker Compose « production » du dépôt         │
+                                        │      │   Caddy (127.0.0.1:443) ─▶ back (HSQLDB)         │
+                                        │      │ AUCUNE règle entrante ; sortie web (80, 443)     │
+                                        │      └──────┬───────────────────────────────────────────┘
+ GHCR (images par empreinte) ◀──────────┘             │ sauvegarde quotidienne
+ CloudWatch (alarmes) ─▶ SNS ─▶ courriel       S3 : chiffré, versionné, privé, 30 jours
+ AWS Budgets ─▶ courriel
+```
+
+| Choix | Raison |
+|---|---|
+| **Aucun accès depuis Internet** | l'API n'a pas d'authentification ([`SECURITE.md`](SECURITE.md)) ; on passe par un tunnel Session Manager, sans SSH ni clé |
+| Une instance EC2 et Docker Compose | les fichiers sont ceux que le staging essaie ; le back n'accepte qu'une instance (HSQLDB sur fichier) ; Kubernetes managé coûterait bien plus (plan de contrôle facturé en plus des machines) |
+| Images par **empreinte** | on déploie exactement les images validées par le staging |
+| Sous-réseau public sans règle entrante | l'instance doit sortir (images, paquets, services AWS) ; une passerelle NAT coûterait plus que l'instance |
+| `t3.small` (x86) | les images n'existent qu'en `amd64` ; les limites des conteneurs (1 Gio et 128 Mio) tiennent dans ses 2 Gio. **Non mesuré sur AWS** |
+| Ubuntu 24.04 LTS | agent Session Manager préinstallé selon [AWS](https://docs.aws.amazon.com/systems-manager/latest/userguide/ami-preinstalled-agent.html), dont la liste ne cite pas 26.04 |
+
+## Coûts estimés (instance allumée en permanence, mois de 730 h)
+
+| Poste | Estimation (USD) | Source |
+|---|---|---|
+| EC2 `t3.small` à 0,0216 /h (Stockholm) | 15,8 | [agrégateur tiers](https://www.doit.com/compute/compute/aws/eu-north-1/t3.small), pas la grille officielle |
+| Adresse IPv4 publique à 0,005 /h | 3,7 | [sources tierces concordantes](https://akalcloud.ai/blog/aws-public-ipv4-cost/) |
+| Disque de 20 Go à 0,0836 par Go | 1,7 | [une seule source tierce](https://aws-pricing.com/eu-north-1.html), ancienne |
+| S3, alarmes, courriels | moins de 1 attendu à ce volume | **non vérifié** |
+| **Total** | **environ 22 par mois**, hors taxes | à vérifier avec le [calculateur AWS](https://calculator.aws/) |
+
+- **Arrêter** l'instance (`aws ec2 stop-instances`) interrompt la facturation du calcul et de l'adresse ; le disque et
+  les sauvegardes restent facturés.
+- **Offre gratuite** : les comptes ouverts depuis le 15/07/2025 reçoivent des crédits et choisissent une formule ; les
+  comptes plus anciens relèvent d'autres règles ([présentation](https://builder.aws.com/content/3Iv9tJEEumjb9aFubl1zmd53SlP/the-aws-free-tier-changed-what-every-new-account-gets-in-2026-and-the-five-things-to-set-up-on-day-one),
+  à confirmer dans la console de facturation). Le texte du sujet (12 mois gratuits) est antérieur à ce changement.
+- Le **budget** (30 USD par défaut, tout le compte) **prévient, il n'arrête rien**. Il compte la dépense **avant
+  crédits et remboursements** : sinon, avec des crédits, le coût net resterait nul et aucune alerte ne partirait. Avec
+  la formule gratuite, relever le solde des crédits et la date de fin : `aws freetier get-account-plan-state --region
+  us-east-1`.
+- Le sujet demande que les ressources restent montrables au jury ; il admet de supprimer les ressources payantes une
+  fois montrées dans la soutenance enregistrée.
+
+## Avant de commencer
+
+1. Compte protégé : MFA sur le compte racine, et **ne pas travailler avec lui**. Utiliser un accès IAM Identity Center
+   (ou un utilisateur IAM avec MFA) autorisé sur EC2, VPC, IAM, S3, SNS, CloudWatch, Budgets et Systems Manager.
+2. Outils : AWS CLI 2, greffon Session Manager, Terraform 1.17.
+3. Se connecter (`aws sso login`, ou le profil configuré), puis `export AWS_PROFILE=<profil>` et vérifier le compte :
+   `aws sts get-caller-identity`. **Aucune clé dans le dépôt, dans un fichier du projet ou dans une conversation.**
+4. `cp deploy/terraform/aws/terraform.tfvars.example deploy/terraform/aws/terraform.tfvars`, puis le compléter
+   (fichier ignoré par Git). Empreintes : `gh release download vX.Y.Z --pattern images-digests.env -O -`.
+   La dernière version **stable** est ancienne (v0.2.4, sans les journaux structurés) ; les pré-versions ont passé le
+   staging de la CI mais n'ont pas été promues. Le choix est à faire explicitement.
+
+## Déployer
+
+```bash
+cd deploy/terraform/aws
+terraform init -lockfile=readonly
+terraform plan -out=tfplan          # relire : 25 ressources à la création, aucune règle entrante
+terraform apply tfplan              # crée les ressources : la consommation (crédits ou facture) commence
+```
+
+Puis :
+
+1. **Confirmer l'abonnement** dans le courriel d'AWS Notifications : sans cela, aucune alarme n'arrive.
+2. Attendre quelques minutes, ouvrir un terminal (`terraform output -raw shell_command`), puis vérifier :
+   `cloud-init status --wait` et `sudo microcrm status` (deux services « healthy »). En cas d'échec :
+   `/var/log/cloud-init-output.log`.
+3. Ouvrir le tunnel (`terraform output -raw tunnel_command`) et, dans un autre terminal, depuis la racine du dépôt :
+   `SMOKE_INSECURE=1 scripts/smoke_test.sh https://localhost:4443`.
+4. Dans le navigateur : <https://localhost:4443>. Le certificat vient de l'autorité interne de Caddy : avertissement
+   attendu.
+
+`terraform.tfstate`, créé sur le poste, décrit les ressources et contient l'adresse d'alerte : ignoré par Git, **à
+conserver** (sans lui, Terraform ne sait plus ce qu'il a créé). Un état distant chiffré est à prévoir ensuite.
+
+## Exploiter (sur l'instance)
+
+| Action | Commande |
+|---|---|
+| état | `sudo microcrm status` |
+| sauvegarder maintenant (courte coupure) | `sudo microcrm backup` ; chaque jour à 02 h UTC |
+| lister | `sudo microcrm list` |
+| restaurer, **efface les données actuelles** | `sudo CONFIRM=oui microcrm restore <nom>` |
+| nouvelle version | `sudo microcrm deploy <empreinte front> <empreinte back>` : sauvegarde, mise à jour, retour arrière en cas d'échec (les données ne sont pas rétablies d'office) |
+
+**Ne jamais recréer l'instance pour mettre à jour** : les données sont sur son disque. Terraform ignore donc les
+changements de l'image Ubuntu et du script de démarrage ; une évolution des fichiers Compose ou de l'outil `microcrm`
+doit être copiée sur l'instance à la main (pas encore automatisé).
+
+## Supprimer
+
+Sauvegarder ce qui doit l'être, puis vider le compartiment S3 (**toutes les versions**, depuis la console : « Empty »),
+puis `terraform destroy`. Le compartiment non vide bloque la suppression : c'est voulu. Vérifier ensuite dans la
+console de facturation qu'il ne reste rien.
+
+## Vérifié, et non vérifié
+
+| Vérifié le 01/12, **sans AWS** | Comment |
+|---|---|
+| configuration valide ; aucune règle entrante, disque chiffré, IMDSv2, S3 privé et versionné, pas de droit de suppression, budget avant crédits | `terraform test`, fournisseur simulé (5 essais) |
+| script de démarrage : analyse ShellCheck, fichiers Compose et outil reconstitués à l'identique | script rendu par Terraform |
+| démarrage avec les images publiées (v0.6.1) lues sans identifiant, écoute sur `127.0.0.1`, test de déploiement | répétition sur le poste, fichiers du script rendu |
+| sauvegarde et restauration (donnée supprimée retrouvée, donnée postérieure effacée), refus sans `CONFIRM`, back relancé si l'envoi échoue | répétition, **S3 remplacé par un dossier** |
+| mise à jour vers des images inexistantes : retour arrière ; mise à jour vers v0.6.0 : données conservées | répétition |
+
+La répétition a trouvé un défaut, corrigé : la sauvegarde rendait la main avant que le back soit prêt (erreur 502).
+
+**Plan sur le compte réel (01/12, lecture seule, rien de créé)** : 25 ressources à créer à Stockholm ; `t3.small`
+disponible dans les trois zones et éligible à l'offre gratuite ; image Ubuntu 24.04 trouvée ; aucune ressource du même
+nom.
+
+**Non vérifié** : tout ce qui est propre à AWS (création des ressources, droits IAM, démarrage de l'instance,
+installation des paquets, Session Manager, S3, alarmes, budget, mémoire de la `t3.small`), et le retour arrière quand
+une image se télécharge mais ne démarre pas.
+
+## Par rapport à l'étape « Cloud » du sujet
+
+| Demande | État |
+|---|---|
+| choisir AWS ou Azure | AWS (compte de l'utilisateur) |
+| services tels qu'EC2, S3 ou Lambda | EC2 et S3 préparés ; pas de Lambda : l'application garde un état (base sur fichier) |
+| sauvegarde et récupération | préparé, répété sur le poste ; **à rejouer sur AWS** |
+| résilience | récupération et redémarrage automatiques de l'instance ; **un seul serveur** : coupure en cas de panne ou de mise à jour |
+| scalabilité | **non assurée** : le back n'accepte qu'une instance. Il faudrait d'abord sortir la base (backlog : PostgreSQL) |
+| tests de charge | **à faire** après le déploiement |
+| coûts | estimation ci-dessus, budget avec alerte |
+| infrastructure en code | Terraform |
+
+À confirmer avec le mentor : une instance unique avec sauvegardes suffit-elle, compte tenu de la limite de la base ?
+
+Non compris : ELK sur AWS (il demanderait une machine d'au moins 8 Gio, nettement plus chère), nom de domaine et
+certificat public, accès par plusieurs personnes, agent CloudWatch (mémoire et disque non surveillés).
