@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # But: job `dev-elk` du contrôle hebdomadaire (dev-scripts.yml) : démarrer l'application et la pile ELK, puis les
-# éprouver réellement : relance d'une pile installée, trafic d'essai, 16 essais (scripts/elk_check.py), collecte DORA
+# éprouver réellement : relance d'une pile installée, trafic d'essai, 17 essais (scripts/elk_check.py), collecte DORA
 # et affichage des tableaux de bord dans un navigateur.
 # Usage: scripts/ci/dev-elk.sh     ou  scripts/ci_local.sh dev-elk
 #   Docker, openssl, Python 3, curl et `gh` connecté requis ; historique Git complet avec les tags ; ports 4280,
