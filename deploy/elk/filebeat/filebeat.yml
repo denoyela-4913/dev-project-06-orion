@@ -7,11 +7,20 @@ filebeat.inputs:
     paths:
       - /var/lib/docker/containers/*/*-json.log
     parsers:
-      # Limite connue : une ligne de plus de 16 Ko, découpée par Docker, n'est pas recollée (essai T10, docs/ELK.md).
-      # Enveloppe de Docker : {"log": "...", "stream": "...", "attrs": {...}, "time": "..."}.
+      # Enveloppe de Docker : {"log": "...", "stream": "...", "attrs": {...}, "time": "..."}. Le champ « message »
+      # reçoit le contenu de « log ».
       - ndjson:
           target: docker
+          message_key: log
           add_error_key: true
+      # Docker découpe une ligne de plus de 16 Ko : seul le dernier morceau finit par un saut de ligne. Les morceaux
+      # qui n'en ont pas sont recollés au suivant, sans rien ajouter entre eux (essai T10 de scripts/elk_check.py).
+      - multiline:
+          type: pattern
+          pattern: '\n$'
+          negate: true
+          match: before
+          skip_newline: true
 
 processors:
   - drop_event:
