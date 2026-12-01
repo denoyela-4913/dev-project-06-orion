@@ -1,5 +1,5 @@
-# Contrôle hebdomadaire des scripts développeur. La CI n'a besoin ni de app.sh, ni de run_*.sh, ni de
-# helm-deploy.sh : une régression passerait inaperçue. Chaque job les exécute réellement. Rien n'est publié.
+# Contrôle hebdomadaire des scripts développeur et de la pile ELK. La CI n'a besoin ni de app.sh, ni de run_*.sh, ni de
+# helm-deploy.sh, ni d'ELK : une régression passerait inaperçue. Chaque job les exécute réellement. Rien n'est publié.
 # Même règle que ci.yml : le job `<nom>` lance scripts/ci/<nom>.sh, rejouable par `scripts/ci_local.sh <nom>` ;
 # les contrôles s'écrivent dans le script, pas ici. Un échec envoie la notification GitHub habituelle d'un workflow
 # en échec. Pas de déclenchement sur push ni sur PR (décision du 28/11) : après avoir modifié un de ces scripts,
@@ -62,3 +62,27 @@ jobs:
           minikube version
           minikube start --kubernetes-version=v1.36.4
       - run: scripts/ci/dev-helm.sh
+
+  dev-elk:
+    runs-on: ubuntu-26.04 # cf. justification dans ci.yml
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      # Lecture de l'historique des exécutions, pour la collecte DORA.
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # DORA : dates des commits et tags de version
+      - run: scripts/ci/dev-elk.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # Rapports et captures, y compris après un échec. Aucun secret : deploy/elk n'est pas dans ces dossiers.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: elk-rapport
+          path: |
+            artifacts/elk
+            artifacts/dora
+          retention-days: 7
