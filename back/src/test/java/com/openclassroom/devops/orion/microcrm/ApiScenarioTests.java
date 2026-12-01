@@ -108,9 +108,12 @@ class ApiScenarioTests {
 
     @Test
     void whenTheListIsRead_thenItHasTheShapeTheFrontExpects() throws Exception {
+        // L'organisation est créée ici : les données d'exemple ne sont pas chargées partout (InitialDataTests).
+        create("/organizations", "{\"name\":\"Listed Corp\"}");
+
         List<String> organizations = readList("/organizations", "$._embedded.organizations[*].name");
 
-        assertTrue(organizations.contains("Orion Incorporated"), organizations.toString());
+        assertTrue(organizations.contains("Listed Corp"), organizations.toString());
     }
 
     private String url(String path) {
