@@ -4,14 +4,16 @@ données. Relançable : chaque réglage est réécrit à l'identique.
 
 Usage (lancé par scripts/elk.sh start) :
   elk_setup.py elasticsearch   conservation (ILM), modèle d'index, index DORA, rôles et comptes
-  elk_setup.py kibana          droits et vues de données dans Kibana
+  elk_setup.py kibana          droits, vues de données et tableaux de bord dans Kibana
 Aucun mot de passe n'est affiché. Les comptes sont décrits dans docs/ELK.md.
 """
 
 import json
 import sys
+import uuid
 
 import elk_client as client
+import elk_dashboards
 
 # Droits sur les données, par rôle. Un compte par usage, avec le minimum.
 INDEX_ROLES = {
@@ -84,7 +86,16 @@ def setup_kibana():
                                     "id": identifier, "title": title, "name": name, "timeFieldName": "@timestamp"}},
                                 {"kbn-xsrf": "true"})
         client.expect(result, what=f"vue de données {name}")
-    print("Kibana : droits et vues de données en place.")
+    boundary = uuid.uuid4().hex
+    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"microcrm.ndjson\"\r\n"
+            f"Content-Type: application/ndjson\r\n\r\n{elk_dashboards.ndjson()}\r\n--{boundary}--\r\n").encode()
+    result = client.request(client.kibana_url() + "/api/saved_objects/_import?overwrite=true", "elastic",
+                            env["ELASTIC_PASSWORD"], "POST", body,
+                            {"kbn-xsrf": "true", "Content-Type": f"multipart/form-data; boundary={boundary}"})
+    imported = client.expect(result, what="import des tableaux de bord")
+    if not imported.get("success"):
+        raise SystemExit(f"ÉCHEC: import des tableaux de bord : {json.dumps(imported.get('errors'))[:1500]}")
+    print(f"Kibana : droits, vues de données et tableaux de bord en place ({imported['successCount']} objets).")
 
 
 if __name__ == "__main__":
