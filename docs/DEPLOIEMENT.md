@@ -62,7 +62,10 @@ Les deux images écrivent en JSON sur la sortie standard (`docker logs`, `kubect
 - Les **adresses IP sont gardées** pour les analyses : ce sont des données personnelles, en clair dans les journaux
   des conteneurs, dont la rotation n'est pas réglée. Durée, accès et chiffrement : [`ELK.md`](ELK.md).
 - `client_ip` est l'adresse vue par Caddy : derrière un proxy, un ingress ou la redirection de port de Docker, ce peut
-  ne pas être celle du visiteur. Aucun `trusted_proxies` n'est déclaré.
+  ne pas être celle du visiteur. Derrière un proxy ou un ingress, déclarer ses plages CIDR (`TRUSTED_PROXIES` avec
+  Compose, `front.trustedProxies` avec Helm) : `client_ip` vaut alors l'adresse qu'il a vue, `remote_ip` la sienne. Par
+  défaut, aucun proxy n'est cru. Ne jamais déclarer une plage que des clients peuvent occuper (`private_ranges` ne sert
+  qu'aux essais). Avec Docker Desktop, un port publié perd l'adresse du visiteur : ce réglage n'y change rien.
 - Le masquage des adresses électroniques a lieu **à l'écriture** : elles ne sont pas gardées sur le disque.
 - Il est nécessaire côté back : Spring et Tomcat recopient les valeurs reçues dans leurs messages d'erreur.
 - Limites : les noms et numéros de téléphone ne sont pas reconnus. En texte simple (poste de développement, ou

@@ -190,6 +190,7 @@ les outils qu'ils appellent. Autres commandes de test : [`docs/TESTS.md`](./docs
 | `elk.sh` | pile ELK : démarrer, arrêter, état, journaux (`docs/ELK.md`) | `start\|stop\|destroy\|status\|logs\|init` |
 | `elk_check.py` | essais et mesures de la pile ELK en marche ; arrête puis relance Logstash | `<URL du front>` |
 | `check_logs.sh` | journaux d'une application Compose : JSON, visites et erreurs avec adresse IP, aucune adresse électronique | `<URL> <commande compose…>` |
+| `check_proxy.sh` | derrière un proxy de confiance, le journal donne l'adresse vue par ce proxy | `<URL> <commande compose…>` |
 | `verify_deployment.sh`, `smoke_test.sh` | test de déploiement | `<espace de noms>` ; `<URL>` |
 | `rollback.sh` | retour arrière puis vérification | `<espace> [release] [révision]` |
 | `backup.sh`, `restore.sh` | sauvegarde, restauration (`lib_volume.sh`) | `<espace>` ; `<archive> <espace>`, `CONFIRM=oui` |

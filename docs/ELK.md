@@ -58,12 +58,35 @@ Série complète rejouée avec le correctif de date (01/12, 10 h) : **14 sur 15*
 2 000, ingestion finie 16 s après l'envoi ; temps lus dans ELK : médiane 5,4 ms, 95e centile 11,2, 99e 14,0. Panne de
 Logstash : 200 sur 200. T08 : 2 275 événements examinés. Mémoire des quatre services : environ 3,4 Gio.
 
+Série du 01/12 après les deux correctifs (adresse derrière un proxy, lignes longues) : **16 sur 16** (T16 ajouté).
+Charge : 2 000 sur 2 000, ingestion finie 18 s après l'envoi ; temps lus dans ELK : médiane 7,6 ms, 95e centile 18,9,
+99e 26,4.
+
+### Adresse du visiteur
+
+Mesure faite sur le poste (Docker Desktop, WSL 2) :
+
+| Origine de la requête | Adresse vue par Caddy |
+|---|---|
+| conteneur sur le réseau de l'application | la sienne (retrouvée à l'identique dans ELK, essai T16) |
+| Ubuntu, par le port publié | la passerelle du réseau (`172.23.0.1`) |
+| conteneur d'un autre réseau, par le port publié | la passerelle |
+
+- **Sur ce poste, par un port publié, l'adresse du visiteur est perdue avant Caddy** : aucun réglage de l'application
+  ne peut la retrouver. Les analyses par adresse y exigent des clients branchés sur le réseau de l'application, ou un
+  proxy placé devant le front qui voit les vraies adresses. Une discussion de forum suggère que Docker Desktop ne
+  conserve pas l'adresse, même en réseau « host » ; non vérifié dans sa documentation.
+- **Derrière un proxy ou un ingress** : déclarer ses adresses dans `TRUSTED_PROXIES` (Compose) ou
+  `front.trustedProxies` (Helm). Par défaut, personne n'est cru. Contrôle : `scripts/check_proxy.sh`, dans
+  `compose-test`. Essayé avec un proxy **simulé** ; aucun ingress réel essayé.
+- Linux natif avec un port publié : non essayé.
+
 ### Constats et limites
 
-- **`source.ip` n'est pas l'adresse du visiteur** sur ce poste : Elasticsearch reçoit la passerelle Docker
-  (`172.23.0.1`). Les analyses par adresse n'ont pas de sens tant que ce point n'est pas réglé.
-- **Ligne de plus de 16 Ko** : Docker la découpe et la pile ne la recolle pas. L'événement perd ses champs (une
-  requête à l'URL très longue échappe aux tableaux de bord). Un essai de recollage dans Filebeat n'a pas abouti.
+- **Adresse IP : ce qui est réglé et ce qui ne peut pas l'être** (voir « Adresse du visiteur »).
+- **Ligne de plus de 16 Ko : corrigé.** Docker la découpe ; Filebeat la recolle (T10 réussi). Limite théorique : un
+  morceau de la sortie d'erreur intercalé entre deux morceaux de la sortie standard d'un même conteneur serait
+  recollé avec eux. Non observé.
 - **Docker Desktop** écrit par défaut au format `local` : `json-file` est imposé aux conteneurs de MicroCRM.
 - **WSL** : un montage direct de `/var/lib/docker/containers` désigne le dossier vide d'Ubuntu ; un volume est
   utilisé. Linux natif : non essayé.
@@ -163,7 +186,7 @@ Une adresse IP est à traiter comme une **donnée personnelle**. Conséquences :
 
 - Avec Docker (Docker Desktop, WSL, redirection de port), Caddy peut voir une passerelle au lieu du visiteur :
   **non vérifié** sur ce projet.
-- Derrière un ingress ou un répartiteur, Caddy voit celui-ci : déclarer `trusted_proxies`, limité aux adresses de ce
+- Derrière un ingress ou un répartiteur, Caddy voit celui-ci : déclarer `TRUSTED_PROXIES`, limité aux adresses de ce
   proxy, pour que `client_ip` reprenne l'adresse qu'il transmet. Sans cela, un `X-Forwarded-For` envoyé par un client
   est ignoré (contrôlé par `check_logs.sh`).
 
