@@ -119,6 +119,24 @@ Objectif: toutes les cases du schéma « faites », ou une entrée « en attente
     après les tests de charge.
   - En attente de réponse: données locales à conserver ou base vide au départ (recommandé: aucun environnement
     permanent). La question sur `standalone` est close: la cible est supprimée.
+  - Décision du 01/12: l'utilisateur valide **PostgreSQL** et la mise en place. Cible de production: **2 réplicas du
+    back et 2 du front**, pour la charge et la mise à jour progressive (c'est la PR 4). Hypothèse retenue, à confirmer:
+    base vide au départ (seules des données fictives existent, y compris sur l'instance AWS d'essai).
+- [ ] iac: Ansible, proposé le 01/12 (fiches `learning/fiches/ansible-orion-*`). Rôles `docker`, `aws_cli` (avec
+  reprises: le téléchargement snap a échoué au premier déploiement AWS), `microcrm`, `sauvegarde`, `durcissement`,
+  `filebeat` et `elk`; playbooks `deploy.yml` et `restaurer.yml`. Le serveur n'a aucun port entrant: `ansible-pull`
+  à un commit fixé, sans SSH. Décision de l'utilisateur le 01/12: gérer la configuration d'ELK avec Ansible. À décider:
+  où mettre les secrets d'ELK (le dépôt est public; `ansible-vault` ou service de secrets), certificats pour un vrai
+  nom de machine, essais d'idempotence dans `infra-check`. Le serveur AWS existant s'y configure à la main
+  (`ignore_changes` sur le script de démarrage). Question au mentor: Ansible est-il exigé, et jusqu'où?
+- [ ] cloud: ELK sur AWS et Kubernetes managé, question de l'utilisateur le 01/12. Il faudrait **une machine d'au
+  moins 8 Gio** (3,6 à 3,9 Gio mesurés, plafonds 5,25 Gio). Un plan de contrôle Kubernetes ne se gère pas soi-même
+  dans le cloud: on prend le service managé (EKS), dont le plan de contrôle est déjà réparti sur plusieurs zones et
+  facturé à part (environ 0,10 USD/h d'après ma mémoire, **à vérifier** sur la grille d'AWS), plus les nœuds de
+  calcul. Ne pas confondre les « 3 nœuds maîtres » du plan de contrôle (fournis par le service) et les 3 nœuds
+  Elasticsearch éligibles maître, utiles pour le quorum d'une pile de production. Recommandation: ne pas viser un
+  cluster pour la démonstration (crédits de la formule gratuite: 137 USD au 01/12); ELK à un seul nœud sur une instance
+  EC2 dédiée, ou un cluster seulement si le mentor l'exige.
 - [ ] back (à vérifier, non testé): `Organization.persons` est en `CascadeType.ALL`; d'après le code, supprimer
   une organisation pourrait supprimer ses personnes. Écrire d'abord un test qui le montre
 - [ ] ci: mettre en cache les couches Docker d'un run à l'autre. Gain attendu faible depuis la PR #59: le job
