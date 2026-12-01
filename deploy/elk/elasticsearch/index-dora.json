@@ -1,0 +1,19 @@
+{
+  "settings": { "index.number_of_replicas": 0 },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "@timestamp": { "type": "date" },
+      "kind": { "type": "keyword" },
+      "environment": { "type": "keyword" },
+      "version": { "type": "keyword" },
+      "commit": { "type": "keyword" },
+      "outcome": { "type": "keyword" },
+      "failed": { "type": "integer" },
+      "lead_time_hours": { "type": "float" },
+      "restore_time_hours": { "type": "float" },
+      "duration_minutes": { "type": "float" },
+      "run_id": { "type": "long" }
+    }
+  }
+}

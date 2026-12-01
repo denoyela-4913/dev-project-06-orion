@@ -1,0 +1,3 @@
+# Secrets et certificats créés par scripts/elk.sh : jamais versionnés.
+.env
+certs/
