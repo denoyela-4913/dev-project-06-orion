@@ -28,12 +28,13 @@ conservation).
       `compose-test` (lot 1, 29/11)
 - [x] `deploy/elk/` : pile reliée, authentification, droits, TLS, cycle de vie et rotation des journaux Docker
       (lot 2, 01/12 ; essayée en environnement dev sur le poste)
-- [ ] ELK : recoller les lignes de journal de plus de 16 Ko (essai T10 en échec)
+- [x] ELK : lignes de journal de plus de 16 Ko recollées (essai T10, 01/12)
 - [ ] tableaux de bord performance et sécurité
 - [ ] collecte et définitions des métriques DORA
 - [ ] job `dev-elk`, documentation, captures et début du rapport de performance
 - [ ] chiffrement du disque et des sauvegardes (second temps pour la démonstration ; avant toute donnée réelle)
-- [ ] vérifier l'adresse IP réellement vue par Caddy (Docker, WSL, ingress) ; `trusted_proxies` si proxy
+- [x] adresse IP vue par Caddy mesurée ; proxys de confiance réglables (`TRUSTED_PROXIES`, `front.trustedProxies`)
+- [ ] en déploiement : renseigner `front.trustedProxies` avec l'ingress réel et le vérifier ; essayer Linux natif
 
 ### Priorité (donnée par l'utilisateur le 26/11): sécurité et accélération de la CI
 
