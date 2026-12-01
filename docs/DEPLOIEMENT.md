@@ -100,11 +100,19 @@ scripts/compose.sh dev down                      # arrêt ; ajouter -v pour effa
 |---|---|---|---|
 | Accès | HTTP local 4280 | HTTPS local 4443 (certificat interne) | HTTPS 443 (80 redirige) |
 | Back publié | oui (8080) | non | non |
-| Données | en mémoire | volume `back-data` | volume `back-data` |
+| Données | en mémoire (HSQLDB) | **PostgreSQL séparé**, volume `db-data` | **PostgreSQL séparé**, volume `db-data` |
 | Protections (lecture seule, droits retirés, mémoire limitée, redémarrage) | non | oui | oui |
 
-En production, remplacer `localhost` par le domaine dans `deploy/compose/env/production.env`. Aucun secret n'est
-nécessaire aujourd'hui ; ces fichiers sont versionnés et ne doivent pas en recevoir.
+En production, remplacer `localhost` par le domaine dans `deploy/compose/env/production.env`. Ces fichiers sont
+versionnés et ne doivent recevoir aucun secret.
+
+**Base de données (staging et production).** Le service `db` (PostgreSQL 18.7, image par empreinte) tourne sans droits
+root, sans port publié, sur un réseau interne `data` que seuls le back et la base partagent : le front ne la joint pas
+et elle n'a aucun accès sortant. Son mot de passe est le secret Compose `deploy/compose/secrets/db_password`, créé par
+`scripts/compose.sh` à la première utilisation (`openssl` requis), ignoré par Git et lu par le back sous
+`/run/secrets` : il ne figure ni dans l'environnement du conteneur ni dans `docker inspect`. **Ne pas le supprimer tant
+que le volume `db-data` existe.** Flyway crée le schéma au démarrage du back (profil `postgres`) ; aucune donnée
+d'exemple n'est chargée.
 
 Pour lancer des images déjà construites : `FRONT_IMAGE=… BACK_IMAGE=… scripts/compose.sh staging up -d --no-build`.
 
@@ -303,6 +311,7 @@ Un job rejouable lance le script de même nom dans `scripts/ci/` (cf. README, «
 
 ## 9. Limites connues
 
-- La base est HSQLDB, interne au back : **une seule instance** du back, et une courte coupure à chaque mise à jour
-  quand les données sont conservées. Une base externe (PostgreSQL) est en attente de décision (backlog).
+- Compose (staging et production) utilise PostgreSQL, séparé du back. **Kubernetes (Helm) et le dev gardent HSQLDB** :
+  une seule instance du back et une courte coupure à chaque mise à jour tant que le module `database` et les
+  réplicas ne sont pas faits (backlog, PR 3 et 4). Une seule instance de PostgreSQL reste un point de panne unique.
 - L'API n'a pas d'authentification (backlog) : ne pas l'exposer sur Internet en l'état.
