@@ -54,6 +54,10 @@ contrôle désormais la date, et T08 exige des événements du front et du back 
 réussissent après (T08 : 2 264 événements examinés, aucune adresse témoin). Les événements déjà mal datés restent dans
 Elasticsearch ; `scripts/elk.sh destroy` les efface avec les autres données.
 
+Série complète rejouée avec le correctif de date (01/12, 10 h) : **14 sur 15**, T10 en échec. Charge : 2 000 sur
+2 000, ingestion finie 16 s après l'envoi ; temps lus dans ELK : médiane 5,4 ms, 95e centile 11,2, 99e 14,0. Panne de
+Logstash : 200 sur 200. T08 : 2 275 événements examinés. Mémoire des quatre services : environ 3,4 Gio.
+
 ### Constats et limites
 
 - **`source.ip` n'est pas l'adresse du visiteur** sur ce poste : Elasticsearch reçoit la passerelle Docker

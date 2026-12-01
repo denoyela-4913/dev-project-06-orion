@@ -5,12 +5,17 @@ lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `
 
 **Dernière mise à jour: 01/12/2026**
 
-## Dernier lot: pile ELK, lot 2 (01/12, branche `ci/elk`)
+## Dernier lot: pile ELK, lot 2 (01/12, PR #74 et #75), et fiches opérateur
 
-`deploy/elk/` et `scripts/elk.sh`; essais `scripts/elk_check.py`: 14/15 sur le poste, **T10 en échec** (lignes de plus
-de 16 Ko non recollées). **Constat: `source.ip` est la passerelle Docker, pas le visiteur.** Détail: `docs/ELK.md`.
-Mandat du 01/12: commit, push, PR et fusion autorisés **jusqu'à 9 h 30 ce jour-là seulement**; ensuite redemander.
-Le mandat de la nuit précédente a expiré à 6 h sans résultat. Non faits: tableaux de bord, DORA, `dev-elk`.
+`deploy/elk/` et `scripts/elk.sh`; essais `scripts/elk_check.py`. La #74 est fusionnée: CI de `main` réussie
+(run 46610572328), pré-version **v0.4.0**. Défaut trouvé ensuite: les événements du front étaient datés de 1970 (et
+T08 ne les examinait pas); corrigé par la #75, fusionnée à 10 h 13. **À constater: la CI de `main` après la #75**
+(pré-version attendue). Dernière stable: v0.2.4, aucune promotion. Série complète avec le correctif: 14/15, **T10 en
+échec** (lignes de plus de 16 Ko non recollées). **`source.ip` est la passerelle Docker, pas le visiteur.**
+Fiches `learning/`: opérateur dev et ops, cartes, TD et corrigé; recherches KQL non essayées dans Kibana.
+Non faits: tableaux de bord, collecte et rapport DORA, `dev-elk`, chiffrement du disque. À corriger aussi: après une
+série interrompue, des conteneurs `elk-essai-*` restants faussent T12. Ordre proposé: adresse IP et T10, puis tableaux
+de bord et DORA. L'autorisation du 01/12 s'arrête à 10 h 20 ce jour-là: **la redemander**.
 
 ## Lot précédent: journaux avec adresses IP, lot 1 d'ELK (29 et 30/11, PR #72), et fiche A4
 
