@@ -22,6 +22,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
 
 import elk_client as client
@@ -192,6 +193,9 @@ def check_witness(stack):
     stack.send(path)
     docs, delay = stack.wait(lambda: stack.hits(prefix(path)), "événement témoin")
     doc = docs[0]
+    # Un événement mal daté existe, mais n'apparaît dans aucune recherche sur une période récente.
+    age = time.time() - datetime.fromisoformat(doc["@timestamp"].replace("Z", "+00:00")).timestamp()
+    require(abs(age) < 300, f"événement du front mal daté : {doc['@timestamp']}")
     require(doc["event"]["dataset"] == "microcrm.front.access", f"jeu de données : {doc['event']}")
     require(doc["http"]["request"]["method"] == "GET" and doc["http"]["response"]["status_code"] >= 400,
             f"méthode ou code : {doc['http']}")
@@ -222,6 +226,11 @@ def check_no_email(stack):
     stack.wait(lambda: stack.hits(prefix(f"/api/persons/{marker}")), "fin des envois")
     time.sleep(5)
     docs = stack.hits({"range": {"@timestamp": {"gte": "now-10m"}}}, size=5000)
+    datasets = {doc["event"]["dataset"] for doc in docs}
+    require({"microcrm.front.access", "microcrm.back"} <= datasets,
+            f"le front et le back doivent être parmi les événements examinés : {sorted(datasets)}")
+    require(any(doc.get("url", {}).get("path") == f"/api/persons/{marker}" for doc in docs),
+            "la dernière requête envoyée n'est pas parmi les événements examinés")
     text = json.dumps(docs, ensure_ascii=False)
     require(canary not in text, "adresse électronique témoin trouvée dans Elasticsearch")
     require("masque" in text, "aucune trace des requêtes témoins : l'absence ne prouve rien")
