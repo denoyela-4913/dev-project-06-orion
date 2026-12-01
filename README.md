@@ -119,6 +119,7 @@ et `scripts/ci_local.sh compose-test` lance le même.
 |---|---|---|
 | `lint` | hadolint, ESLint | – |
 | `test-front`, `test-back` | tests dans l'étape de compilation (back : avec Checkstyle et SpotBugs) | – |
+| `test-postgres` | l'application sur un vrai PostgreSQL jetable (Testcontainers : schéma Flyway validé, scénarios de l'API rejoués) ; JDK 21 et Docker | – |
 | `coverage` | tests des scripts, seuils de couverture | les deux tests |
 | `infra-check` | Helm, parité, ShellCheck, Terraform | – |
 | `images` | images front et back | – |

@@ -5,7 +5,7 @@
 # script même que le job lance dans la CI ; ce fichier ne contient aucun contrôle. Chaque script décrit le sien.
 # Usage: scripts/ci_local.sh <job>...      dans l'ordre donné, arrêt au premier échec
 #        scripts/ci_local.sh all           les jobs de la CI, sauf `staging`
-# Jobs: lint test-front test-back coverage infra-check images compose-test e2e scan staging
+# Jobs: lint test-front test-back test-postgres coverage infra-check images compose-test e2e scan staging
 #   scripts développeur, hors de `all` : dev-deps dev-app dev-run dev-helm dev-elk
 #   coverage : après test-front et test-back ; compose-test, e2e, scan et staging : après images.
 #   images : reprend les produits des tests si test-front ET test-back ont tourné dans la même commande ; sinon le
@@ -15,7 +15,7 @@
 # Les outils nécessaires aux jobs demandés sont vérifiés avant de commencer.
 set -euo pipefail
 
-all=(lint test-front test-back coverage infra-check images compose-test e2e scan)
+all=(lint test-front test-back test-postgres coverage infra-check images compose-test e2e scan)
 # Hors de `all` : `staging` et `dev-helm` demandent minikube ; les `dev-*` vérifient les scripts développeur.
 extra=(staging dev-deps dev-app dev-run dev-helm dev-elk)
 usage() { echo "Usage: $0 all | <${all[*]} ${extra[*]}>..." >&2; exit 2; }
