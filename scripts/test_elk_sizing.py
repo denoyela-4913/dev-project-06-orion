@@ -1,0 +1,38 @@
+"""Calculs du dimensionnement d'ELK (scripts/elk_sizing.py), sans pile ni application."""
+
+import unittest
+
+import elk_sizing as sizing
+
+
+class StepsTests(unittest.TestCase):
+    def test_steps_are_read_in_order(self):
+        self.assertEqual(sizing.parse_steps("10:1200 100:600"), [(10, 1200), (100, 600)])
+
+    def test_empty_or_null_steps_are_refused(self):
+        for text in ("", "0:10", "10:0"):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                sizing.parse_steps(text)
+
+
+class EstimateTests(unittest.TestCase):
+    def test_disk_grows_with_rate_size_and_retention(self):
+        # 10 événements par seconde, 270 octets, 8 jours : 1,87 Go de données.
+        self.assertEqual(sizing.disk_estimate_gb(10, 270, 8, 1.0, 0), 1.9)
+        self.assertEqual(sizing.disk_estimate_gb(100, 270, 8, 1.0, 0), 18.7)
+
+    def test_headroom_and_fixed_needs_are_added(self):
+        self.assertEqual(sizing.disk_estimate_gb(10, 270, 8, 0.75, 2), 4.5)
+
+
+class VerdictTests(unittest.TestCase):
+    def test_a_clean_run_has_no_problem(self):
+        self.assertEqual(sizing.verdict(100, 100, 12.0, 0, 0), [])
+
+    def test_loss_lag_and_restarts_are_each_reported(self):
+        self.assertEqual(len(sizing.verdict(100, 99, 61.0, 1, 0)), 3)
+        self.assertEqual(len(sizing.verdict(100, 100, 5.0, 0, 1)), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
