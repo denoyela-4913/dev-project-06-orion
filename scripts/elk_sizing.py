@@ -16,7 +16,7 @@ aucun événement perdu, retard maximal sous 60 s, aucun redémarrage ni arrêt 
 
 import json
 import os
-import random
+import secrets
 import sys
 import threading
 import time
@@ -75,20 +75,23 @@ def disk_watermarks(settings):
 
 # --- Mesures ---
 
-def random_request():
-    """Chemin et en-têtes variés : un trafic trop répétitif se compresserait anormalement bien."""
+def random_request(draw=None):
+    """Chemin et en-têtes variés : un trafic trop répétitif se compresserait anormalement bien.
+
+    `draw` (0 à 99) choisit le type de requête ; il est tiré au sort s'il n'est pas donné.
+    """
     token = uuid.uuid4().hex
-    draw = random.random()
-    if draw < 0.30:
+    draw = secrets.randbelow(100) if draw is None else draw
+    if draw < 30:
         return f"/?v={token}", {}, None
-    if draw < 0.55:
+    if draw < 55:
         return "/api/organizations", {}, None
-    if draw < 0.70:
+    if draw < 70:
         return "/api/persons", {}, None
-    if draw < 0.85:
-        return f"/api/persons/{random.randint(10_000, 9_999_999)}", {}, None
-    if draw < 0.98:
-        return f"/assets/{token[: random.randint(8, 32)]}.js", {}, None
+    if draw < 85:
+        return f"/api/persons/{10_000 + secrets.randbelow(9_990_000)}", {}, None
+    if draw < 98:
+        return f"/assets/{token[: 8 + secrets.randbelow(25)]}.js", {}, None
     return "/api/persons", {"Content-Type": "application/json", "Origin": "http://ailleurs.example"}, b"{}"
 
 

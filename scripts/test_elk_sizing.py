@@ -33,6 +33,22 @@ class WatermarkTests(unittest.TestCase):
         self.assertEqual(sizing.disk_watermarks(settings), {"high": "90%"})
 
 
+class TrafficTests(unittest.TestCase):
+    def test_two_percent_are_refused_writes_and_nothing_else_writes(self):
+        found = [sizing.random_request(draw) for draw in range(100)]
+        writes = [(headers, data) for _, headers, data in found if data is not None]
+        self.assertEqual(len(writes), 2)
+        # Origine étrangère : l'écriture est refusée, la base ne grossit pas pendant l'essai.
+        self.assertTrue(all(headers["Origin"] == "http://ailleurs.example" for headers, _ in writes))
+
+    def test_numeric_ids_and_assets_vary(self):
+        ids = {sizing.random_request(70)[0] for _ in range(20)}
+        assets = {sizing.random_request(85)[0] for _ in range(20)}
+        self.assertGreater(len(ids), 1)
+        self.assertGreater(len(assets), 1)
+        self.assertRegex(next(iter(ids)), r"^/api/persons/\d{5,7}$")
+
+
 class VerdictTests(unittest.TestCase):
     def test_a_clean_run_has_no_problem(self):
         self.assertEqual(sizing.verdict(100, 100, 12.0, 0, 0), [])
