@@ -3,6 +3,16 @@
 	# magasin de confiance du système (sans intérêt dans un conteneur, et source d'une erreur au démarrage).
 	skip_install_trust
 
+	# Adresse du visiteur derrière un proxy ou un ingress : seuls les proxys déclarés dans TRUSTED_PROXIES (plages CIDR
+	# séparées par des espaces) sont crus quand ils transmettent X-Forwarded-For ; `client_ip` vaut alors l'adresse
+	# qu'ils ont vue. Par défaut, personne : la plage 192.0.2.0/32, réservée à la documentation, ne désigne aucune
+	# machine. `trusted_proxies_strict` lit l'en-tête de droite à gauche : ce qu'un client y a écrit lui-même, à
+	# gauche, n'est pas pris pour son adresse. Ne déclarer que les adresses du proxy, jamais « tout le monde ».
+	servers {
+		trusted_proxies static {$TRUSTED_PROXIES:192.0.2.0/32}
+		trusted_proxies_strict
+	}
+
 	# Tous les journaux de Caddy, accès et erreurs, sortent en JSON sur la sortie standard. Les adresses IP
 	# (remote_ip, client_ip) sont gardées : les analyses en ont besoin. Ce sont des données personnelles, à protéger
 	# (docs/ELK.md). Les adresses électroniques sont retirées ou masquées. Le filtre porte sur le journal par

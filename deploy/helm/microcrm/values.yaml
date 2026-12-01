@@ -44,6 +44,9 @@ back:
 
 front:
   replicas: 1
+  # Plages CIDR de l'ingress, séparées par des espaces, pour journaliser l'adresse du visiteur et non la sienne.
+  # Vide : aucun proxy n'est cru. Ne jamais déclarer une plage que des clients peuvent occuper.
+  trustedProxies: ""
   resources:
     requests:
       cpu: 20m
