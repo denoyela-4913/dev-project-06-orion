@@ -46,6 +46,9 @@ services:
       SITE_ADDRESS: ":8080"
       API_BASE_URL: /api
       API_UPSTREAM: back:8080
+      # Proxys placés devant le front, dont l'adresse du visiteur est reprise (misc/docker/Caddyfile). Par défaut,
+      # aucun : 192.0.2.0/32 ne désigne aucune machine.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-192.0.2.0/32}
     depends_on:
       back:
         condition: service_healthy

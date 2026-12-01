@@ -45,6 +45,11 @@ spec:
               value: /api
             - name: API_UPSTREAM
               value: "{{ include "microcrm.fullname" . }}-back:8080"
+            {{- with .Values.front.trustedProxies }}
+            # Proxys (ingress) dont l'adresse du visiteur est reprise (misc/docker/Caddyfile).
+            - name: TRUSTED_PROXIES
+              value: {{ . | quote }}
+            {{- end }}
           ports:
             - name: http
               containerPort: 8080
