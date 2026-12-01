@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La base PostgreSQL séparée dans Orion</title>
+<!-- Fiche A4 recto : le HTML est la source (cf. learning/build.sh). Reprend docs/DEPLOIEMENT.md et docs/BACKLOG.md. -->
+<style>
+  @page { size: A4; margin: 9mm 10mm; }
+  * { box-sizing: border-box; }
+  body { width: 190mm; margin: 0 auto; color: #1f1b18; font: 8.5pt/1.28 "Liberation Sans", "DejaVu Sans", sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1 { font-size: 16pt; margin: 0; line-height: 1.15; }
+  h2 { font-size: 10.2pt; margin: 2mm 0 1mm; border-bottom: 1.5px solid #1f1b18; padding-bottom: .6mm; }
+  p { margin: .8mm 0; }
+  .sub { color: #6a5f57; margin: .6mm 0 0; }
+  .warn { background: #fdeaea; border: 1.5px solid #b3261e; border-radius: 2.5mm; padding: 1.2mm 3mm; margin-top: 1.6mm; }
+  .key { background: #fff3dc; border: 1.5px solid #8f4a12; border-radius: 2.5mm; padding: 1.6mm 3mm; margin-top: 1.6mm; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: "Liberation Sans", "DejaVu Sans", sans-serif; font-size: 12px; fill: #1f1b18; }
+  svg .t { font-weight: bold; font-size: 12.5px; }
+  svg .s { font-size: 11px; fill: #4d443d; }
+  svg .lane { font-weight: bold; font-size: 12.5px; }
+  svg .bad { font-size: 11px; fill: #9c1f17; }
+  svg .good { font-size: 11px; fill: #1f6b38; }
+  .app { fill: #e8f0fb; stroke: #2f5d99; }
+  .db { fill: #e6f4ea; stroke: #1f6b38; }
+  .web { fill: #f1eeea; stroke: #6a5f57; }
+  .plan { fill: #fff; stroke: #8f4a12; stroke-dasharray: 5 3; }
+  .box { stroke-width: 1.5; }
+  .flow { stroke: #1f1b18; stroke-width: 1.5; fill: none; marker-end: url(#fleche); }
+  table { border-collapse: collapse; width: 100%; font-size: 8.1pt; }
+  th, td { text-align: left; vertical-align: top; padding: .5mm 1.4mm; border-bottom: 1px solid #d9d2cb; }
+  th { border-bottom: 1px solid #1f1b18; color: #6a5f57; }
+  code { font: 7.8pt "Liberation Mono", "DejaVu Sans Mono", monospace; background: #f1ece7; padding: 0 .6mm; }
+  .cols { display: flex; gap: 4mm; }
+  .cols > div { flex: 1; }
+  ul { margin: .8mm 0; padding-left: 4.5mm; }
+  li { margin: .3mm 0; }
+  .foot { margin-top: 2mm; color: #6a5f57; font-size: 7.6pt; border-top: 1px solid #d9d2cb; padding-top: 1mm; }
+</style>
+</head>
+<body>
+
+<h1>La base PostgreSQL séparée dans Orion</h1>
+<p class="sub">Fiche du 02/12/2026. Suite du plan « base séparée » de <code>docs/BACKLOG.md</code> (5 étapes).</p>
+
+<div class="warn"><b>État :</b> <b>fait</b> : profil <code>postgres</code>, schéma Flyway, PostgreSQL dans Compose (staging et production).
+<b>À faire</b> : Kubernetes et Terraform (module <code>database</code>), puis 2 instances du back et 2 du front.</div>
+
+<div class="key"><b>L'essentiel :</b> avant, la base <b>HSQLDB vivait dans le processus du back</b> : deux copies du back auraient eu deux bases
+différentes, donc <b>une seule instance</b>. Maintenant, la base est un <b>service à part</b> (PostgreSQL) : le back n'y garde plus rien,
+on peut en lancer plusieurs copies derrière le front, pour la charge et pour les mises à jour progressives.</div>
+
+<h2>1. Avant et après</h2>
+<svg viewBox="0 0 720 232" role="img" aria-label="Avant : le back contient sa base HSQLDB, une seule instance. Après : deux front, deux back et une base PostgreSQL séparée">
+  <defs>
+    <marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f1b18"/></marker>
+  </defs>
+  <text class="lane" x="2" y="13">AVANT : la base est dans le back</text>
+  <rect class="box web" x="2" y="22" width="140" height="56" rx="6"/>
+  <text class="t" x="72" y="46" text-anchor="middle">Front (Caddy)</text><text class="s" x="72" y="62" text-anchor="middle">1 instance</text>
+  <rect class="box app" x="212" y="22" width="300" height="56" rx="6"/>
+  <text class="t" x="362" y="42" text-anchor="middle">Back (Spring) + base HSQLDB</text><text class="s" x="362" y="58" text-anchor="middle">la base est un fichier du processus (/data)</text><text class="s" x="362" y="71" text-anchor="middle">1 seule instance possible</text>
+  <path class="flow" d="M142 50H210"/>
+  <text class="bad" x="540" y="46">✗ pas de copie du back</text><text class="bad" x="540" y="61">✗ coupure à chaque mise à jour</text>
+
+  <path d="M0 96H720" stroke="#d9d2cb" stroke-width="1" stroke-dasharray="4 3"/>
+
+  <text class="lane" x="2" y="114">APRÈS : la base est à part (cible de production : 2 front, 2 back)</text>
+  <rect class="box web" x="2" y="124" width="130" height="40" rx="6"/><text class="t" x="67" y="148" text-anchor="middle">Front n° 1</text>
+  <rect class="box plan" x="2" y="174" width="130" height="40" rx="6"/><text class="t" x="67" y="198" text-anchor="middle">Front n° 2 (à faire)</text>
+  <rect class="box app" x="232" y="124" width="130" height="40" rx="6"/><text class="t" x="297" y="148" text-anchor="middle">Back n° 1</text>
+  <rect class="box plan" x="232" y="174" width="130" height="40" rx="6"/><text class="t" x="297" y="198" text-anchor="middle">Back n° 2 (à faire)</text>
+  <rect class="box db" x="470" y="140" width="150" height="58" rx="6"/>
+  <text class="t" x="545" y="164" text-anchor="middle">PostgreSQL 18.7</text><text class="s" x="545" y="180" text-anchor="middle">service séparé, volume</text><text class="s" x="545" y="193" text-anchor="middle">réseau interne</text>
+  <path class="flow" d="M132 144H230"/><path class="flow" d="M132 194L230 150"/>
+  <path class="flow" d="M362 144L468 160"/><path class="flow" d="M362 194L468 180"/>
+  <text class="good" x="630" y="150">✓ plusieurs back</text><text class="good" x="630" y="166">✓ mises à jour</text><text class="good" x="630" y="181">   sans coupure</text>
+  <text class="s" x="2" y="228">Trait plein : en place dans Compose. Pointillés : prévu dans le plan (Kubernetes, étape 4).</text>
+</svg>
+
+<h2>2. Au démarrage (Compose, staging et production)</h2>
+<table>
+  <tr><th style="width:8mm">#</th><th style="width:48mm">Qui</th><th>Ce qui se passe</th></tr>
+  <tr><td>1</td><td><b>db</b> (PostgreSQL)</td><td>démarre avec le mot de passe lu dans <code>/run/secrets/db_password</code> ; le service est « healthy » quand <code>pg_isready</code> répond</td></tr>
+  <tr><td>2</td><td><b>back</b></td><td>attend la base saine, lit son mot de passe dans <code>/run/secrets</code> (profil <code>postgres</code>), puis <b>Flyway</b> applique les migrations (<code>V1</code>…)</td></tr>
+  <tr><td>3</td><td><b>Hibernate</b></td><td>compare les entités au schéma (<code>ddl-auto=validate</code>) : un écart <b>fait échouer le démarrage</b> au lieu de corrompre des données</td></tr>
+  <tr><td>4</td><td><b>front</b></td><td>démarre quand le back est prêt ; il ne joint pas la base (réseau <code>data</code> réservé au back)</td></tr>
+</table>
+
+<div class="cols">
+<div>
+<h2>3. Les notions</h2>
+<table>
+  <tr><td><b>Flyway</b></td><td>applique des fichiers SQL numérotés (<code>V1__…</code>), une fois, dans l'ordre, et note les versions faites</td></tr>
+  <tr><td><b>Migration</b></td><td>une évolution du schéma ; <b>jamais modifiée</b> après usage : on ajoute <code>V2</code>…</td></tr>
+  <tr><td><b>Séquence par blocs de 50</b></td><td>chaque instance réserve 50 identifiants : jamais de doublon entre copies</td></tr>
+  <tr><td><b>Testcontainers</b></td><td>lance un vrai PostgreSQL jetable pour les essais (Docker)</td></tr>
+  <tr><td><b>Secret Compose</b></td><td>fichier monté dans le conteneur, hors de l'environnement et de <code>docker inspect</code></td></tr>
+</table>
+</div>
+<div>
+<h2>4. Où dans le dépôt</h2>
+<table>
+  <tr><td><code>back/src/main/resources/db/migration/</code></td><td>les migrations</td></tr>
+  <tr><td><code>application-postgres.properties</code></td><td>profil : Flyway, validation, pool</td></tr>
+  <tr><td><code>deploy/compose/compose.hardened.yaml</code></td><td>service <code>db</code>, secret, réseau</td></tr>
+  <tr><td><code>scripts/compose.sh</code></td><td>crée le mot de passe</td></tr>
+  <tr><td><code>Postgres*Tests.java</code>, job <code>test-postgres</code></td><td>essais sur PostgreSQL</td></tr>
+</table>
+</div>
+</div>
+
+<h2>5. Pièges</h2>
+<ul>
+  <li><b>Ne pas supprimer</b> <code>deploy/compose/secrets/db_password</code> tant que le volume <code>db-data</code> existe : la base ne reconnaîtrait plus le back.</li>
+  <li><b>PostgreSQL 18 :</b> le volume se monte sur <code>/var/lib/postgresql</code> (et non plus <code>…/data</code>).</li>
+  <li>Le secret est en <b>644</b> dans un dossier en <b>700</b> : en 600, le conteneur (autre utilisateur) ne peut pas le lire (échec rencontré).</li>
+  <li>Données d'exemple <b>désactivées</b> avec ce profil : deux copies du back pourraient les insérer en même temps (doublons).</li>
+  <li>Une seule base reste un <b>point de panne unique</b> : la haute disponibilité de la base n'est pas dans le périmètre.</li>
+</ul>
+
+<p class="foot">Sources : <code>docs/DEPLOIEMENT.md</code> (§ base de données), <code>docs/BACKLOG.md</code> (plan en 5 PR), PR « séparer la base du back ». Cartes : <code>base-postgresql-orion</code>. TD : <code>td-base-postgresql</code>.</p>
+
+</body>
+</html>

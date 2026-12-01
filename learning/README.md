@@ -29,6 +29,8 @@ projets DataShare (P3) et OlympicTracker (P4).
 | Ansible dans Orion (playbooks dans `deploy/ansible/`, non essayés sur machine) : installation avant et après, vocabulaire, playbooks, tests (deux fiches A4) | [avant et après](fiches/ansible-orion-avant-apres.html) · [PDF](build/fiches/ansible-orion-avant-apres.pdf) ; [playbooks](fiches/ansible-orion-playbooks.html) · [PDF](build/fiches/ansible-orion-playbooks.pdf) | [cartes](flashcards/ansible-orion.md) · [CSV Anki](build/flashcards/ansible-orion.csv) |
 | **Les ports** : dev, staging, production, ELK, AWS (listes exhaustives et comparatif) | [fiche](fiches/ports-orion.md) · [PDF](build/fiches/ports-orion.pdf) | [cartes](flashcards/ports-orion.md) · [CSV Anki](build/flashcards/ports-orion.csv) |
 | TD : Ansible dans Orion | [énoncé](fiches/td-ansible.md) · [PDF](build/fiches/td-ansible.pdf) ; [corrigé](fiches/td-ansible-corrige.md) · [PDF](build/fiches/td-ansible-corrige.pdf) | — |
+| La base PostgreSQL séparée : avant/après, Flyway, secret, réseau (fiche A4) | [fiche](fiches/base-postgresql-orion.html) · [PDF](build/fiches/base-postgresql-orion.pdf) | [cartes](flashcards/base-postgresql-orion.md) · [CSV Anki](build/flashcards/base-postgresql-orion.csv) |
+| TD : la base PostgreSQL (après la fiche ci-dessus) | [énoncé](fiches/td-base-postgresql.md) · [PDF](build/fiches/td-base-postgresql.pdf) ; [corrigé](fiches/td-base-postgresql-corrige.md) · [PDF](build/fiches/td-base-postgresql-corrige.pdf) | — |
 | TD : manipuler Orion (à faire après les deux fiches opérateur) | [énoncé](fiches/td-operateur.md) · [PDF](build/fiches/td-operateur.pdf) ; [corrigé](fiches/td-operateur-corrige.md) · [PDF](build/fiches/td-operateur-corrige.pdf) | — |
 
 ## Conventions
