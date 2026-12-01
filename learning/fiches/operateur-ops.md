@@ -32,6 +32,13 @@ Ne jamais commiter ni copier ailleurs `deploy/elk/.env` et `deploy/elk/certs/` (
 | `microcrm_direction` | mesures DORA (`docs/DORA.md`) | non |
 | `elastic` | administrer | oui |
 
+## Avec le staging, et pour dimensionner
+
+`scripts/app.sh start staging`, puis `APP_PROJECT=microcrm-staging python3 scripts/elk_check.py https://localhost:4443`
+(le certificat du front est vérifié, lu dans son conteneur). Tout en une fois, sur des volumes jetables :
+`scripts/ci_local.sh dev-elk` (arrêter d'abord les piles en marche : mêmes ports). Débit soutenu :
+`scripts/elk_sizing.py`, environ 32 minutes ; chiffres et seuils : `docs/ELK_DIMENSIONNEMENT.md`.
+
 ## Tableaux de bord
 
 Menu **Dashboards** : « MicroCRM : performance », « sécurité » et « métriques DORA ». S'ils sont vides : élargir la

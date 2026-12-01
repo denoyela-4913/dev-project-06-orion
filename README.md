@@ -191,8 +191,9 @@ les outils qu'ils appellent. Autres commandes de test : [`docs/TESTS.md`](./docs
 | `deploy.sh` | déployer une version : sauvegarde, Helm, test, retour arrière | `<env> <version> [options helm]` |
 | `deploy_demo.sh` | démonstration CD avec Terraform | `<version> [préfixe]` ; `KUBE_CONTEXT` |
 | `elk.sh` | pile ELK : démarrer, arrêter, état, journaux (`docs/ELK.md`) | `start\|stop\|destroy\|status\|logs\|init\|dora [--index]` |
-| `elk_check.py` | essais et mesures de la pile ELK en marche ; arrête puis relance Logstash | `<URL du front>` |
+| `elk_check.py` | essais et mesures de la pile ELK en marche, dev ou staging ; arrête puis relance Logstash | `<URL du front>` ; `APP_PROJECT` |
 | `dora_collect.py` | métriques DORA depuis l'historique GitHub (`docs/DORA.md`) | `[--index]` ; `elk.sh dora` |
+| `elk_sizing.py` | débit soutenu : pertes, retard, mémoire, disque (`docs/ELK_DIMENSIONNEMENT.md`) | `<URL>` ; `SIZING_STEPS` |
 | `elk_traffic.py` | trafic d'essai de quatre clients, pour les tableaux de bord | `TRAFFIC_SECONDS` |
 | `elk_captures.sh` | tableaux de bord : données affichées et captures | `ELK_PROJECT`, `CAPTURE_SINCE` |
 | `check_logs.sh` | journaux d'une application Compose : JSON, visites et erreurs avec adresse IP, aucune adresse électronique | `<URL> <commande compose…>` |

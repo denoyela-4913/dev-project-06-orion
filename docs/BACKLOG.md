@@ -34,7 +34,9 @@ conservation).
 - [x] DORA : tableau de bord Kibana (01/12)
 - [ ] DORA : déclarer les incidents réels ; programmer la collecte
 - [x] job `dev-elk`, documentation, captures et début du rapport de performance (01/12)
-- [ ] ELK : alertes et sonde de disponibilité ; essai avec l'environnement staging et sur Kubernetes
+- [x] ELK : essai avec l'environnement staging ; note de dimensionnement et seuils d'alerte proposés (01/12)
+- [ ] ELK : mettre en place les alertes et une sonde de disponibilité ; essai sur Kubernetes
+- [ ] ELK : confirmer le volume cible avec le mentor ; essai sur plus de 8 jours avant toute production
 - [ ] back : répondre 400 ou 404, et non 500, à un identifiant non numérique
 - [ ] chiffrement du disque et des sauvegardes (second temps pour la démonstration ; avant toute donnée réelle)
 - [x] adresse IP vue par Caddy mesurée ; proxys de confiance réglables (`TRUSTED_PROXIES`, `front.trustedProxies`)

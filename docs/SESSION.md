@@ -5,7 +5,18 @@ lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `
 
 **Dernière mise à jour: 01/12/2026**
 
-## Dernier lot: suivi de la mission et fin d'ELK (01/12, PR #80 à #82)
+## Dernier lot: ELK en staging et dimensionnement (01/12, PR #83 et #84)
+
+- #83: `dev-elk` en staging (certificat vérifié, `scripts/elk_app.py`), essais limités au projet Compose essayé;
+  `scripts/elk_sizing.py`. Fusionnée, CI et Sonar verts. **À constater: la CI de `main` après la #83** (commits
+  `test`/`fix` de scripts seulement: un `fix` publie une pré-version).
+- #84: [`ELK_DIMENSIONNEMENT.md`](ELK_DIMENSIONNEMENT.md), rapport, suivi. Essai de 30 min: 72 000 sur 72 000.
+- **Volume cible = hypothèse (10 évt/s, pointes 100) à confirmer par le mentor.** Aucune alerte en place; rien sur
+  plusieurs jours; capacité maximale inconnue.
+- Questions au mentor en attente: Ansible, « GlossaLearn », cloud réel exigé, volume et conservation d'ELK.
+- L'autorisation de fusionner couvrait ces deux compléments: **la redemander**.
+
+## Lot précédent: suivi de la mission et fin d'ELK (01/12, PR #80 à #82)
 
 - #80: `docs/suivi/`, règle dans `CLAUDE.md`, lien dans le README. GitHub accepté par le mentor (risque R2 levé).
 - #81: tableaux de bord, job `dev-elk`, trafic d'essai, captures; corrigés: Kibana en boucle à la relance, durées
