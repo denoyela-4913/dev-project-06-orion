@@ -38,7 +38,7 @@
 <body>
 
 <h1>Ajout et intégration d'une stack ELK dans Orion (MicroCRM)</h1>
-<p class="sub">Fiche du 30/11/2026. <b>ELK n'est pas encore installé</b> : seuls les journaux (lot 1) sont en place ; le reste est une proposition.</p>
+<p class="sub">Mise à jour du 01/12/2026. <b>ELK est en place pour la démonstration</b> (Docker Compose, données d'essai) ; reste le chiffrement du disque.</p>
 
 <div class="key"><b>L'essentiel :</b> ELK est le <b>carnet de bord central</b> de l'application. Il ne se place
 <b>ni dans la CI ni dans la CD</b> : il tourne <b>à côté de l'application, pendant qu'elle fonctionne</b>.
@@ -57,7 +57,7 @@ La CI vérifie ses fichiers ; l'historique de la CD sert à calculer les métriq
   <rect class="box pipe" x="356" y="8" width="156" height="56" rx="6"/>
   <text class="t" x="434" y="31" text-anchor="middle">CD : livrer</text><text class="s" x="434" y="48" text-anchor="middle">version, promotion</text>
   <rect class="box app" x="550" y="8" width="168" height="56" rx="6"/>
-  <text class="t" x="634" y="31" text-anchor="middle">Application en marche</text><text class="s" x="634" y="48" text-anchor="middle">staging Compose d'abord</text>
+  <text class="t" x="634" y="31" text-anchor="middle">Application en marche</text><text class="s" x="634" y="48" text-anchor="middle">Docker Compose (démo)</text>
   <path class="flow" d="M114 36H150"/><path class="flow" d="M318 36H354"/><path class="flow" d="M512 36H548"/>
 
   <rect class="box elk" x="520" y="112" width="198" height="60" rx="6"/>
@@ -108,11 +108,11 @@ La CI vérifie ses fichiers ; l'historique de la CD sert à calculer les métriq
 <b>retirant l'adresse électronique dès l'écriture</b> ; l'adresse IP est gardée. ② Filebeat ramasse la ligne. ③ Logstash la met en
 forme (second filet de masquage). ④ Elasticsearch la range. ⑤ Kibana la compte dans le trafic, les erreurs et les temps de réponse.</p>
 
-<h2>3. Ce qu'il faut ajouter</h2>
+<h2>3. Ce qui a été ajouté</h2>
 <table>
   <tr><th style="width:66mm">Où</th><th>Quoi</th></tr>
-  <tr><td><code>misc/docker/Caddyfile</code></td><td><b>Fait :</b> journaux d'accès JSON avec adresse IP, sans adresse électronique ni <code>/healthz</code>.</td></tr>
-  <tr><td><code>Dockerfile</code>, image du back</td><td><b>Fait :</b> <code>LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs</code>, adresses électroniques masquées.</td></tr>
+  <tr><td><code>misc/docker/Caddyfile</code></td><td>Journaux d'accès JSON avec adresse IP, sans adresse électronique ni <code>/healthz</code>.</td></tr>
+  <tr><td><code>Dockerfile</code>, image du back</td><td><code>LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs</code>, adresses électroniques masquées.</td></tr>
   <tr><td><code>deploy/elk/</code> et <code>scripts/elk.sh</code></td><td>Les 4 composants, leurs réglages et tableaux de bord ; <code>start</code>, <code>stop</code>, <code>status</code>, <code>logs</code>.</td></tr>
   <tr><td><code>scripts/dora_collect.py</code></td><td>Fréquence de déploiement, délai de livraison, taux d'échec, temps de rétablissement.</td></tr>
   <tr><td><code>scripts/ci/infra-check.sh</code>, <code>dev-elk.sh</code></td><td>Contrôle des fichiers, puis essai réel hebdomadaire.</td></tr>
@@ -123,10 +123,10 @@ forme (second filet de masquage). ④ Elasticsearch la range. ⑤ Kibana la comp
 <h2>4. Dans quel ordre ?</h2>
 <ol>
   <li><b>Fait :</b> journaux JSON et <b>masquage</b>, testés avec une adresse témoin.</li>
-  <li>Installer et vérifier chaque composant, puis les relier (staging).</li>
-  <li>Tableaux de bord performance et sécurité.</li>
-  <li>Métriques DORA.</li>
-  <li>Test <code>dev-elk</code>, documentation, captures.</li>
+  <li><b>Fait :</b> les 4 composants reliés (environnement dev).</li>
+  <li><b>Fait :</b> tableaux de bord performance et sécurité.</li>
+  <li><b>Fait :</b> métriques DORA et leur tableau.</li>
+  <li><b>Fait :</b> test <code>dev-elk</code>, documentation, captures.</li>
   <li>Chiffrement du disque et des sauvegardes.</li>
 </ol>
 <p>Kubernetes viendra ensuite : un Filebeat sur chaque nœud.</p>
@@ -136,10 +136,10 @@ forme (second filet de masquage). ④ Elasticsearch la range. ⑤ Kibana la comp
 <ul>
   <li><b>IP gardées</b> (données personnelles) : TLS dès le début ; disque chiffré ensuite en démo (données d'essai), avant toute donnée réelle.</li>
   <li><b>Accès :</b> mot de passe, <code>127.0.0.1</code>, secrets hors de Git ; éviter le socket Docker.</li>
-  <li><b>Mémoire :</b> environ 4 Go (estimé), à ajuster sous WSL. <b>Conservation :</b> 7 jours au départ.</li>
+  <li><b>Mémoire :</b> environ 3,6 Gio mesurés. <b>Conservation :</b> 7 jours après clôture de l'index.</li>
   <li><b>Limites :</b> ni erreurs du navigateur, ni processeur ou disponibilité.</li>
   <li><b>DORA :</b> une démonstration ; incidents et retours arrière à noter.</li>
-  <li><b>À vérifier :</b> version 9.x, alertes (peut-être payantes).</li>
+  <li><b>À vérifier :</b> alertes (canaux peut-être payants).</li>
 </ul>
 </div>
 </div>

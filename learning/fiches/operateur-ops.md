@@ -32,6 +32,12 @@ Ne jamais commiter ni copier ailleurs `deploy/elk/.env` et `deploy/elk/certs/` (
 | `microcrm_direction` | mesures DORA (`docs/DORA.md`) | non |
 | `elastic` | administrer | oui |
 
+## Tableaux de bord
+
+Menu **Dashboards** : « MicroCRM : performance », « sécurité » et « métriques DORA ». S'ils sont vides : élargir la
+période, ou produire un trafic d'essai avec `python3 scripts/elk_traffic.py` (environ 3 minutes ; il crée des
+personnes fictives). `scripts/elk_captures.sh` vérifie que chaque panneau a des données et en fait des captures.
+
 ## Chercher dans les journaux (syntaxe KQL)
 
 | Question | Requête |
@@ -51,8 +57,8 @@ démonstration : un seul déploiement en production.
 
 ## Vérifier la pile
 
-`python3 scripts/elk_check.py http://localhost:4280` : 15 essais (TLS, droits, collecte, adresses électroniques,
-charge…). **Il arrête puis relance Logstash** : à ne pas lancer sur une pile en service. Les 16 essais passaient sur le poste le 01/12.
+`python3 scripts/elk_check.py http://localhost:4280` : 17 essais (TLS, droits, collecte, adresses électroniques,
+charge…). **Il arrête puis relance Logstash** : à ne pas lancer sur une pile en service. Les 17 essais passaient sur le poste le 01/12.
 Résultats : sortie standard et `artifacts/elk/report.json`. Quelques essais seulement : `ELK_ONLY="T01 T05"`.
 
 ## Dépannage ELK
@@ -68,7 +74,7 @@ Résultats : sortie standard et `artifacts/elk/report.json`. Quelques essais seu
 
 **Limites actuelles :** par un port publié de Docker Desktop, `source.ip` est la passerelle, pas le visiteur
 (derrière un proxy ou un ingress, le déclarer dans `TRUSTED_PROXIES`) ; disque non chiffré, donc **données d'essai
-seulement** ; pas encore de tableaux de bord.
+seulement** ; pas d'alerte.
 
 ## Déployer et secourir (Kubernetes, minikube)
 
