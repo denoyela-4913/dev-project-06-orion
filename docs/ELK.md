@@ -1,12 +1,13 @@
 # Étude : mise en place d'une pile ELK
 
-Étude du 29/11/2026, complétée le 30/11 (adresses IP, contenu, chiffrement). **Lots 1 (journaux) et 2 (pile) réalisés** ;
+Étude du 29/11/2026, complétée le 30/11 (adresses IP, contenu, chiffrement). **Lots 1 à 5 réalisés, lot 6 (chiffrement du disque) à faire** ;
 la section « État actuel » décrit la situation à la date de l'étude.
 
 ## Mise en œuvre du lot 2 (01/12)
 
-**La pile du lot 2 est en place** (`deploy/elk/`) ; les sections suivantes restent l'étude d'origine. Restent à faire :
-tableaux de bord, collecte DORA, job `dev-elk` et chiffrement du disque.
+**La pile est en place** (`deploy/elk/`). Les lots 3 à 5 sont décrits plus bas ; reste le chiffrement du disque.
+Les constats ci-dessous sont ceux du lot 2 et de ses correctifs ; les sections après la demande du sujet sont l'étude
+d'origine.
 
 ```bash
 scripts/compose.sh dev up -d --build --wait   # l'application
@@ -92,6 +93,43 @@ Mesure faite sur le poste (Docker Desktop, WSL 2) :
   utilisé. Linux natif : non essayé.
 - Filebeat lit les journaux de tous les conteneurs (root, une seule capacité, sans socket) et n'envoie que MicroCRM.
 - Kubernetes : non couvert. Disque non chiffré : **données d'essai seulement**.
+
+## Tableaux de bord, contrôle automatique et rapport (lots 3 à 5, 01/12)
+
+- **Trois tableaux de bord** importés à la mise en place (`scripts/elk_dashboards.py`) : performance, sécurité (par
+  adresse IP) et DORA. Kibana, menu **Dashboards**.
+- **Job `dev-elk`** (chaque lundi, ou `scripts/ci_local.sh dev-elk`) : installation, relance, trafic d'essai
+  (`scripts/elk_traffic.py`), 17 essais, collecte DORA, puis ouverture de chaque tableau dans un navigateur
+  (`scripts/elk_captures.sh`) : un panneau vide fait échouer. Rapports et captures : artefact `elk-rapport` (7 jours).
+- **Rapport** : [`livrables/rapport_performance/`](livrables/rapport_performance/rapport_performance.md) (version
+  préliminaire, [PDF](livrables/rapport_performance/rapport_performance.pdf)).
+
+**Essais du 01/12** : 17 sur 17 sur le poste (Docker Desktop, WSL 2) et sur un runner GitHub (**Linux natif**, run
+46635116830). Le contrôle des tableaux de bord a échoué comme attendu sur les 12 panneaux de données avec une période
+vide. Les séries précédentes ci-dessus gardent leur valeur historique ; leurs centiles incluaient des durées nulles.
+
+**Défauts trouvés et corrigés** :
+
+- **Kibana redémarrait en boucle** (mémoire) en relançant une pile installée : tas porté à 1280 Mo, plafond 2 Go.
+- **Durées nulles** : Caddy écrit 0 quand une réponse relayée est interrompue (68 durées nulles pour 68 interruptions
+  sur le poste). Elles ne comptent plus ; l'événement porte `microcrm_duree_inconnue` (T17). Les anciens événements
+  restent tels quels.
+
+**Mémoire** : environ 3,6 Gio mesurés pour les quatre services après la charge ; le poste de 7,8 Gio est juste.
+
+### Chiffrement du disque (lot 6, à faire : procédure non exécutée)
+
+Décision : second temps pour la démonstration, **obligatoire avant toute donnée réelle**. Il touche la machine, pas le
+dépôt, et n'a pas été fait.
+
+1. Poste Windows avec WSL et Docker Desktop : les données sont dans des disques virtuels sur un disque de l'hôte.
+   Piste : chiffrer ce disque avec BitLocker (ou le chiffrement d'appareil, selon l'édition de Windows). **Sauvegarder
+   la clé de récupération avant**, puis vérifier l'état (`manage-bde -status`, en administrateur).
+2. Serveur Linux : volume chiffré (`dm-crypt`, LUKS) portant les volumes Docker et les journaux des conteneurs,
+   préparé avant l'installation.
+3. Dans les deux cas : chiffrer à part toute sauvegarde qui quitte le disque, puis tester une restauration.
+
+La piste Windows n'a **pas été vérifiée** sur ce poste.
 
 ## Demande du sujet (étape 4)
 
@@ -321,9 +359,9 @@ configuration à changer**, pas qu'il serait le seul à convenir.
 |---|---|---|
 | 1 | **fait** : journaux JSON du front et du back, masquage, test de l'adresse témoin | un commit `feat` publie une pré-version à la fusion |
 | 2 | **fait** : `deploy/elk/` : installer et vérifier chaque composant, puis les relier, avec authentification, droits, TLS, cycle de vie et rotation des journaux Docker | données d'essai ; disque non chiffré |
-| 3 | tableaux de bord performance et sécurité (dont analyses par adresse IP) | vérifier d'abord l'adresse réellement vue par Caddy |
-| 4 | collecte DORA, définitions et tests | |
-| 5 | `dev-elk`, documentation, captures, début du rapport de performance | alertes selon la licence |
+| 3 | **fait** : tableaux de bord performance et sécurité (dont analyses par adresse IP) | vérifier d'abord l'adresse réellement vue par Caddy |
+| 4 | **fait** : collecte DORA, définitions et tests | |
+| 5 | **fait** : `dev-elk`, documentation, captures, début du rapport de performance | alertes selon la licence |
 | 6 | chiffrement du disque et des sauvegardes, puis vérification | second temps ; obligatoire avant toute donnée réelle |
 
 ## Décisions à prendre

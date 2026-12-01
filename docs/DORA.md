@@ -8,7 +8,8 @@ scripts/elk.sh dora            # rapport (gh connecté ; `git fetch --tags` avan
 scripts/elk.sh dora --index    # et envoi dans l'index dora-microcrm (pile démarrée)
 ```
 
-Dans Kibana : **Discover**, vue « Mesures DORA » (comptes `microcrm_direction` ou `microcrm_viewer`).
+Dans Kibana : tableau de bord « MicroCRM : métriques DORA », ou **Discover**, vue « Mesures DORA » (comptes
+`microcrm_direction` ou `microcrm_viewer`). Le tableau ne tient pas compte des incidents déclarés ; ce rapport, si.
 
 ## Définitions
 

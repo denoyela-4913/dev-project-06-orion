@@ -29,10 +29,13 @@ conservation).
 - [x] `deploy/elk/` : pile reliée, authentification, droits, TLS, cycle de vie et rotation des journaux Docker
       (lot 2, 01/12 ; essayée en environnement dev sur le poste)
 - [x] ELK : lignes de journal de plus de 16 Ko recollées (essai T10, 01/12)
-- [ ] tableaux de bord performance et sécurité
+- [x] tableaux de bord performance et sécurité (01/12)
 - [x] collecte et définitions des métriques DORA (`docs/DORA.md`, `scripts/dora_collect.py`, 01/12)
-- [ ] DORA : tableau de bord Kibana ; déclarer les incidents réels ; programmer la collecte
-- [ ] job `dev-elk`, documentation, captures et début du rapport de performance
+- [x] DORA : tableau de bord Kibana (01/12)
+- [ ] DORA : déclarer les incidents réels ; programmer la collecte
+- [x] job `dev-elk`, documentation, captures et début du rapport de performance (01/12)
+- [ ] ELK : alertes et sonde de disponibilité ; essai avec l'environnement staging et sur Kubernetes
+- [ ] back : répondre 400 ou 404, et non 500, à un identifiant non numérique
 - [ ] chiffrement du disque et des sauvegardes (second temps pour la démonstration ; avant toute donnée réelle)
 - [x] adresse IP vue par Caddy mesurée ; proxys de confiance réglables (`TRUSTED_PROXIES`, `front.trustedProxies`)
 - [ ] en déploiement : renseigner `front.trustedProxies` avec l'ingress réel et le vérifier ; essayer Linux natif
