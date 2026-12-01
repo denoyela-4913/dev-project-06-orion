@@ -30,7 +30,8 @@ conservation).
       (lot 2, 01/12 ; essayée en environnement dev sur le poste)
 - [x] ELK : lignes de journal de plus de 16 Ko recollées (essai T10, 01/12)
 - [ ] tableaux de bord performance et sécurité
-- [ ] collecte et définitions des métriques DORA
+- [x] collecte et définitions des métriques DORA (`docs/DORA.md`, `scripts/dora_collect.py`, 01/12)
+- [ ] DORA : tableau de bord Kibana ; déclarer les incidents réels ; programmer la collecte
 - [ ] job `dev-elk`, documentation, captures et début du rapport de performance
 - [ ] chiffrement du disque et des sauvegardes (second temps pour la démonstration ; avant toute donnée réelle)
 - [x] adresse IP vue par Caddy mesurée ; proxys de confiance réglables (`TRUSTED_PROXIES`, `front.trustedProxies`)
