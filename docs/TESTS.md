@@ -6,6 +6,7 @@
 |---|---|---|---|---|
 | Unitaires front | Vitest, jsdom | composants, services, messages d'erreur, états d'affichage, accessibilité de base | `front/src/**/*.spec.ts` | `test-front` |
 | Unitaires et intégration back | JUnit, `@DataJpaTest`, MockMvc | entités, dépôts, validation, CORS, sondes de santé | `back/src/test/java` | `test-back` |
+| Base PostgreSQL | Testcontainers, profil `postgres` | schéma créé par Flyway et validé contre les entités, séquences, données d'exemple absentes, scénarios de l'API rejoués | `PostgresSchemaTests`, `PostgresApiScenarioTests` | `test-postgres` (`./gradlew testPostgres`, Docker requis) |
 | Fonctionnels back | `@SpringBootTest` sur un port réel, client HTTP | scénarios de l'API avec les appels du front : cycle de vie, liens, suppression, refus | `ApiScenarioTests` | `test-back` |
 | Bout en bout | Playwright, Chromium | l'application assemblée (front, proxy, back) pilotée dans un navigateur | `e2e/tests` | `e2e` |
 | Déploiement | `scripts/smoke_test.sh` | santé, routes, API, écriture, refus d'une origine étrangère | – | `compose-test`, `staging`, production |
