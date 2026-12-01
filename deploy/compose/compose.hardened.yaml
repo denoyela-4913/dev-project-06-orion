@@ -1,10 +1,43 @@
 # Staging et production : exactement les mêmes fichiers, pour que le staging soit identique à la production. Seules
 # les valeurs propres à une installation (domaine, origine publique, ports) viennent de env/<environnement>.env.
 # Redémarrage automatique, système de fichiers en lecture seule, droits Linux retirés, limites de mémoire, front en
-# HTTPS et données conservées dans un volume (HSQLDB sur fichier). SITE_ADDRESS est le nom de domaine servi : avec
+# HTTPS et données dans un PostgreSQL séparé du back (volume `db-data`). SITE_ADDRESS est le nom de domaine servi : avec
 # un vrai domaine, Caddy obtient son certificat automatiquement ; avec `localhost`, il utilise son autorité interne.
-# Le back reste sur une seule instance : HSQLDB sur fichier n'accepte qu'un processus.
+# La base étant à part, le back n'est plus limité à une instance par son stockage (cf. docs/BACKLOG.md, réplicas).
+# Le mot de passe de la base est un secret Compose : fichier secrets/db_password, créé par scripts/compose.sh s'il
+# manque, hors de Git. Ne pas le supprimer tant que le volume `db-data` existe : la base ne reconnaîtrait plus le back.
 services:
+  db:
+    # PostgreSQL 18.7 (Debian), pris en charge jusqu'au 14/11/2030. Image épinglée par empreinte.
+    image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    restart: unless-stopped
+    # Pas root : le volume est initialisé avec les droits du dossier de l'image, qui appartient à `postgres`.
+    user: postgres
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run/postgresql
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    environment:
+      POSTGRES_DB: microcrm
+      POSTGRES_USER: microcrm
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "microcrm", "-d", "microcrm"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    volumes:
+      # PostgreSQL 18 : le volume se monte sur /var/lib/postgresql (et non plus .../data).
+      - db-data:/var/lib/postgresql
+    # Aucun port publié. Réseau `data` : seuls le back et la base s'y trouvent (le front ne peut pas joindre la base).
+    networks: [data]
   back:
     restart: unless-stopped
     read_only: true
@@ -15,13 +48,20 @@ services:
       - no-new-privileges:true
     mem_limit: 1g
     environment:
-      # `shutdown=true` : la base est fermée proprement quand la dernière connexion se ferme.
-      SPRING_DATASOURCE_URL: jdbc:hsqldb:file:/data/microcrm;shutdown=true;hsqldb.write_delay=false
-      SPRING_DATASOURCE_USERNAME: sa
-      # Le schéma est créé puis complété par Hibernate ; pas encore d'outil de migration (cf. docs/BACKLOG.md).
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
-    volumes:
-      - back-data:/data
+      # Profil `postgres` : Flyway crée le schéma, Hibernate le valide (application-postgres.properties).
+      SPRING_PROFILES_ACTIVE: postgres
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/microcrm
+      SPRING_DATASOURCE_USERNAME: microcrm
+      # Le mot de passe est lu dans le secret monté sous /run/secrets (un fichier par propriété) : il ne passe ni par
+      # l'environnement du conteneur ni par `docker inspect`.
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+    secrets:
+      - source: db_password
+        target: spring.datasource.password
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [default, data]
   front:
     restart: unless-stopped
     read_only: true
@@ -44,7 +84,16 @@ services:
       - front-data:/home/app/.local/share/caddy
       - front-config:/home/app/.config/caddy
 
+secrets:
+  db_password:
+    file: ./secrets/db_password
+
+networks:
+  # Réseau interne : la base n'a aucun accès sortant et n'est joignable que depuis le back.
+  data:
+    internal: true
+
 volumes:
-  back-data:
+  db-data:
   front-data:
   front-config:
