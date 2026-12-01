@@ -50,7 +50,6 @@ tasks.withType(com.github.spotbugs.snom.SpotBugsTask).configureEach {
 
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-data-rest'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	// Sondes de santé pour Docker, Compose et Kubernetes ; seul `health` est exposé (application.properties).
@@ -60,13 +59,38 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	runtimeOnly 'org.hsqldb:hsqldb'
+	// PostgreSQL (profil `postgres`): pilote, et Flyway qui crée le schéma (db/migration). HSQLDB reste la base du
+	// développement et des essais rapides ; Flyway n'est actif qu'avec le profil `postgres` (application.properties).
+	runtimeOnly 'org.postgresql:postgresql'
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	runtimeOnly 'org.flywaydb:flyway-database-postgresql'
+	// Essais contre un vrai PostgreSQL jetable (Docker requis).
+	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+	testImplementation 'org.testcontainers:testcontainers-postgresql'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 test {
-    useJUnitPlatform()
+    // Les essais sur PostgreSQL (étiquette `postgres`) demandent Docker, absent du conteneur où `test-back` lance
+    // `check` : ils ont leur tâche et leur job de CI (`test-postgres`).
+    useJUnitPlatform {
+        excludeTags 'postgres'
+    }
     // Génère le rapport de couverture après les tests (lu par SonarQube).
     finalizedBy jacocoTestReport
+}
+
+// Essais contre un vrai PostgreSQL jetable (Testcontainers) : ./gradlew testPostgres, Docker requis.
+tasks.register('testPostgres', Test) {
+    description = 'Essais sur PostgreSQL (Docker requis)'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'postgres'
+    }
+    shouldRunAfter test
 }
 
 jacocoTestReport {
