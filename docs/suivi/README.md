@@ -2,7 +2,7 @@
 
 <!-- Fichier généré par generer.py à partir de etapes.json : ne pas le modifier à la main. -->
 
-**État au 01/12/2026 : 8 étapes terminées sur 13**, 3 en cours, 2 à faire.
+**État au 01/12/2026 : 9 étapes terminées sur 13**, 2 en cours, 2 à faire.
 
 ![Avancement des étapes](avancement.svg)
 
@@ -22,7 +22,7 @@ Liste du [descriptif de la mission](<../inputs/PROJET_6-DESCRIPTIF-COMPLET-MISSI
 | M2-1 | Conteneurisation avec Docker | ✅ Terminée | Dockerfile, images testées, Compose, documentation | À reprendre dans le plan de CD (livrable) | [Dockerfile](../../Dockerfile) · [Déploiement](../DEPLOIEMENT.md) |
 | M2-2 | Orchestration avec Kubernetes | ✅ Terminée | Chart Helm, déploiement vérifié par la CI sur un cluster jetable | Limite à justifier : back sur une seule instance, montée en charge du cluster non testée | [Chart Helm](../../deploy/helm/microcrm) · [Déploiement](../DEPLOIEMENT.md) |
 | M2-3 | IaC avec Terraform et Ansible | 🟧 En cours | Terraform pour trois environnements, testé | **Aucun playbook Ansible**, demandé par le sujet (choix actuel : aucune machine à configurer) | [Terraform](../../deploy/terraform/README.md) · [Audit du 27/11](../AUDIT-2026-11-27.md) |
-| M2-4 | Monitoring et mesure de performance | 🟧 En cours | Journaux et pile ELK essayés sur le poste ; collecte DORA en place | Tableaux de bord Kibana (dont DORA), captures, début du rapport de performance | [ELK](../ELK.md) |
+| M2-4 | Monitoring et mesure de performance | ✅ Terminée | Pile ELK, trois tableaux de bord (dont DORA), essais automatiques, captures et début du rapport de performance (démonstration, données d'essai) | Pour la finalisation : chiffrement du disque, alertes, essai en staging et Kubernetes ; confirmer avec le mentor que « GlossaLearn », cité par le sujet à cette étape, désigne bien ce projet | [ELK](../ELK.md) · [DORA](../DORA.md) · [Rapport (début)](../livrables/rapport_performance/rapport_performance.pdf) |
 | M2-5 | Optimiser les processus Cloud | 🟧 À faire | — | Choisir AWS ou Azure, déployer, sauvegarder, tester en charge (coûts à valider avant) | — |
 | M2-6 | Rapport de performance et documentation finale | 🟧 À faire | — | Les deux PDF : rapport de performance et documentation d'infrastructure | — |
 
@@ -34,7 +34,7 @@ Liste du [descriptif de la mission](<../inputs/PROJET_6-DESCRIPTIF-COMPLET-MISSI
 | [Normalisation et plan de mise en œuvre de la CI](../livrables/02_normalisation_plan_ci.md) | ✅ Terminée | Markdown et Word |
 | Documentation CI/CD complète (modèle fourni) | 🟧 À faire | Pas trouvée dans docs/livrables ; une partie de la matière est dans docs/ |
 | Plan de CD complet (modèle fourni) | 🟧 À faire | Pas trouvé dans docs/livrables |
-| Rapport de performance et de sécurité (PDF) | 🟧 À faire | Matière : docs/ELK.md et métriques DORA |
+| [Rapport de performance et de sécurité (PDF)](../livrables/rapport_performance/rapport_performance.pdf) | 🟧 En cours | Version préliminaire (étape ELK) ; à finaliser |
 | Documentation de l'infrastructure (PDF, schémas cloud, lien du dépôt) | 🟧 À faire | Dépend de l'étape Cloud |
 
 ## Comment lire ce suivi

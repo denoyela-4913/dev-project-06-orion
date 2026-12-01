@@ -5,7 +5,19 @@ lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `
 
 **Dernière mise à jour: 01/12/2026**
 
-## Dernier lot: correctifs d'ELK et métriques DORA (01/12, PR #77 et #78)
+## Dernier lot: suivi de la mission et fin d'ELK (01/12, PR #80 à #82)
+
+- #80: `docs/suivi/`, règle dans `CLAUDE.md`, lien dans le README. GitHub accepté par le mentor (risque R2 levé).
+- #81: tableaux de bord, job `dev-elk`, trafic d'essai, captures; corrigés: Kibana en boucle à la relance, durées
+  nulles des réponses interrompues. Essais 17/17 sur le poste et sur un runner (run 46635116830). **À constater: la CI
+  de `main` après la #81** (pré-version attendue).
+- #82: documentation et début du rapport (`docs/livrables/rapport_performance/`, PDF par `generer_pdf.py`).
+- Suivi: 9 étapes sur 13. Restent: M2-0, M2-3 (**Ansible: question au mentor sans réponse**), M2-5 (cloud), M2-6.
+- Hors périmètre fait: chiffrement du disque (procédure dans `docs/ELK.md`, non exécutée), alertes, staging,
+  Kubernetes, ingress réel.
+- L'autorisation de fusionner couvrait le suivi et la fin d'ELK: **la redemander**.
+
+## Lot précédent: correctifs d'ELK et métriques DORA (01/12, PR #77 et #78)
 
 Demande: les deux correctifs jusqu'à la fusion, puis DORA jusqu'à la fusion, puis un point de situation.
 - #77: lignes de plus de 16 Ko recollées; adresse du visiteur derrière un proxy déclaré (`TRUSTED_PROXIES`,
