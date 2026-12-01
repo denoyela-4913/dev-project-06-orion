@@ -1,18 +1,26 @@
 #!/usr/bin/env bash
-# But: job `dev-elk` du contrôle hebdomadaire (dev-scripts.yml) : démarrer l'application et la pile ELK, puis les
+# But: job `dev-elk` du contrôle hebdomadaire (dev-scripts.yml) : démarrer l'application, par défaut en **staging**
+# (mêmes fichiers Compose que la production, HTTPS), et la pile ELK, puis les
 # éprouver réellement : relance d'une pile installée, trafic d'essai, 17 essais (scripts/elk_check.py), collecte DORA
 # et affichage des tableaux de bord dans un navigateur.
 # Usage: scripts/ci/dev-elk.sh     ou  scripts/ci_local.sh dev-elk
 #   Docker, openssl, Python 3, curl et `gh` connecté requis ; historique Git complet avec les tags ; ports 4280,
-#   5601, 8080 et 9200 libres ; environ 5 Gio de mémoire disponibles.
-# Produits: artifacts/elk/ (report.md, report.json, captures/) et artifacts/dora/. Les projets Compose ci-dev et
-# ci-elk sont supprimés à la fin, volumes compris. Le trafic est un trafic d'essai.
+#   4281, 4443, 5601, 8080 et 9200 libres ; environ 5 Gio de mémoire disponibles.
+# Paramètres: ELK_APP_ENV (staging, défaut, ou dev), TRAFFIC_SECONDS (défaut 90).
+# Produits: artifacts/elk/ (report.md, report.json, captures/) et artifacts/dora/. Les projets Compose ci-staging (ou
+# ci-dev) et ci-elk sont supprimés à la fin, volumes compris. Le trafic est un trafic d'essai.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # shellcheck source=lib_ci.sh
 . scripts/lib_ci.sh
 
-export ELK_PROJECT=ci-elk APP_PROJECT=ci-dev
+app_env=${ELK_APP_ENV:-staging}
+case $app_env in
+  staging) url=https://localhost:4443 ;;
+  dev) url=http://localhost:4280 ;;
+  *) echo "ELK_APP_ENV : staging ou dev" >&2; exit 2 ;;
+esac
+export ELK_PROJECT=ci-elk APP_PROJECT=ci-$app_env
 elk_started=""
 cleanup() {
   local status=$?
@@ -31,8 +39,8 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p artifacts/elk artifacts/dora
 
-title "Application"
-running=dev
+title "Application en $app_env"
+running=$app_env
 ci_compose up -d --build --wait --wait-timeout 300
 end
 
@@ -48,12 +56,12 @@ scripts/elk.sh start
 end
 
 title "Trafic d'essai"
-TRAFFIC_SECONDS=${TRAFFIC_SECONDS:-90} python3 scripts/elk_traffic.py
+TRAFFIC_SECONDS=${TRAFFIC_SECONDS:-90} python3 scripts/elk_traffic.py "$url"
 end
 
 title "Essais de la pile"
 status=0
-python3 scripts/elk_check.py http://localhost:4280 >artifacts/elk/report.md || status=$?
+python3 scripts/elk_check.py "$url" >artifacts/elk/report.md || status=$?
 cat artifacts/elk/report.md
 [[ $status -eq 0 ]]
 end

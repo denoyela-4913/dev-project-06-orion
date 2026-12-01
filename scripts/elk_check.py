@@ -2,6 +2,7 @@
 """But: éprouver la pile ELK en marche avec l'application MicroCRM, et mesurer ce qu'elle fait.
 
 Usage: elk_check.py <URL du front>        (pile démarrée par scripts/elk.sh start ; application déployée avec Compose)
+Le front peut être en HTTP (dev) ou en HTTPS (staging, certificat vérifié).
 Paramètres: APP_PROJECT (projet Compose de l'application, défaut microcrm-dev), ELK_PROJECT (défaut microcrm-elk),
 ELK_LOAD (requêtes de l'essai de charge, défaut 2000).
 Sortie: un rapport Markdown sur la sortie standard, et les mêmes résultats dans artifacts/elk/report.json.
@@ -13,6 +14,7 @@ Chaque refus attendu a son témoin positif : une pile muette ne doit pas réussi
 import json
 import os
 import socket
+import ssl
 import statistics
 import subprocess
 import sys
@@ -25,16 +27,18 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
+import elk_app
 import elk_client as client
 
-APP_PROJECT = os.environ.get("APP_PROJECT", "microcrm-dev")
+APP_PROJECT = elk_app.APP_PROJECT
 ELK_PROJECT = os.environ.get("ELK_PROJECT", "microcrm-elk")
 LOAD = int(os.environ.get("ELK_LOAD", "2000"))
 REPORT = Path(__file__).resolve().parent.parent / "artifacts" / "elk" / "report.json"
 LOGS = "logs-microcrm.*"
-# Les conteneurs d'essai partent de l'image du front et héritent de ses étiquettes Compose : sans ceci, un reste d'un
-# essai interrompu serait pris pour le front par les essais suivants.
-TEST_LABELS = ("--label", "com.docker.compose.project=elk-essai", "--label", "com.docker.compose.service=essai")
+TEST_LABELS = elk_app.TEST_LABELS
+# Seuls les événements de l'environnement essayé comptent : d'anciens événements d'un autre projet Compose ne doivent
+# pas faire réussir un essai.
+THIS_APP = {"term": {"labels.compose_project": APP_PROJECT}}
 
 
 class CheckFailed(Exception):
@@ -70,6 +74,9 @@ class Stack:
     def __init__(self, front):
         self.front = front.rstrip("/")
         self.env = client.secrets()
+        authority = elk_app.authority(self.front)
+        # HTTPS : le certificat du front est vérifié avec sa seule autorité, lue dans le conteneur.
+        self.tls = {"context": ssl.create_default_context(cadata=authority)} if authority else {}
 
     def es(self, path, body=None, method=None, user="elastic", variable="ELASTIC_PASSWORD"):
         return client.request(client.elasticsearch_url() + path, user, self.env[variable],
@@ -103,7 +110,7 @@ class Stack:
         call = urllib.request.Request(self.front + path, data=data, headers=headers or {})
         start = time.monotonic()
         try:
-            with urllib.request.urlopen(call, timeout=30) as response:
+            with urllib.request.urlopen(call, timeout=30, **self.tls) as response:
                 response.read()
                 status = response.status
         except urllib.error.HTTPError as error:
@@ -201,6 +208,7 @@ def check_witness(stack):
     # Un événement mal daté existe, mais n'apparaît dans aucune recherche sur une période récente.
     age = time.time() - datetime.fromisoformat(doc["@timestamp"].replace("Z", "+00:00")).timestamp()
     require(abs(age) < 300, f"événement du front mal daté : {doc['@timestamp']}")
+    require(doc["labels"]["compose_project"] == APP_PROJECT, f"autre environnement : {doc['labels']}")
     require(doc["event"]["dataset"] == "microcrm.front.access", f"jeu de données : {doc['event']}")
     require(doc["http"]["request"]["method"] == "GET" and doc["http"]["response"]["status_code"] >= 400,
             f"méthode ou code : {doc['http']}")
@@ -213,8 +221,11 @@ def check_witness(stack):
 
 
 def check_back_events(stack):
+    # Une valeur impossible à convertir fait écrire un avertissement au back.
+    stack.send(f"/api/persons/avertissement{uuid.uuid4().hex[:8]}")
     docs, _ = stack.wait(lambda: stack.hits({"bool": {"filter": [
-        {"term": {"event.dataset": "microcrm.back"}}, {"term": {"log.level": "warn"}}]}}), "avertissement du back")
+        THIS_APP, {"term": {"event.dataset": "microcrm.back"}}, {"term": {"log.level": "warn"}},
+        {"range": {"@timestamp": {"gte": "now-15m"}}}]}}), "avertissement du back")
     require(docs[0]["service"]["name"] == "microcrm-back", f"service : {docs[0]['service']}")
     require(docs[0].get("message") and docs[0]["log"].get("logger"), "message ou logger absent")
     return f"événements du back en ECS : niveau, logger et message présents ({docs[0]['log']['logger']})"
@@ -230,7 +241,7 @@ def check_no_email(stack):
     stack.send(f"/api/persons/{marker}")
     stack.wait(lambda: stack.hits(prefix(f"/api/persons/{marker}")), "fin des envois")
     time.sleep(5)
-    docs = stack.hits({"range": {"@timestamp": {"gte": "now-10m"}}}, size=5000)
+    docs = stack.hits({"bool": {"filter": [THIS_APP, {"range": {"@timestamp": {"gte": "now-10m"}}}]}}, size=5000)
     datasets = {doc["event"]["dataset"] for doc in docs}
     require({"microcrm.front.access", "microcrm.back"} <= datasets,
             f"le front et le back doivent être parmi les événements examinés : {sorted(datasets)}")
@@ -245,14 +256,9 @@ def check_no_email(stack):
 def check_client_address(stack):
     """Un client branché sur le réseau de l'application : son adresse doit arriver intacte dans Elasticsearch."""
     marker = f"/api/persons/client{uuid.uuid4().hex[:12]}"
-    front = container(APP_PROJECT, "front")
-    inspect = json.loads(run("docker", "inspect", front).stdout)[0]
-    network = next(iter(inspect["NetworkSettings"]["Networks"]))
     # Le client affiche sa propre adresse, puis appelle le front (la réponse peut être une erreur).
-    out = run("docker", "run", "--rm", "--log-driver", "none", "--network", network, *TEST_LABELS,
-              "--entrypoint", "sh", inspect["Config"]["Image"], "-c",
-              f"hostname -i; wget -q -O /dev/null http://front:8080{marker} || true").stdout
-    address = out.split()[0]
+    command = elk_app.client_command(stack.front, elk_app.OWN_ADDRESS + '; req "$B$1" || true', marker)
+    address = run(*command).stdout.split()[0]
     docs, _ = stack.wait(lambda: stack.hits(prefix(marker)), "requête du client")
     require(docs[0]["source"]["ip"] == address, f"source.ip={docs[0]['source']['ip']} au lieu de {address}")
     return f"adresse du client ({address}) retrouvée à l'identique dans source.ip"

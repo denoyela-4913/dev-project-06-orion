@@ -158,7 +158,7 @@ exécute réellement chaque lundi à 04 h 30 UTC, sans rien publier. Même règl
 | `dev-deps` | `deps.sh` : les verrous ne doivent pas changer | Node, JDK 21 |
 | `dev-app` | `app.sh` en dev et staging, données de staging conservées | Docker ; ports 4280, 4281, 4443, 8080 libres |
 | `dev-run` | `run_back.sh`, `run_front.sh`, `run_all.sh` | Docker ; ports 4280, 8080, 14280, 14443, 15000, 15001, 18081 libres |
-| `dev-elk` | `elk.sh` : relance, 17 essais, collecte DORA, tableaux de bord dans un navigateur | Docker, `gh` ; ports 4280, 5601, 8080, 9200 libres ; environ 5 Gio de mémoire |
+| `dev-elk` | `elk.sh` : relance, 17 essais, collecte DORA, tableaux de bord dans un navigateur | Docker, `gh` ; ports 4281, 4443, 5601, 9200 libres (staging) ; environ 5 Gio de mémoire |
 | `dev-helm` | `helm-deploy.sh`, `install-*.sh`, `upgrade-*.sh` | minikube démarré, sans espace `microcrm-dev` ni `microcrm-staging` |
 
 ```shell
