@@ -1,0 +1,71 @@
+# Alertes par courriel et budget. La mémoire et le disque ne sont pas mesurés par EC2 : il faudrait l'agent CloudWatch
+# (non installé, cf. docs/AWS.md).
+resource "aws_sns_topic" "alerts" {
+  name = "${var.name}-alertes"
+}
+
+# AWS envoie un courriel de confirmation : sans clic sur le lien, aucune alerte n'arrive.
+resource "aws_sns_topic_subscription" "email" {
+  topic_arn = aws_sns_topic.alerts.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
+}
+
+locals {
+  alarms = {
+    # Panne du matériel d'AWS : l'instance est relancée ailleurs, disque et données conservés.
+    systeme = {
+      metric = "StatusCheckFailed_System", threshold = 0, periods = 2, statistic = "Maximum",
+      action = "arn:aws:automate:${var.region}:ec2:recover"
+    }
+    # Système qui ne répond plus : redémarrage.
+    instance = {
+      metric = "StatusCheckFailed_Instance", threshold = 0, periods = 3, statistic = "Maximum",
+      action = "arn:aws:automate:${var.region}:ec2:reboot"
+    }
+    processeur = { metric = "CPUUtilization", threshold = 80, periods = 15, statistic = "Average", action = null }
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "instance" {
+  for_each = local.alarms
+
+  alarm_name          = "${var.name}-${each.key}"
+  namespace           = "AWS/EC2"
+  metric_name         = each.value.metric
+  statistic           = each.value.statistic
+  period              = 60
+  evaluation_periods  = each.value.periods
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = each.value.threshold
+  dimensions          = { InstanceId = aws_instance.app.id }
+  alarm_actions       = compact([each.value.action, aws_sns_topic.alerts.arn])
+}
+
+resource "aws_budgets_budget" "monthly" {
+  name         = "${var.name}-mensuel"
+  budget_type  = "COST"
+  limit_amount = tostring(var.monthly_budget_usd)
+  limit_unit   = "USD"
+  time_unit    = "MONTHLY"
+
+  # Dépense AVANT crédits et remboursements : par défaut AWS les déduit, et avec des crédits (formule gratuite) le coût
+  # resterait à zéro, donc sans alerte, pendant qu'ils s'épuisent.
+  cost_types {
+    include_credit = false
+    include_refund = false
+  }
+
+  # Porte sur tout le compte : mieux vaut être averti aussi d'une dépense faite hors de ce module.
+  dynamic "notification" {
+    for_each = { reel = { type = "ACTUAL", threshold = 50 }, prevision = { type = "FORECASTED", threshold = 100 } }
+
+    content {
+      comparison_operator        = "GREATER_THAN"
+      notification_type          = notification.value.type
+      threshold                  = notification.value.threshold
+      threshold_type             = "PERCENTAGE"
+      subscriber_email_addresses = [var.alert_email]
+    }
+  }
+}
