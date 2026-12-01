@@ -123,6 +123,20 @@ jobs:
   # --- Contrôle de l'infrastructure ------------------------------------------
   # Chart Helm et scripts d'exploitation, sans cluster. Ce n'est pas le job `lint` (réservé à ESLint et
   # hadolint) : il vérifie que ce qui servira au déploiement se construit pour les trois environnements.
+  # Les essais sur PostgreSQL (Testcontainers) ont besoin de Docker, que le conteneur de `test-back` n'a pas : Gradle
+  # tourne donc ici, sur le runner. Le JDK est celui du Dockerfile (21, LTS), comme dans dev-scripts.yml.
+  test-postgres:
+    needs: [lint]
+    runs-on: ubuntu-26.04 # cf. justification dans test-front
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: scripts/ci/test-postgres.sh
+
   infra-check:
     runs-on: ubuntu-26.04 # cf. justification dans test-front
     steps:
@@ -185,10 +199,11 @@ jobs:
   # même). Chaque image est transmise aux jobs suivants par artefact : ce qui est testé, scanné puis publié est la
   # même image, pas une reconstruction. Commande `docker` du runner, sans action tierce.
   images:
-    needs: [test-front, test-back, coverage, sonar-front, sonar-back, sonar-infra]
+    needs: [test-front, test-back, test-postgres, coverage, sonar-front, sonar-back, sonar-infra]
     if: >-
       !cancelled() &&
       needs.test-front.result == 'success' && needs.test-back.result == 'success' &&
+      needs.test-postgres.result == 'success' &&
       needs.coverage.result == 'success' &&
       (needs.sonar-front.result == 'success' || needs.sonar-front.result == 'skipped') &&
       (needs.sonar-back.result == 'success' || needs.sonar-back.result == 'skipped') &&
