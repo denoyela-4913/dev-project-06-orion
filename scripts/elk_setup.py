@@ -27,7 +27,10 @@ READER_ROLES = {
     # Pilotage : métriques DORA seulement, donc aucune adresse IP.
     "microcrm_dora_read": ["dora-microcrm"],
 }
-DATA_VIEWS = (("microcrm-logs", "logs-microcrm.*", "Journaux MicroCRM"),)
+DATA_VIEWS = (
+    ("microcrm-logs", "logs-microcrm.*", "Journaux MicroCRM"),
+    ("microcrm-dora", "dora-microcrm", "Mesures DORA"),
+)
 # compte : (rôles, variable de son mot de passe dans deploy/elk/.env)
 USERS = {
     "microcrm_logstash": (["microcrm_logs_write", "microcrm_monitor"], "LOGSTASH_PASSWORD"),

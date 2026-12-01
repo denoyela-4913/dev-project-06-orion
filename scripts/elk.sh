@@ -9,11 +9,13 @@
 #   destroy           arrête la pile et supprime ses volumes ; mots de passe et certificats sont gardés
 #   status | logs     état des services | journaux (ex. logs -f logstash)
 #   init              mots de passe et certificats seulement, sans Docker
+#   dora [--index]    métriques DORA depuis l'historique GitHub (gh connecté, tags à jour : docs/DORA.md) ;
+#                     --index les envoie dans Elasticsearch
 # Paramètres: ELK_PROJECT (nom du projet Compose, défaut microcrm-elk), ES_PORT (9200), KIBANA_PORT (5601),
 # DOCKER_CONTAINERS_DIR (dossier des journaux de Docker, défaut /var/lib/docker/containers).
 set -euo pipefail
 
-usage() { echo "Usage: $0 <start|stop|destroy|status|logs|init> [options]" >&2; exit 2; }
+usage() { echo "Usage: $0 <start|stop|destroy|status|logs|init|dora> [options]" >&2; exit 2; }
 [[ $# -ge 1 ]] || usage
 command_name=$1
 shift
@@ -96,5 +98,6 @@ case $command_name in
   destroy) compose down -v ;;
   status) compose ps ;;
   logs) compose logs "$@" ;;
+  dora) python3 "$root/scripts/dora_collect.py" "$@" ;;
   *) usage ;;
 esac
