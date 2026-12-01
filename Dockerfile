@@ -61,7 +61,7 @@ COPY misc/docker/Caddyfile /app/Caddyfile
 # reçoit les données de Caddy (autorité de certification interne). Ses deux dossiers sont créés ici avec le bon
 # propriétaire : un volume neuf monté dessus (Compose) en hérite, sinon il appartiendrait à root.
 # `--upgrade libcrypto3 libssl3` : même raison que pour le back (OpenSSL 3.5.9-r0 de l'image de base du 01/12/2026).
-RUN apk add --no-cache --upgrade libcrypto3 libssl3 'caddy=~2.11' \
+RUN apk add --no-cache --upgrade 'libcrypto3=~3.5' 'libssl3=~3.5' 'caddy=~2.11' \
     && adduser -D -u 10001 app \
     && install -d -o 10001 -g 10001 /home/app/.local/share/caddy /home/app/.config/caddy
 
@@ -82,7 +82,7 @@ COPY --from=back-dist /microcrm-0.0.1-SNAPSHOT.jar /app/back/microcrm-0.0.1-SNAP
 # `--upgrade libcrypto3 libssl3` : l'image de base du 01/12/2026 embarque OpenSSL 3.5.9-r0, visé par deux
 # vulnérabilités hautes corrigées dans les dépôts d'Alpine (Trivy, job `scan`). À retirer quand l'étiquette 3.24 sera
 # reconstruite et son empreinte mise à jour ci-dessus.
-RUN apk add --no-cache --upgrade libcrypto3 libssl3 'openjdk21-jre-headless=~21' \
+RUN apk add --no-cache --upgrade 'libcrypto3=~3.5' 'libssl3=~3.5' 'openjdk21-jre-headless=~21' \
     && adduser -D -u 10001 app \
     && install -d -o 10001 -g 10001 /data
 
