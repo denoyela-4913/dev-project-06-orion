@@ -1,8 +1,63 @@
 # Étude : mise en place d'une pile ELK
 
-Étude du 29/11/2026, complétée le 30/11 (adresses IP, contenu, chiffrement). **ELK n'est pas en place** : ce
-document propose où l'insérer et comment. Seul le lot 1 (journaux JSON, adresses électroniques masquées, adresses IP
-gardées) est réalisé ; la section « État actuel » décrit la situation à la date de l'étude.
+Étude du 29/11/2026, complétée le 30/11 (adresses IP, contenu, chiffrement). **Lots 1 (journaux) et 2 (pile) réalisés** ;
+la section « État actuel » décrit la situation à la date de l'étude.
+
+## Mise en œuvre du lot 2 (01/12)
+
+**La pile du lot 2 est en place** (`deploy/elk/`) ; les sections suivantes restent l'étude d'origine. Restent à faire :
+tableaux de bord, collecte DORA, job `dev-elk` et chiffrement du disque.
+
+```bash
+scripts/compose.sh dev up -d --build --wait   # l'application
+scripts/elk.sh start                          # ELK : https://localhost:5601, comptes dans deploy/elk/.env
+python3 scripts/elk_check.py http://localhost:4280   # essais ; arrête puis relance Logstash
+scripts/elk.sh stop                           # destroy : supprime aussi les données d'ELK
+```
+
+Une application déjà lancée doit être **recréée** (`up -d`) pour recevoir l'étiquette et la rotation des journaux.
+
+| Compte | Droits |
+|---|---|
+| `elastic` | administration (mise en place seulement) |
+| `microcrm_viewer` | lecture des journaux (avec les IP) et des mesures DORA |
+| `microcrm_direction` | lecture des mesures DORA seulement, donc aucune IP |
+| `microcrm_logstash` | écriture de nouveaux événements, sans lecture ni suppression |
+| `microcrm_dora` | écriture des mesures DORA (collecte à venir) |
+| `kibana_system` | compte technique de Kibana |
+
+Autorité de certification : `deploy/elk/certs/ca/ca.crt` (à importer dans le navigateur, ou accepter l'avertissement).
+Certificats valables 397 jours ; pour les recréer, supprimer `deploy/elk/certs` puis relancer `start`.
+
+### Essais sur le poste (Docker Desktop 29.10.1, WSL 2)
+
+`scripts/elk_check.py`, 15 essais. Première série complète : **14 réussis, 1 échec (T10)**.
+
+| Essai | Constat |
+|---|---|
+| T01 à T05 : santé, TLS, certificat client, ports, droits | réussis ; HTTP refusé, ports sur `127.0.0.1`, 9 cas de droits conformes |
+| T06 à T09 : témoin, back, adresses électroniques, filtre | réussis ; témoin visible en 14 à 56 s ; autre conteneur ignoré |
+| **T10 : ligne de plus de 16 Ko** | **échec** (voir « Limites ») |
+| T11, T12 : conservation, rotation | réussis |
+| T13 : Logstash arrêté | 200 événements sur 200 après relance, sans doublon |
+| T14 : charge | 2 000 sur 2 000 ; 1 427 req/s envoyées en 1,4 s ; ingestion finie 18 s après |
+| T15 : mise en place relancée | réussi |
+
+Temps de réponse de l'essai de charge (ms) : vus par le client, médiane 12,4 et 95e centile 26,0 ; mesurés par Caddy et
+lus dans ELK, médiane 8,9, 95e centile 22,3 et 99e 31,6. Essai court sur le poste : ce n'est pas une mesure de
+capacité. Mémoire après la charge : Elasticsearch 1,6 Gio, Logstash 759 Mio, Kibana 834 Mio, Filebeat 155 Mio.
+
+### Constats et limites
+
+- **`source.ip` n'est pas l'adresse du visiteur** sur ce poste : Elasticsearch reçoit la passerelle Docker
+  (`172.23.0.1`). Les analyses par adresse n'ont pas de sens tant que ce point n'est pas réglé.
+- **Ligne de plus de 16 Ko** : Docker la découpe et la pile ne la recolle pas. L'événement perd ses champs (une
+  requête à l'URL très longue échappe aux tableaux de bord). Un essai de recollage dans Filebeat n'a pas abouti.
+- **Docker Desktop** écrit par défaut au format `local` : `json-file` est imposé aux conteneurs de MicroCRM.
+- **WSL** : un montage direct de `/var/lib/docker/containers` désigne le dossier vide d'Ubuntu ; un volume est
+  utilisé. Linux natif : non essayé.
+- Filebeat lit les journaux de tous les conteneurs (root, une seule capacité, sans socket) et n'envoie que MicroCRM.
+- Kubernetes : non couvert. Disque non chiffré : **données d'essai seulement**.
 
 ## Demande du sujet (étape 4)
 
@@ -228,7 +283,7 @@ configuration à changer**, pas qu'il serait le seul à convenir.
 | Lot | Contenu | Remarque |
 |---|---|---|
 | 1 | **fait** : journaux JSON du front et du back, masquage, test de l'adresse témoin | un commit `feat` publie une pré-version à la fusion |
-| 2 | `deploy/elk/` : installer et vérifier chaque composant, puis les relier, avec authentification, droits, TLS, cycle de vie et rotation des journaux Docker | données d'essai ; disque non chiffré |
+| 2 | **fait** : `deploy/elk/` : installer et vérifier chaque composant, puis les relier, avec authentification, droits, TLS, cycle de vie et rotation des journaux Docker | données d'essai ; disque non chiffré |
 | 3 | tableaux de bord performance et sécurité (dont analyses par adresse IP) | vérifier d'abord l'adresse réellement vue par Caddy |
 | 4 | collecte DORA, définitions et tests | |
 | 5 | `dev-elk`, documentation, captures, début du rapport de performance | alertes selon la licence |
