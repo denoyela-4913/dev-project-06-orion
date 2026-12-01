@@ -1,0 +1,4 @@
+{
+  "_notice": "Incidents réels survenus après un déploiement. Vide tant qu'aucun n'est déclaré : ne rien y inventer, ni les essais de panne. Champs : environment (production ou staging), commit (commit déployé en cause, 40 caractères), started_at et restored_at (ISO 8601 avec fuseau ; restored_at vaut null si non rétabli), rollback (true ou false), description.",
+  "incidents": []
+}
