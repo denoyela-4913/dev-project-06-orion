@@ -91,7 +91,7 @@ produite ni publiée, aucun déploiement, aucune notification, aucune mesure.
   quelques jours.
 - Critère de réussite : tous les jobs obligatoires verts (lint, tests, build, scans).
 - Outil : GitHub Actions (workflow validé), dans la continuité des projets précédents : environnement cohérent
-  GitHub, GitHub Actions, GHCR (voir 3.5, risque R2 pour le lien GitLab attendu par le sujet).
+  GitHub, GitHub Actions, GHCR (à la place de GitLab, évoqué par le sujet : accepté par le mentor, voir 3.5, R2).
 - Ordre des jobs : lint, puis tests avec couverture, puis, en parallèle, les trois analyses SonarQube (une par
   projet : front, back et infra, voir 2.6) et le contrôle des seuils de couverture (job `coverage`), puis
   construction des images et vérification de celles-ci (bout en bout, Compose, scan) ; puis, selon le contexte,
@@ -260,7 +260,7 @@ l'automatisation.
 | Ressource | Détail |
 |---|---|
 | Personnel | 4 Dev, 2 Ops (un DevOps pour la mise en place) |
-| Plateforme CI | GitHub Actions (continuité des projets précédents) ; lien GitLab du sujet : voir risque R2 |
+| Plateforme CI | GitHub Actions (continuité des projets précédents), accepté à la place de GitLab CI (voir R2) |
 | Qualité | SonarQube Cloud (compte et jeton), Trivy (open source) |
 | Registre | GHCR (registre de la plateforme CI) ; Harbor et Nexus écartés (runners hébergés, voir Modèle 1 §2.3.3) |
 | Environnement | environnement de démonstration ; local : Docker, Minikube |
@@ -283,7 +283,7 @@ Dans un fonctionnement normal (ressources disponibles, sans blocage).
 | # | Risque | Probabilité | Mesure d'atténuation |
 |---|---|---|---|
 | R1 | Équipe Dev peu expérimentée en Java : sous-estimation des corrections | Haute | Sonar non bloquant d'abord ; revue systématique ; formation courte ; pair programming avec un Ops/senior |
-| R2 | Le sujet évoque un lien GitLab public alors que le choix assumé est GitHub (dépôt, Actions, GHCR) | Moyenne | Faire confirmer par le mentor que le dépôt GitHub public est accepté ; sinon, miroir GitLab avec un `.gitlab-ci.yml` équivalent |
+| R2 | Le sujet évoque un lien GitLab public alors que le choix assumé est GitHub (dépôt, Actions, GHCR) | Levé | Levé : le mentor a confirmé que GitHub est accepté à la place de GitLab CI (information transmise le 01/12/2026) |
 | R3 | Couverture de tests faible (37,1 %) : Quality Gate difficile à tenir | Moyenne | Seuils de 80 % par partie, sur le **code nouveau** et sur tout le code, **bloquants** depuis qu'ils sont atteints (front 97,5 %, back 93,9 % au 26/11) ; ajout de tests à chaque correctif |
 | R4 | Faux positifs Trivy qui bloquent la CI | Moyenne | Fichier d'exceptions justifiées (`.trivyignore`) ; bloquer seulement les CVE corrigeables |
 | R5 | Panne de l'automatisation lors d'une livraison urgente | Moyenne | Livraison manuelle de secours documentée |

@@ -238,9 +238,8 @@ quittent pas son réseau ; à ré-évaluer à ce moment-là.
 **Choix : GitHub Actions**, dans la continuité des projets précédents : le dépôt, la CI et le registre
 (GHCR, voir 2.3.3) restent sur un environnement cohérent (GitHub, GitHub Actions, GHCR), déjà connu de
 l'équipe. Le workflow est validé et ses actions sont épinglées par SHA.
-**Point de vigilance** : le sujet évoque un lien GitLab public pour le livrable. À confirmer avec le mentor
-que le dépôt GitHub public est accepté ; à défaut, un miroir vers GitLab avec le `.gitlab-ci.yml` maintenu
-reste possible (voir risque R2 du plan de CI).
+**Point de vigilance levé** : le sujet évoque un lien GitLab public pour le livrable. Le mentor a confirmé que
+GitHub est accepté à la place de GitLab CI (information transmise le 01/12/2026 ; voir risque R2 du plan de CI).
 
 # 3. Audit des processus de développement
 
