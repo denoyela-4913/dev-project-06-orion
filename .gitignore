@@ -23,3 +23,6 @@ deploy/terraform/modules/platform/.terraform.lock.hcl
 
 # Produits des jobs de tests, extraits des étapes de compilation (scripts/ci_test.sh)
 /artifacts
+
+# Mot de passe de la base (secret Compose, créé par scripts/compose.sh)
+deploy/compose/secrets/

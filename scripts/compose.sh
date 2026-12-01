@@ -5,6 +5,7 @@
 #           scripts/compose.sh staging logs -f back
 #           scripts/compose.sh dev down
 # Paramètres: IMAGES (BACK_IMAGE, FRONT_IMAGE) pour lancer des images publiées au lieu de les construire.
+# Staging et production lancent aussi PostgreSQL (service `db`) ; openssl est requis pour créer son mot de passe.
 set -euo pipefail
 
 usage() { echo "Usage: $0 <dev|staging|production> <commande compose...>" >&2; exit 2; }
@@ -19,6 +20,17 @@ case $env_name in
   staging | production) files=(compose.yaml compose.hardened.yaml) ;;
   *) usage ;;
 esac
+
+# Staging et production : mot de passe de la base dans deploy/compose/secrets/db_password (secret Compose, ignoré par
+# Git). Créé une seule fois : le régénérer alors que le volume `db-data` existe empêcherait le back de se connecter.
+if [[ $env_name != dev && ! -f "$dir/secrets/db_password" ]]; then
+  # Fichier en 644 : Compose le monte tel quel, avec les droits du poste, et les utilisateurs du conteneur (`postgres`
+  # et celui du back) ne sont pas le propriétaire. La protection est celle du dossier, en 700.
+  mkdir -p "$dir/secrets"
+  chmod 700 "$dir/secrets"
+  (umask 022 && openssl rand -hex 24 >"$dir/secrets/db_password")
+  echo "Mot de passe de la base créé : deploy/compose/secrets/db_password" >&2
+fi
 
 args=()
 for file in "${files[@]}"; do args+=(-f "$dir/$file"); done
