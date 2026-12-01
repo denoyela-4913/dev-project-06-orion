@@ -71,6 +71,23 @@ rotation, une panne de Logstash, la charge et la durée des réponses interrompu
 
 Ces essais durent quelques secondes : ils vérifient l'absence de perte, **pas une capacité**.
 
+### Staging et dimensionnement
+
+La pile a été essayée avec l'application en **staging** (mêmes fichiers que la production, HTTPS), sur le poste et sur un
+runner GitHub : 17 essais sur 17, collecte DORA et tableaux de bord. Essai prolongé sur le poste :
+
+| 10 requêtes/s pendant 20 min, puis 100/s pendant 10 min | Résultat |
+|---|---|
+| Requêtes / événements du front indexés | 72 000 / 72 000 |
+| Âge maximal du dernier événement indexé, aux relevés | 13 s |
+| Redémarrages, arrêts par manque de mémoire, rejets d'écriture | 0, 0, 0 |
+| Mémoire maximale relevée, en part du plafond | Elasticsearch 85 %, Logstash 80 % |
+
+**Disque à prévoir** : 10 Go pour un volume de 10 événements par seconde conservés jusqu'à 8 jours, avec un budget
+prudent de 1 Ko par événement (non mesuré), plus environ 7 Go d'images. **Ce volume est une hypothèse** à confirmer.
+La capacité maximale et le comportement sur plusieurs jours ne sont pas connus. Détail et seuils d'alerte :
+`docs/ELK_DIMENSIONNEMENT.md`.
+
 ## 4. Captures du monitoring (ELK)
 
 Prises par le job `dev-elk` après les essais, avec le compte en lecture seule. Le pic d'erreurs 500 vient de l'essai de
@@ -113,7 +130,8 @@ durées nulles faussant les centiles.
 
 ## 7. Limites de cette version
 
-- ELK n'a été essayé qu'avec Docker Compose : ni Kubernetes, ni installation permanente, ni staging durable.
+- ELK n'a été essayé qu'avec Docker Compose (dev et staging éphémères) : ni Kubernetes, ni installation permanente,
+  ni production.
 - Par un port publié de Docker Desktop, l'adresse du visiteur est perdue avant l'application. Le réglage derrière un
   proxy n'a été essayé qu'avec un proxy simulé.
 - Disque non chiffré : **données d'essai seulement**.

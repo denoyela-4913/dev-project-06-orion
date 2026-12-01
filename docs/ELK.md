@@ -131,6 +131,21 @@ dépôt, et n'a pas été fait.
 
 La piste Windows n'a **pas été vérifiée** sur ce poste.
 
+## Essai en staging et dimensionnement (01/12)
+
+Points de vigilance du sujet : essayer en staging avant toute production, et ne pas sous-estimer le dimensionnement.
+
+- **Staging** (mêmes fichiers Compose que la production, HTTPS) : `dev-elk` le déploie désormais par défaut
+  (`ELK_APP_ENV=dev` pour l'environnement de développement). Réussi sur le poste et sur un runner GitHub (relance du
+  run 46646075595 ; le premier lancement avait échoué avant ELK, Maven Central répondant « 429 ») : relance de la pile,
+  17 essais sur 17, collecte DORA, trois tableaux de bord. Le certificat interne du front est **vérifié** avec son
+  autorité ; les essais exigent des événements du projet Compose essayé.
+- **Dimensionnement** : [`ELK_DIMENSIONNEMENT.md`](ELK_DIMENSIONNEMENT.md) (essai de 30 minutes en staging,
+  72 000 requêtes sans perte ; disque à prévoir ; seuils d'alerte proposés, aucune alerte en place).
+
+ELK n'est **pas** déployé en production, et réussir en staging n'y suffirait pas : un seul nœud, disque non chiffré,
+pas d'alerte, rien d'essayé sur plusieurs jours.
+
 ## Demande du sujet (étape 4)
 
 - Mettre en place Elasticsearch, Logstash et Kibana pour centraliser les journaux et mesurer les performances.
@@ -332,7 +347,7 @@ seront une **démonstration**, à présenter comme telle. Les retours arrière m
   maintenue au moins jusqu'au 15/10/2027, donc conforme à la règle « au-delà de 05/2027 ». La 8.19 s'arrête le
   15/01/2027. La 7.14 d'anciens exercices n'est pas à reprendre.
 - **Licence** : viser l'offre Basic (voir « Alertes »).
-- **Mémoire** (estimation, non mesurée) :
+- **Mémoire** (estimation de l'étude, remplacée par les mesures de [`ELK_DIMENSIONNEMENT.md`](ELK_DIMENSIONNEMENT.md)) :
 
 | Composant | Plafond | Tas Java |
 |---|---|---|
