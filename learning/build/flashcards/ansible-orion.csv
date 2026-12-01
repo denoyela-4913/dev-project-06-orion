@@ -1,0 +1,32 @@
+#separator:comma
+#html:true
+#notetype:Basic
+#deck:Orion::ansible-orion
+Qui fait quoi entre Terraform et Ansible ?,"Terraform construit l'infrastructure (réseau, serveur, droits). Ansible configure l'intérieur de la machine (paquets, fichiers, services)."
+Où en est Ansible dans Orion au 01/12/2026 ?,Rien n'existe encore : aucun playbook. Le serveur AWS est configuré par un script de démarrage Terraform (<code>user_data.sh.tftpl</code>). Ansible est une proposition.
+Qu'est-ce que l'idempotence ?,Rejouer la configuration donne le même état et ne change rien de plus. Un second passage d'Ansible sur une machine conforme affiche <code>changed=0</code>.
+Qu'est-ce qu'un playbook ?,Un fichier YAML qui décrit sur quelles machines appliquer quels rôles ou tâches.
+Que signifie YAML ?,"YAML Ain't Markup Language : un format de fichier de données, basé sur l'indentation, utilisé par Ansible, Compose, Kubernetes et Helm."
+"Qu'est-ce qu'une tâche, et qu'est-ce qu'un module ?","La tâche est une action demandée. Le module (<code>apt</code>, <code>copy</code>, <code>template</code>, <code>systemd</code>…) la réalise : il compare l'état réel à l'état voulu et ne modifie que s'il y a un écart."
+Qu'est-ce qu'un rôle ?,"Un dossier réutilisable qui regroupe tâches, gabarits, gestionnaires et valeurs par défaut (par exemple <code>roles/microcrm/</code>)."
+Qu'est-ce qu'un handler ?,Une action déclenchée seulement si une tâche a modifié quelque chose (par exemple recharger systemd). Elle s'exécute à la fin du play.
+À quoi sert un inventaire ?,"À lister les machines visées. Avec <code>ansible-pull</code>, il se limite à la machine elle-même (<code>localhost</code>)."
+Que fait un gabarit (template) Jinja2 ?,"Il produit un fichier en y injectant des variables, par exemple les empreintes des images dans <code>images.env</code>."
+Quel défaut du déploiement AWS du 01/12 Ansible aiderait-il à régler ?,"Le téléchargement de l'outil AWS (snap) a échoué une fois sur deux et le script de démarrage s'est arrêté sans reprise. Une tâche Ansible peut être retentée (<code>retries</code>, <code>until</code>)."
+Pourquoi proposer <code>ansible-pull</code> plutôt qu'Ansible lancé depuis le poste ?,"Le serveur n'a aucun port entrant, donc pas de SSH. Avec <code>ansible-pull</code>, il récupère le dépôt (HTTPS sortant) et se configure lui-même."
+Que garde Terraform dans ce montage ?,"Réseau, serveur, droits, S3, alarmes et budget. Il ne fait plus qu'une amorce courte qui installe Ansible et le lance."
+Pourquoi faut-il fixer le commit lu par <code>ansible-pull</code> ?,"Il exécute en administrateur ce que contient le dépôt. Comme pour les images (par empreinte), un commit précis évite d'appliquer un changement non relu."
+Pourquoi lancer Ansible à la main sur le serveur déjà créé ?,"Terraform ignore le script de démarrage (<code>ignore_changes</code>) pour ne pas recréer l'instance, qui porte les données. Le nouveau mécanisme ne s'applique donc qu'à une instance neuve."
+Comment vérifier qu'un playbook est idempotent ?,Le jouer deux fois sur une machine jetable : le second passage doit finir par <code>changed=0</code>.
+Que montre <code>ansible-playbook --check --diff</code> ?,"Ce qui serait modifié, avec les différences de contenu, sans rien appliquer."
+Quels outils contrôlent un playbook sans le jouer ?,<code>ansible-playbook --syntax-check</code> (syntaxe) et <code>ansible-lint</code> (bonnes pratiques).
+Pourquoi <code>command</code> et <code>shell</code> sont-ils un piège ?,"Ils ne sont pas idempotents : ils s'exécutent à chaque passage. Préférer un module, ou ajouter <code>creates:</code> ou <code>changed_when:</code>."
+Peut-on mettre un secret dans les playbooks d'Orion ?,"Non : le dépôt est public. Si un secret devient nécessaire, <code>ansible-vault</code> ou un service dédié, à décider."
+Quels rôles propose-t-on ?,"<code>docker</code>, <code>aws_cli</code>, <code>microcrm</code>, <code>sauvegarde</code> et <code>durcissement</code>, plus les playbooks <code>deploy.yml</code> et <code>restaurer.yml</code>."
+Que remplacerait <code>deploy.yml</code> ?,"La commande <code>microcrm deploy</code> : sauvegarde, changement des images, retour arrière si la nouvelle version échoue (<code>block</code> / <code>rescue</code>)."
+Quelle question reste ouverte pour le mentor ?,"Ansible est-il exigé par la mission, et jusqu'où ? Le suivi marque l'étape M2-3 « en cours » faute de playbook."
+"Où est déployé ELK aujourd'hui, et pourquoi Ansible y serait-il utile ?","ELK (<code>deploy/elk/</code>) est une pile Docker Compose lancée sur le poste par <code>scripts/elk.sh</code>, pas sur AWS. Sur une machine cloud, Ansible installerait Docker, le réglage noyau, le disque de données, les fichiers d'ELK et Filebeat."
+Quel réglage du noyau demande Elasticsearch ?,<code>vm.max_map_count</code> à au moins 262144 (la documentation Docker actuelle cite 1048576). Un rôle Ansible peut le fixer avec le module <code>sysctl</code>.
+Pourquoi ELK demande-t-il une machine plus grosse que celle de l'application ?,"La pile utilise environ 3,6 à 3,9 Gio de mémoire (plafonds de 5,25 Gio), contre 2 Gio pour la <code>t3.small</code> de l'application : il faut au moins 8 Gio."
+"Quel rôle Ansible installerait Filebeat, et où ?","Le rôle <code>filebeat</code>, sur la machine de l'application : il envoie les journaux du front (Caddy) et du back vers Logstash sur la machine ELK."
+Où mettre les mots de passe et certificats d'ELK avec Ansible ?,"Pas dans le dépôt, qui est public. Aujourd'hui <code>scripts/elk.sh</code> les génère dans <code>deploy/elk/.env</code>, hors de Git. Avec Ansible : <code>ansible-vault</code> ou un service de secrets, à décider."

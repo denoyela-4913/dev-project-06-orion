@@ -26,6 +26,7 @@ projets DataShare (P3) et OlympicTracker (P4).
 | Ajout et intégration d'une stack ELK (fiche A4 ; ELK pas encore installé) | [fiche](fiches/stack-elk-orion.html) · [PDF](build/fiches/stack-elk-orion.pdf) | — |
 | **Opérateur dev** : lancer, arrêter et tester l'application | [fiche](fiches/operateur-dev.md) · [PDF](build/fiches/operateur-dev.pdf) | [cartes](flashcards/operateur-dev.md) · [CSV Anki](build/flashcards/operateur-dev.csv) |
 | **Opérateur ops** : ELK, déploiement et secours | [fiche](fiches/operateur-ops.md) · [PDF](build/fiches/operateur-ops.pdf) | [cartes](flashcards/operateur-ops.md) · [CSV Anki](build/flashcards/operateur-ops.csv) |
+| Ansible dans Orion (**proposition**, rien dans le dépôt) : installation avant et après, vocabulaire, playbooks, tests (deux fiches A4) | [avant et après](fiches/ansible-orion-avant-apres.html) · [PDF](build/fiches/ansible-orion-avant-apres.pdf) ; [playbooks](fiches/ansible-orion-playbooks.html) · [PDF](build/fiches/ansible-orion-playbooks.pdf) | [cartes](flashcards/ansible-orion.md) · [CSV Anki](build/flashcards/ansible-orion.csv) |
 | TD : manipuler Orion (à faire après les deux fiches opérateur) | [énoncé](fiches/td-operateur.md) · [PDF](build/fiches/td-operateur.pdf) ; [corrigé](fiches/td-operateur-corrige.md) · [PDF](build/fiches/td-operateur-corrige.pdf) | — |
 
 ## Conventions
