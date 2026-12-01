@@ -7,6 +7,10 @@ modernisation et de durcissement du dépôt (CI GitHub Actions, Sonar, versions,
 À la fin d'un lot de travail, mettre à jour `docs/SESSION.md`** (l'utilisateur alterne entre plusieurs sessions
 et outils, ce fichier est la seule mémoire commune).
 
+**À la fin d'un lot, mettre aussi à jour le suivi de la mission** : `docs/suivi/etapes.json` (états et date), puis
+`python3 docs/suivi/generer.py`, et commiter les quatre fichiers. C'est là que l'utilisateur regarde « où on en est » :
+une étape n'y est « terminée » que si les résultats attendus par le sujet sont dans le dépôt.
+
 ## Règles de travail (consignes de l'utilisateur)
 
 - Langue: français, avec l'utilisateur et dans la documentation.

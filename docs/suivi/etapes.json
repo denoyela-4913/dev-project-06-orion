@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-01",
+  "etapes": [
+    {"partie": 1, "code": "M1-1", "titre": "Analyser la CI existante", "court": "Audit de l'existant", "etat": "fait", "fait": "Audit et SWOT ; état initial du pipeline", "reste": "—", "preuves": [["Veille et audit (§3)", "../livrables/01_veille_audit_recommandations.md"], ["Normalisation (§1.3)", "../livrables/02_normalisation_plan_ci.md"]]},
+    {"partie": 1, "code": "M1-2", "titre": "Effectuer une veille technologique", "court": "Veille technologique", "etat": "fait", "fait": "Veille, comparatifs et recommandations", "reste": "—", "preuves": [["Veille (§2 et §4)", "../livrables/01_veille_audit_recommandations.md"]]},
+    {"partie": 1, "code": "M1-3", "titre": "Définir la structure de la CI", "court": "Structure de la CI", "etat": "fait", "fait": "Normes, plan de mise en œuvre et schéma", "reste": "—", "preuves": [["Normalisation", "../livrables/02_normalisation_plan_ci.md"], ["Schéma CI/CD", "../livrables/schema_pipeline_ci_cd.png"]]},
+    {"partie": 1, "code": "M1-4", "titre": "Mettre en œuvre le pipeline de CI", "court": "Pipeline de CI", "etat": "fait", "fait": "Pipeline fonctionnel sur GitHub Actions, accepté par le mentor à la place de GitLab CI (confirmé le 01/12)", "reste": "—", "preuves": [["ci.yml", "../../.github/workflows/ci.yml"], ["Risque R2", "../livrables/02_normalisation_plan_ci.md"]]},
+    {"partie": 1, "code": "M1-5", "titre": "Développer des scripts d'automatisation", "court": "Scripts d'automatisation", "etat": "fait", "fait": "Scripts Bash et Python : CI, tests, déploiement, sauvegarde, notification ; ShellCheck", "reste": "—", "preuves": [["Référence des scripts", "../../README.md"]]},
+    {"partie": 1, "code": "M1-6", "titre": "Tests automatisés et sécurité avec SonarQube", "court": "Tests et SonarQube", "etat": "fait", "fait": "Tests, seuils de couverture, SonarQube Cloud, analyse de sécurité", "reste": "Amélioration possible : Quality Gates bloquants (à décider)", "preuves": [["Tests", "../TESTS.md"], ["Sécurité", "../SECURITE.md"]]},
+    {"partie": 2, "code": "M2-0", "titre": "Étape préalable : choix techniques", "court": "Choix techniques", "etat": "partiel", "fait": "En pratique : option locale (Docker, minikube, kind)", "reste": "Écrire et justifier le choix (je n'ai pas trouvé de document de décision)", "preuves": [["Déploiement", "../DEPLOIEMENT.md"]]},
+    {"partie": 2, "code": "M2-1", "titre": "Conteneurisation avec Docker", "court": "Docker", "etat": "fait", "fait": "Dockerfile, images testées, Compose, documentation", "reste": "À reprendre dans le plan de CD (livrable)", "preuves": [["Dockerfile", "../../Dockerfile"], ["Déploiement", "../DEPLOIEMENT.md"]]},
+    {"partie": 2, "code": "M2-2", "titre": "Orchestration avec Kubernetes", "court": "Kubernetes et Helm", "etat": "fait", "fait": "Chart Helm, déploiement vérifié par la CI sur un cluster jetable", "reste": "Limite à justifier : back sur une seule instance, montée en charge du cluster non testée", "preuves": [["Chart Helm", "../../deploy/helm/microcrm"], ["Déploiement", "../DEPLOIEMENT.md"]]},
+    {"partie": 2, "code": "M2-3", "titre": "IaC avec Terraform et Ansible", "court": "Terraform et Ansible", "etat": "partiel", "fait": "Terraform pour trois environnements, testé", "reste": "**Aucun playbook Ansible**, demandé par le sujet (choix actuel : aucune machine à configurer)", "preuves": [["Terraform", "../../deploy/terraform/README.md"], ["Audit du 27/11", "../AUDIT-2026-11-27.md"]]},
+    {"partie": 2, "code": "M2-4", "titre": "Monitoring et mesure de performance", "court": "ELK et DORA", "etat": "partiel", "fait": "Journaux et pile ELK essayés sur le poste ; collecte DORA en place", "reste": "Tableaux de bord Kibana (dont DORA), captures, début du rapport de performance", "preuves": [["ELK", "../ELK.md"]]},
+    {"partie": 2, "code": "M2-5", "titre": "Optimiser les processus Cloud", "court": "Cloud AWS / Azure", "etat": "a_faire", "fait": "—", "reste": "Choisir AWS ou Azure, déployer, sauvegarder, tester en charge (coûts à valider avant)", "preuves": []},
+    {"partie": 2, "code": "M2-6", "titre": "Rapport de performance et documentation finale", "court": "Rapports finaux", "etat": "a_faire", "fait": "—", "reste": "Les deux PDF : rapport de performance et documentation d'infrastructure", "preuves": []}
+  ],
+  "livrables": [
+    {"nom": "Veille, audit et recommandations", "etat": "fait", "remarque": "Markdown et Word", "lien": "../livrables/01_veille_audit_recommandations.md"},
+    {"nom": "Normalisation et plan de mise en œuvre de la CI", "etat": "fait", "remarque": "Markdown et Word", "lien": "../livrables/02_normalisation_plan_ci.md"},
+    {"nom": "Documentation CI/CD complète (modèle fourni)", "etat": "a_faire", "remarque": "Pas trouvée dans docs/livrables ; une partie de la matière est dans docs/", "lien": ""},
+    {"nom": "Plan de CD complet (modèle fourni)", "etat": "a_faire", "remarque": "Pas trouvé dans docs/livrables", "lien": ""},
+    {"nom": "Rapport de performance et de sécurité (PDF)", "etat": "a_faire", "remarque": "Matière : docs/ELK.md et métriques DORA", "lien": ""},
+    {"nom": "Documentation de l'infrastructure (PDF, schémas cloud, lien du dépôt)", "etat": "a_faire", "remarque": "Dépend de l'étape Cloud", "lien": ""}
+  ]
+}

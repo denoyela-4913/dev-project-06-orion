@@ -1,0 +1,49 @@
+# Suivi de la mission : où en est-on ?
+
+<!-- Fichier généré par generer.py à partir de etapes.json : ne pas le modifier à la main. -->
+
+**État au 01/12/2026 : 8 étapes terminées sur 13**, 3 en cours, 2 à faire.
+
+![Avancement des étapes](avancement.svg)
+
+## Les étapes
+
+Liste du [descriptif de la mission](<../inputs/PROJET_6-DESCRIPTIF-COMPLET-MISSION-13-étapes.pdf>) : 13 étapes (6 en partie 1, 7 en partie 2 avec l'étape préalable).
+
+| Étape | Intitulé | État | Ce qui est fait | Ce qui reste | Preuves |
+|---|---|---|---|---|---|
+| M1-1 | Analyser la CI existante | ✅ Terminée | Audit et SWOT ; état initial du pipeline | — | [Veille et audit (§3)](../livrables/01_veille_audit_recommandations.md) · [Normalisation (§1.3)](../livrables/02_normalisation_plan_ci.md) |
+| M1-2 | Effectuer une veille technologique | ✅ Terminée | Veille, comparatifs et recommandations | — | [Veille (§2 et §4)](../livrables/01_veille_audit_recommandations.md) |
+| M1-3 | Définir la structure de la CI | ✅ Terminée | Normes, plan de mise en œuvre et schéma | — | [Normalisation](../livrables/02_normalisation_plan_ci.md) · [Schéma CI/CD](../livrables/schema_pipeline_ci_cd.png) |
+| M1-4 | Mettre en œuvre le pipeline de CI | ✅ Terminée | Pipeline fonctionnel sur GitHub Actions, accepté par le mentor à la place de GitLab CI (confirmé le 01/12) | — | [ci.yml](../../.github/workflows/ci.yml) · [Risque R2](../livrables/02_normalisation_plan_ci.md) |
+| M1-5 | Développer des scripts d'automatisation | ✅ Terminée | Scripts Bash et Python : CI, tests, déploiement, sauvegarde, notification ; ShellCheck | — | [Référence des scripts](../../README.md) |
+| M1-6 | Tests automatisés et sécurité avec SonarQube | ✅ Terminée | Tests, seuils de couverture, SonarQube Cloud, analyse de sécurité | Amélioration possible : Quality Gates bloquants (à décider) | [Tests](../TESTS.md) · [Sécurité](../SECURITE.md) |
+| M2-0 | Étape préalable : choix techniques | 🟧 En cours | En pratique : option locale (Docker, minikube, kind) | Écrire et justifier le choix (je n'ai pas trouvé de document de décision) | [Déploiement](../DEPLOIEMENT.md) |
+| M2-1 | Conteneurisation avec Docker | ✅ Terminée | Dockerfile, images testées, Compose, documentation | À reprendre dans le plan de CD (livrable) | [Dockerfile](../../Dockerfile) · [Déploiement](../DEPLOIEMENT.md) |
+| M2-2 | Orchestration avec Kubernetes | ✅ Terminée | Chart Helm, déploiement vérifié par la CI sur un cluster jetable | Limite à justifier : back sur une seule instance, montée en charge du cluster non testée | [Chart Helm](../../deploy/helm/microcrm) · [Déploiement](../DEPLOIEMENT.md) |
+| M2-3 | IaC avec Terraform et Ansible | 🟧 En cours | Terraform pour trois environnements, testé | **Aucun playbook Ansible**, demandé par le sujet (choix actuel : aucune machine à configurer) | [Terraform](../../deploy/terraform/README.md) · [Audit du 27/11](../AUDIT-2026-11-27.md) |
+| M2-4 | Monitoring et mesure de performance | 🟧 En cours | Journaux et pile ELK essayés sur le poste ; collecte DORA en place | Tableaux de bord Kibana (dont DORA), captures, début du rapport de performance | [ELK](../ELK.md) |
+| M2-5 | Optimiser les processus Cloud | 🟧 À faire | — | Choisir AWS ou Azure, déployer, sauvegarder, tester en charge (coûts à valider avant) | — |
+| M2-6 | Rapport de performance et documentation finale | 🟧 À faire | — | Les deux PDF : rapport de performance et documentation d'infrastructure | — |
+
+## Les livrables
+
+| Livrable | État | Remarque |
+|---|---|---|
+| [Veille, audit et recommandations](../livrables/01_veille_audit_recommandations.md) | ✅ Terminée | Markdown et Word |
+| [Normalisation et plan de mise en œuvre de la CI](../livrables/02_normalisation_plan_ci.md) | ✅ Terminée | Markdown et Word |
+| Documentation CI/CD complète (modèle fourni) | 🟧 À faire | Pas trouvée dans docs/livrables ; une partie de la matière est dans docs/ |
+| Plan de CD complet (modèle fourni) | 🟧 À faire | Pas trouvé dans docs/livrables |
+| Rapport de performance et de sécurité (PDF) | 🟧 À faire | Matière : docs/ELK.md et métriques DORA |
+| Documentation de l'infrastructure (PDF, schémas cloud, lien du dépôt) | 🟧 À faire | Dépend de l'étape Cloud |
+
+## Comment lire ce suivi
+
+- **Terminée** : les résultats attendus par le sujet sont dans le dépôt. C'est une évaluation faite à partir du dépôt, **pas une validation du mentor**.
+- Une étape dont un élément demandé manque reste **en cours**, même si une autre solution fonctionne.
+- La soutenance et la validation par le mentor ne sont pas suivies ici.
+- Détail technique : [dernier lot](../SESSION.md) et [tâches](../BACKLOG.md).
+
+## Mettre à jour
+
+Modifier [`etapes.json`](etapes.json) (états : `fait`, `partiel`, `a_faire`), puis lancer `python3 docs/suivi/generer.py` et commiter les quatre fichiers.
