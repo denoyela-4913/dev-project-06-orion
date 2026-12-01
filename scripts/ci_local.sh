@@ -31,7 +31,10 @@ done
 tools_of() {
   case $1 in
     lint) echo docker npm ;;
-    test-front | test-back | images | compose-test | e2e | scan) echo docker ;;
+    test-front | test-back | images | e2e | scan) echo docker ;;
+    # openssl : mot de passe de la base (scripts/compose.sh) ; java : Gradle tourne sur le poste, hors du conteneur.
+    compose-test) echo docker openssl ;;
+    test-postgres) echo docker java ;;
     coverage) echo python3 git ;;
     infra-check) echo docker helm terraform ;;
     staging) echo docker helm terraform kubectl minikube python3 ;;
