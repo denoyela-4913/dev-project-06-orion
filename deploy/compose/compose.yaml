@@ -3,12 +3,25 @@
 # Le navigateur ne parle qu'au front ; Caddy relaie /api vers le back (même origine, back non publié).
 name: microcrm
 
+# Journaux des deux conteneurs : format json-file imposé (Docker Desktop écrit par défaut au format « local », que la
+# collecte d'ELK ne lit pas), rotation à 5 fichiers de 10 Mo par conteneur, et étiquettes recopiées dans chaque ligne
+# pour que Filebeat reconnaisse MicroCRM sans le socket Docker (deploy/elk/filebeat/filebeat.yml).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+    labels: microcrm_logs,com.docker.compose.project
+
 services:
   back:
     image: ${BACK_IMAGE:-microcrm-back:local}
     build:
       context: ../..
       target: back
+    labels:
+      microcrm_logs: back
+    logging: *logging
     environment:
       # CORS : l'origine publique du front. Utile quand le TLS s'arrête au front : le back reçoit alors une
       # requête HTTP avec une origine HTTPS et la traite comme venant d'une autre origine.
@@ -26,6 +39,9 @@ services:
     build:
       context: ../..
       target: front
+    labels:
+      microcrm_logs: front
+    logging: *logging
     environment:
       SITE_ADDRESS: ":8080"
       API_BASE_URL: /api
