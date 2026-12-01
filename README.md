@@ -13,6 +13,8 @@ L'application MicroCRM est une implémentation simplifiée d'un ["CRM" (Customer
 
 > L'API n'a **pas d'authentification** : ne pas l'exposer sur Internet (cf. [`docs/SECURITE.md`](./docs/SECURITE.md)).
 
+> **Où en est la mission ?** Voir le [suivi par étape](./docs/suivi/README.md) : schéma et tableau d'avancement.
+
 ## Code source
 
 ### Organisation

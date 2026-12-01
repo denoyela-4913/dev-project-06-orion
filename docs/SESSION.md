@@ -15,8 +15,7 @@ Demande: les deux correctifs jusqu'à la fusion, puis DORA jusqu'à la fusion, p
 - CI de `main` après la #78 réussie (run 46623522377): pré-version **v0.5.0** (v0.4.2 après la #77). Dernière
   stable: v0.2.4, aucune promotion.
 - Reste: tableaux de bord Kibana (dont DORA), captures, job `dev-elk`, rapport de performance, chiffrement du disque.
-- L'autorisation de fusionner couvrait ce périmètre seulement: **la redemander**. En attente de réponse: suivi par
-  étape `docs/suivi/` (créé en local, non commité) et règle de mise à jour dans `CLAUDE.md`.
+- Suivi de la mission par étape: [`docs/suivi/`](suivi/README.md) (règle de mise à jour dans `CLAUDE.md`).
 
 ## Lot précédent: pile ELK, lot 2 (01/12, PR #74 à #76), et fiches opérateur
 
@@ -128,5 +127,5 @@ compte pas les templates HTML.
 
 ## Questions ouvertes
 
-- GitHub au lieu de GitLab (le mail 2 demande un lien GitLab public): à confirmer avec le mentor (risque R2).
+- GitHub au lieu de GitLab (le mail 2 demande un lien GitLab public): **accepté par le mentor** (dit par l'utilisateur le 01/12).
 - Règle `ignore` de Dependabot pour Docker: non confirmée (il n'a pas encore ouvert de PR).
