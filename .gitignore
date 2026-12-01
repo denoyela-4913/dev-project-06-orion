@@ -6,7 +6,9 @@ backups/
 .terraform/
 *.tfstate
 *.tfstate.*
-*.tfplan
+# Plans enregistrés, quel que soit leur nom (tfplan, plan.tfplan) : ils contiennent des valeurs lisibles, dont des
+# données privées.
+*tfplan
 terraform.tfvars
 
 # Notes écrites par scripts/release.py
