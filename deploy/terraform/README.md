@@ -51,3 +51,8 @@ mineure (1.17).
 L'état est **local** (`backend "local"`). Il convient à un seul poste ou à un cluster jetable de CI. Pour un
 vrai environnement partagé, il faut un état distant, chiffré et verrouillé : décision liée à l'hébergement
 (backlog). L'état peut contenir des valeurs sensibles : il est ignoré par git.
+
+## AWS
+
+[`aws/`](aws) : instance EC2 sans port entrant, sauvegardes S3, alarmes et budget. Procédure, coûts et limites :
+[`docs/AWS.md`](../../docs/AWS.md). Préparé, pas encore déployé.

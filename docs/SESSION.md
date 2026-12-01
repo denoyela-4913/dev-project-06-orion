@@ -13,6 +13,16 @@ Fait: fiche des ports (PR #87 fusionnée); PR #88 OpenSSL (bloquait `scan`); PR 
 [`ANSIBLE.md`](ANSIBLE.md), fiches et TD). Détail du bilan: voir la fin de ce fichier une fois écrit.
 
 ## Dernier lot: ELK en staging et dimensionnement (01/12, PR #83 et #84)
+## Dernier lot: préparation du déploiement AWS (01/12, branche locale `ci/aws-deploiement`, commitée, **non poussée**)
+
+`deploy/terraform/aws/` et [`AWS.md`](AWS.md). **Rien de créé sur AWS.** `terraform plan` fait le 01/12 à Stockholm
+(profil `default`, 25 à créer; `tfplan` local, ignoré). Budget corrigé pour compter avant crédits. Aucun port entrant (API sans
+authentification), accès par tunnel Session Manager. Vérifié sans AWS: 5 `terraform test`, répétition sur le poste avec
+les images publiées et un faux S3 (un défaut corrigé: sauvegarde rendue avant que le back soit prêt). Attendent
+l'utilisateur: accord pour pousser et ouvrir la PR; accord explicite avant tout `apply` (coûts,
+environ 22 USD/mois estimés à Stockholm, région choisie: eu-north-1); version à déployer. CI de `main` après la #83 réussie (v0.6.1).
+
+## Lot précédent: ELK en staging et dimensionnement (01/12, PR #83 et #84)
 
 - #83: `dev-elk` en staging (certificat vérifié, `scripts/elk_app.py`), essais limités au projet Compose essayé;
   `scripts/elk_sizing.py`. Fusionnée, CI et Sonar verts. **À constater: la CI de `main` après la #83** (commits
