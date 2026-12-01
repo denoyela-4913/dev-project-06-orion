@@ -47,6 +47,13 @@ Temps de réponse de l'essai de charge (ms) : vus par le client, médiane 12,4 e
 lus dans ELK, médiane 8,9, 95e centile 22,3 et 99e 31,6. Essai court sur le poste : ce n'est pas une mesure de
 capacité. Mémoire après la charge : Elasticsearch 1,6 Gio, Logstash 759 Mio, Kibana 834 Mio, Filebeat 155 Mio.
 
+**Défaut trouvé après la fusion du lot 2, et corrigé** : les événements du front étaient datés de 1970, donc absents de
+toute recherche sur une période récente. Les essais ci-dessus ne contrôlaient pas la date ; de plus T08, limité aux
+10 dernières minutes, **n'examinait pas les événements du front** : son résultat d'alors ne les couvrait pas. T06
+contrôle désormais la date, et T08 exige des événements du front et du back : les deux échouaient avant le correctif et
+réussissent après (T08 : 2 264 événements examinés, aucune adresse témoin). Les événements déjà mal datés restent dans
+Elasticsearch ; `scripts/elk.sh destroy` les efface avec les autres données.
+
 ### Constats et limites
 
 - **`source.ip` n'est pas l'adresse du visiteur** sur ce poste : Elasticsearch reçoit la passerelle Docker
