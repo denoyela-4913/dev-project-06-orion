@@ -107,6 +107,8 @@ class Stack:
                 response.read()
                 status = response.status
         except urllib.error.HTTPError as error:
+            # Le corps est lu aussi : fermer avant la fin interromprait la réponse, et Caddy n'aurait pas sa durée.
+            error.read()
             status = error.code
         return status, (time.monotonic() - start) * 1000
 
@@ -256,6 +258,29 @@ def check_client_address(stack):
     return f"adresse du client ({address}) retrouvée à l'identique dans source.ip"
 
 
+def check_unknown_duration(stack):
+    """Réponse interrompue : Caddy écrit une durée de 0. Elle est inconnue, et ne doit pas compter comme mesure."""
+    path = f"/api/persons/interrompue{uuid.uuid4().hex[:12]}"
+    line = json.dumps({"level": "error", "ts": time.time(), "logger": "http.log.access", "msg": "handled request",
+                       "request": {"client_ip": "192.0.2.10", "method": "GET", "uri": path},
+                       "duration": 0, "size": 65, "status": 500})
+    image = run("docker", "inspect", "-f", "{{.Config.Image}}", container(APP_PROJECT, "front")).stdout.strip()
+    name = f"elk-essai-{uuid.uuid4().hex[:12]}"
+    try:
+        # La ligne passe par l'environnement du conteneur : aucun caractère n'est réinterprété par le shell.
+        run("docker", "run", "--name", name, "--log-driver", "json-file", *TEST_LABELS,
+            "--label", "microcrm_logs=front", "--log-opt", "labels=microcrm_logs", "--env", f"LINE={line}",
+            "--entrypoint", "sh", image, "-c", 'printf "%s\\n" "$LINE"')
+        docs, _ = stack.wait(lambda: stack.hits(prefix(path)), "ligne d'une réponse interrompue")
+    finally:
+        run("docker", "rm", "-f", name, check=False)
+    doc = docs[0]
+    require("duration_ms" not in doc.get("microcrm", {}) and "duration" not in doc["event"],
+            f"durée nulle enregistrée comme une mesure : {doc.get('microcrm')} {doc['event']}")
+    require("microcrm_duree_inconnue" in doc.get("tags", []), f"événement sans le repère : {doc.get('tags')}")
+    return "durée 0 d'une réponse interrompue : aucune durée enregistrée, événement repéré (microcrm_duree_inconnue)"
+
+
 def check_only_microcrm(stack):
     wanted, foreign = f"voulu{uuid.uuid4().hex[:12]}", f"etranger{uuid.uuid4().hex[:12]}"
     image = run("docker", "inspect", "-f", "{{.Config.Image}}", container(APP_PROJECT, "front")).stdout.strip()
@@ -383,6 +408,7 @@ CHECKS = (
     ("T14", "Charge sans perte et temps de réponse", check_load),
     ("T15", "Mise en place relançable", check_setup_again),
     ("T16", "Adresse réelle d'un client conservée jusqu'à Elasticsearch", check_client_address),
+    ("T17", "Durée inconnue jamais comptée comme zéro", check_unknown_duration),
 )
 
 
