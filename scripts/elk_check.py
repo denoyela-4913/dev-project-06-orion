@@ -32,6 +32,9 @@ ELK_PROJECT = os.environ.get("ELK_PROJECT", "microcrm-elk")
 LOAD = int(os.environ.get("ELK_LOAD", "2000"))
 REPORT = Path(__file__).resolve().parent.parent / "artifacts" / "elk" / "report.json"
 LOGS = "logs-microcrm.*"
+# Les conteneurs d'essai partent de l'image du front et héritent de ses étiquettes Compose : sans ceci, un reste d'un
+# essai interrompu serait pris pour le front par les essais suivants.
+TEST_LABELS = ("--label", "com.docker.compose.project=elk-essai", "--label", "com.docker.compose.service=essai")
 
 
 class CheckFailed(Exception):
@@ -237,10 +240,26 @@ def check_no_email(stack):
     return f"4 adresses témoins envoyées, aucune dans les {len(docs)} derniers événements ; masquage visible"
 
 
+def check_client_address(stack):
+    """Un client branché sur le réseau de l'application : son adresse doit arriver intacte dans Elasticsearch."""
+    marker = f"/api/persons/client{uuid.uuid4().hex[:12]}"
+    front = container(APP_PROJECT, "front")
+    inspect = json.loads(run("docker", "inspect", front).stdout)[0]
+    network = next(iter(inspect["NetworkSettings"]["Networks"]))
+    # Le client affiche sa propre adresse, puis appelle le front (la réponse peut être une erreur).
+    out = run("docker", "run", "--rm", "--log-driver", "none", "--network", network, *TEST_LABELS,
+              "--entrypoint", "sh", inspect["Config"]["Image"], "-c",
+              f"hostname -i; wget -q -O /dev/null http://front:8080{marker} || true").stdout
+    address = out.split()[0]
+    docs, _ = stack.wait(lambda: stack.hits(prefix(marker)), "requête du client")
+    require(docs[0]["source"]["ip"] == address, f"source.ip={docs[0]['source']['ip']} au lieu de {address}")
+    return f"adresse du client ({address}) retrouvée à l'identique dans source.ip"
+
+
 def check_only_microcrm(stack):
     wanted, foreign = f"voulu{uuid.uuid4().hex[:12]}", f"etranger{uuid.uuid4().hex[:12]}"
     image = run("docker", "inspect", "-f", "{{.Config.Image}}", container(APP_PROJECT, "front")).stdout.strip()
-    common = ["docker", "run", "--log-driver", "json-file", "--entrypoint", "sh"]
+    common = ["docker", "run", "--log-driver", "json-file", *TEST_LABELS, "--entrypoint", "sh"]
     names = [f"elk-essai-{foreign}", f"elk-essai-{wanted}"]
     try:
         run(*common, "--name", names[0], image, "-c", f"echo {foreign}")
@@ -363,6 +382,7 @@ CHECKS = (
     ("T13", "Panne de Logstash sans perte", check_logstash_outage),
     ("T14", "Charge sans perte et temps de réponse", check_load),
     ("T15", "Mise en place relançable", check_setup_again),
+    ("T16", "Adresse réelle d'un client conservée jusqu'à Elasticsearch", check_client_address),
 )
 
 

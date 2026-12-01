@@ -16,6 +16,9 @@ title "Environnement dev"
 compose_up dev
 scripts/smoke_test.sh http://localhost:4280
 check_logs http://localhost:4280
+# Même environnement, avec un proxy de confiance : l'hôte, vu du front sous une adresse privée, joue ce rôle.
+TRUSTED_PROXIES=private_ranges ci_compose up -d --no-build --wait --wait-timeout 180 front
+scripts/check_proxy.sh http://localhost:4280 env "COMPOSE_PROJECT=ci-$running" scripts/compose.sh "$running"
 compose_down
 end
 
