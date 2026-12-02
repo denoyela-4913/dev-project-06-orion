@@ -138,4 +138,24 @@ R: Le rôle `filebeat`, sur la machine de l'application : il envoie les journaux
 ---
 
 Q: Où mettre les mots de passe et certificats d'ELK avec Ansible ?
-R: Pas dans le dépôt, qui est public. Aujourd'hui `scripts/elk.sh` les génère dans `deploy/elk/.env`, hors de Git. Avec Ansible : `ansible-vault` ou un service de secrets, à décider.
+R: Nulle part dans Ansible : `scripts/elk.sh init` les crée sur la machine (`deploy/elk/.env`, droits 600, hors de Git). Le dépôt est public ; rien à chiffrer, mais ils sont perdus avec la machine.
+
+---
+
+Q: Pourquoi `ansible-pull` plutôt que `ansible-playbook` depuis un poste ?
+R: Le serveur AWS n'a aucun port entrant (pas de SSH). Avec `ansible-pull`, la machine récupère le dépôt à un commit fixé et se configure elle-même.
+
+---
+
+Q: Pourquoi le rôle `microcrm` ne démarre-t-il rien sans empreintes d'images ?
+R: Pour ne jamais lancer une étiquette mobile en production : il faut `microcrm_front_digest` et `microcrm_back_digest`.
+
+---
+
+Q: Pourquoi `changed_when` sur `docker compose up` ?
+R: Un module `command` est toujours « changed » sinon. `up -d` n'écrit « Started » ou « Created » que s'il a agi : on s'en sert pour garder l'idempotence lisible.
+
+---
+
+Q: Comment la CI contrôle-t-elle les playbooks ?
+R: Le job `infra-check` installe `ansible-core` et `ansible-lint` aux versions fixées dans un environnement jetable, puis lance `--syntax-check` sur `site.yml` et `elk.yml`, et `ansible-lint`.

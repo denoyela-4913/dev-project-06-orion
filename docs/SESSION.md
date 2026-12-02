@@ -5,6 +5,13 @@ lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `
 
 **Dernière mise à jour: 01/12/2026**
 
+## Mandat de nuit du 02/12 (jusqu'à 6 h 00 le 03/12)
+
+Accord de l'utilisateur: fusionner les PR en automatique, dans l'ordre db, elk, ansible, puis le reste; branche mise de
+côté en cas d'attente de décision; fiches, flashcards et TD au fur et à mesure; fiche sur les ports; bilan au matin.
+Fait: fiche des ports (PR #87 fusionnée); PR #88 OpenSSL (bloquait `scan`); PR #86 PostgreSQL; Ansible (`deploy/ansible/`,
+[`ANSIBLE.md`](ANSIBLE.md), fiches et TD). Détail du bilan: voir la fin de ce fichier une fois écrit.
+
 ## Dernier lot: ELK en staging et dimensionnement (01/12, PR #83 et #84)
 
 - #83: `dev-elk` en staging (certificat vérifié, `scripts/elk_app.py`), essais limités au projet Compose essayé;

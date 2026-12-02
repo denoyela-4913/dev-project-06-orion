@@ -43,7 +43,7 @@
 <h1>Ansible : vocabulaire, playbooks d'Orion et tests</h1>
 <p class="sub">Fiche du 01/12/2026. Précédente : « Ansible dans Orion : ce qui change dans l'installation ».</p>
 
-<div class="warn"><b>Proposition :</b> ces fichiers n'existent pas encore. L'arborescence et les commandes ci-dessous sont à confirmer à l'écriture.</div>
+<div class="warn"><b>État au 02/12 :</b> <code>site.yml</code>, <code>elk.yml</code> et les rôles <code>docker</code>, <code>aws_cli</code>, <code>microcrm</code>, <code>sauvegarde</code>, <code>durcissement</code>, <code>elk</code> existent dans <code>deploy/ansible/</code> (voir <code>docs/ANSIBLE.md</code>). Pas encore essayés sur une machine ; <code>deploy.yml</code>, <code>restaurer.yml</code> et le rôle <code>filebeat</code> restent à écrire.</div>
 
 <div class="key"><b>L'essentiel :</b> un <b>playbook</b> est un fichier YAML (<i>YAML Ain't Markup Language</i>) qui liste des <b>tâches</b>. Chaque tâche
 appelle un <b>module</b> (installer un paquet, copier un fichier, démarrer un service) qui <b>compare</b> l'état réel à l'état voulu et
