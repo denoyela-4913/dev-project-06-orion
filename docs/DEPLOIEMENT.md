@@ -132,7 +132,7 @@ s'écrit donc dans le fichier partagé.
 
 | | dev | staging | production |
 |---|---|---|---|
-| Instances front / back | 1 / 1 | 3 / 1 | 3 / 1 |
+| Instances front / back | 1 / 1 | 2 / 2 | 2 / 2 |
 | Données | en mémoire (HSQLDB) | **PostgreSQL séparé** (module Terraform `database`, volume 5 Gi) | **PostgreSQL séparé** (idem) |
 | Ingress et TLS (coupé sur le cluster de démonstration) | non | oui (domaine à fixer) | oui (domaine à fixer) |
 | NetworkPolicy (back joignable du front seul) | non | oui | oui |
@@ -317,5 +317,7 @@ Un job rejouable lance le script de même nom dans `scripts/ci/` (cf. README, «
   joint), **hors de la release Helm**: un `helm rollback` ou `uninstall` ne la touche pas. **Le mot de passe est dans
   l'état Terraform** (local aujourd'hui): un état distant chiffré est nécessaire avant tout vrai hébergement.
   Une installation sans Terraform (`scripts/helm-deploy.sh`) garde HSQLDB sur un volume. Une seule instance de
-  PostgreSQL reste un point de panne unique. Essayé sur minikube le 02/12 (sauvegarde, restauration, annulation, retour arrière).
+  PostgreSQL reste un point de panne unique. **Deux instances du back** (et du front) en staging et production: mise à jour
+  `RollingUpdate` sans coupure (`maxUnavailable: 0`), PodDisruptionBudget, arrêt en douceur, garde-fou du chart sur les
+  connexions ((instances + 1) × pool ≤ `max_connections`). Pas d'autoscaling (HPA) avant les tests de charge. Essayé sur minikube le 02/12 (sauvegarde, restauration, annulation, retour arrière).
 - L'API n'a pas d'authentification (backlog) : ne pas l'exposer sur Internet en l'état.
