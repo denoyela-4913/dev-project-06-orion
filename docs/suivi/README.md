@@ -2,7 +2,7 @@
 
 <!-- Fichier généré par generer.py à partir de etapes.json : ne pas le modifier à la main. -->
 
-**État au 01/12/2026 : 9 étapes terminées sur 13**, 2 en cours, 2 à faire.
+**État au 02/12/2026 : 9 étapes terminées sur 13**, 2 en cours, 2 à faire.
 
 ![Avancement des étapes](avancement.svg)
 
@@ -21,7 +21,7 @@ Liste du [descriptif de la mission](<../inputs/PROJET_6-DESCRIPTIF-COMPLET-MISSI
 | M2-0 | Étape préalable : choix techniques | 🟧 En cours | En pratique : option locale (Docker, minikube, kind) | Écrire et justifier le choix (je n'ai pas trouvé de document de décision) | [Déploiement](../DEPLOIEMENT.md) |
 | M2-1 | Conteneurisation avec Docker | ✅ Terminée | Dockerfile, images testées, Compose, documentation | À reprendre dans le plan de CD (livrable) | [Dockerfile](../../Dockerfile) · [Déploiement](../DEPLOIEMENT.md) |
 | M2-2 | Orchestration avec Kubernetes | ✅ Terminée | Chart Helm, déploiement vérifié par la CI sur un cluster jetable | Limite à justifier : back sur une seule instance, montée en charge du cluster non testée | [Chart Helm](../../deploy/helm/microcrm) · [Déploiement](../DEPLOIEMENT.md) |
-| M2-3 | IaC avec Terraform et Ansible | 🟧 En cours | Terraform pour trois environnements, testé | **Aucun playbook Ansible**, demandé par le sujet (choix actuel : aucune machine à configurer) | [Terraform](../../deploy/terraform/README.md) · [Audit du 27/11](../AUDIT-2026-11-27.md) |
+| M2-3 | IaC avec Terraform et Ansible | 🟧 En cours | Terraform pour trois environnements, testé ; **playbooks Ansible** (application et ELK, sans SSH, `ansible-pull`) contrôlés par la CI | Essai sur une machine (idempotence, `changed=0`) ; playbooks `deploy` et `restaurer`, rôle `filebeat` | [Terraform](../../deploy/terraform/README.md) · [Audit du 27/11](../AUDIT-2026-11-27.md) · [Ansible](../ANSIBLE.md) |
 | M2-4 | Monitoring et mesure de performance | ✅ Terminée | Pile ELK, trois tableaux de bord (dont DORA), essais automatiques **en staging**, note de dimensionnement, captures et début du rapport de performance (données d'essai) | À confirmer avec le mentor : le volume cible (hypothèse de 10 événements/s) et « GlossaLearn ». Avant toute production : chiffrement du disque, alertes et sonde de disponibilité, essai sur plusieurs jours | [ELK](../ELK.md) · [Dimensionnement](../ELK_DIMENSIONNEMENT.md) · [DORA](../DORA.md) · [Rapport (début)](../livrables/rapport_performance/rapport_performance.pdf) |
 | M2-5 | Optimiser les processus Cloud | 🟧 À faire | — | Choisir AWS ou Azure, déployer, sauvegarder, tester en charge (coûts à valider avant) | — |
 | M2-6 | Rapport de performance et documentation finale | 🟧 À faire | — | Les deux PDF : rapport de performance et documentation d'infrastructure | — |

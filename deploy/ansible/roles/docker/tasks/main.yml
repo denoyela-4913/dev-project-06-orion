@@ -1,0 +1,17 @@
+---
+- name: Paquets Docker et Compose
+  ansible.builtin.apt:
+    name: [docker.io, docker-compose-v2]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  register: docker_packages
+  retries: "{{ download_retries }}"
+  delay: "{{ download_delay }}"
+  until: docker_packages is succeeded
+
+- name: Docker démarré et lancé au démarrage
+  ansible.builtin.systemd_service:
+    name: docker
+    state: started
+    enabled: true

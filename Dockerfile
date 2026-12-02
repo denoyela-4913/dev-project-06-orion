@@ -61,7 +61,9 @@ COPY misc/docker/Caddyfile /app/Caddyfile
 # reçoit les données de Caddy (autorité de certification interne). Ses deux dossiers sont créés ici avec le bon
 # propriétaire : un volume neuf monté dessus (Compose) en hérite, sinon il appartiendrait à root.
 # `--upgrade libcrypto3 libssl3` : même raison que pour le back (OpenSSL 3.5.9-r0 de l'image de base du 01/12/2026).
-RUN apk add --no-cache --upgrade 'libcrypto3=~3.5' 'libssl3=~3.5' 'caddy=~2.11' \
+# `zlib=~1.4` : CVE-2026-4738 (moyenne), zlib 1.3.2-r1 de l'image de base, corrigée en 1.4-r0 (Trivy, 02/12/2026).
+# À retirer, comme OpenSSL, quand l'image de base sera reconstruite.
+RUN apk add --no-cache --upgrade 'libcrypto3=~3.5' 'libssl3=~3.5' 'zlib=~1.4' 'caddy=~2.11' \
     && adduser -D -u 10001 app \
     && install -d -o 10001 -g 10001 /home/app/.local/share/caddy /home/app/.config/caddy
 

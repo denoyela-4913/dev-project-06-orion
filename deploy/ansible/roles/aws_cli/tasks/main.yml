@@ -1,0 +1,11 @@
+---
+- name: Outil AWS (snap), téléchargement retenté
+  community.general.snap:
+    name: aws-cli
+    classic: true
+    state: present
+  register: aws_cli_snap
+  retries: "{{ download_retries }}"
+  delay: "{{ download_delay }}"
+  until: aws_cli_snap is succeeded
+  when: microcrm_bucket | length > 0
