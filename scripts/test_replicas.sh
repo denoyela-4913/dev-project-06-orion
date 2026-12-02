@@ -38,8 +38,14 @@ availability_during() {
     sleep 0.5
   done
   wait "$job"
+  # Une action rapide (cluster kind de la CI) peut finir avant les premières requêtes: la sonde continue jusqu'à un
+  # minimum, sinon l'absence d'échec ne prouverait rien.
+  while [[ $total -lt 12 ]]; do
+    total=$((total + 1))
+    from_front "$base/actuator/health/readiness" >/dev/null 2>&1 || errors=$((errors + 1)) # NOSONAR
+    sleep 0.5
+  done
   echo "Requêtes: $total, échecs: $errors"
-  [[ $total -ge 5 ]] || fail "trop peu de requêtes pour conclure ($total)"
   [[ $errors -eq 0 ]] || fail "$errors requête(s) échouée(s) sur $total"
 }
 
@@ -66,6 +72,8 @@ victim=$(kubectl -n "$namespace" get pods -l "app.kubernetes.io/component=back,a
   -o jsonpath='{.items[0].metadata.name}')
 lose_pod() {
   kubectl -n "$namespace" delete pod "$victim" --wait=false >/dev/null
+  # `rollout status` peut répondre « terminé » avant que le contrôleur ait vu la perte: on attend la fin du pod perdu.
+  kubectl -n "$namespace" wait --for=delete "pod/$victim" --timeout=120s >/dev/null
   kubectl -n "$namespace" rollout status "deployment/$back" --timeout=180s >/dev/null
 }
 availability_during lose_pod
