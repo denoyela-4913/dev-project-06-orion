@@ -3,7 +3,7 @@
 Fichier de passage de relais entre sessions (Claude CLI, Claude dans VS Code). À mettre à jour à la fin de chaque
 lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `docs/BACKLOG.md`.
 
-**Dernière mise à jour: 02/12/2026 (matin)**
+**Dernière mise à jour: 02/12/2026 (midi)**
 
 ## Suite du 02/12 au matin (mandat étendu jusqu'à 10 h 00)
 
@@ -28,6 +28,14 @@ dernière pré-version).
 **Essais Kubernetes (minikube, `scripts/deploy_demo.sh`):** base PostgreSQL, sauvegarde/restauration, annulation et retour
 arrière, puis 2 instances: donnée lue 12 fois sur 12, perte d'un pod et mise à jour sans requête échouée (une requête sur
 15 échouait avant l'arrêt en douceur). La CI (`staging` sous kind) l'a confirmé sur #103.
+
+**Corrections après ces fusions (02/12, matin):** le job `staging` de `main` échouait sur `test_replicas.sh` (défaut de mon test:
+« trop peu de requêtes » sur kind), corrigé par #107; le job `scan` a échoué sur CVE-2026-140044 (BusyBox 1.37.0-r31,
+gravité haute), corrigée par #108 (mise à niveau explicite de `busybox`, `busybox-binsh`, `ssl_client` dans les deux
+images, à retirer quand l'image de base sera reconstruite). `main` est revenu au vert, pré-version **v0.12.0**
+(`b490c97`). #109: piste d'évolution du volume EBS conservé après `destroy` (`BACKLOG.md`, **non réalisée**).
+**Mandat de fusion: expiré à 10 h 00.** #109 (docs seulement) a été fusionnée à 11 h 30, soit hors mandat: signalé à
+l'utilisateur, qui a ensuite demandé la suite. Depuis, les PR sont ouvertes mais **pas fusionnées sans accord**.
 
 **Reste:** HPA après les tests de charge; état Terraform distant et chiffré (le mot de passe de la base y est); essai
 d'Ansible sur machine vierge et `elk.yml`; `deploy.yml`, `restaurer.yml`, `filebeat`; redémarrage de l'instance AWS non
