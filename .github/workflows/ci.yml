@@ -135,6 +135,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Cache Gradle: sans lui, chaque run télécharge toutes les dépendances, et Maven Central répond parfois 429
+          # (Too Many Requests), ce qui a fait échouer ce job deux fois le 02/12/2026.
+          cache: gradle
       - run: scripts/ci/test-postgres.sh
 
   infra-check:
