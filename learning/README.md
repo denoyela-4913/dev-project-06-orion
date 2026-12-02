@@ -27,6 +27,7 @@ projets DataShare (P3) et OlympicTracker (P4).
 | **Opérateur dev** : lancer, arrêter et tester l'application | [fiche](fiches/operateur-dev.md) · [PDF](build/fiches/operateur-dev.pdf) | [cartes](flashcards/operateur-dev.md) · [CSV Anki](build/flashcards/operateur-dev.csv) |
 | **Opérateur ops** : ELK, déploiement et secours | [fiche](fiches/operateur-ops.md) · [PDF](build/fiches/operateur-ops.pdf) | [cartes](flashcards/operateur-ops.md) · [CSV Anki](build/flashcards/operateur-ops.csv) |
 | Ansible dans Orion (**proposition**, rien dans le dépôt) : installation avant et après, vocabulaire, playbooks, tests (deux fiches A4) | [avant et après](fiches/ansible-orion-avant-apres.html) · [PDF](build/fiches/ansible-orion-avant-apres.pdf) ; [playbooks](fiches/ansible-orion-playbooks.html) · [PDF](build/fiches/ansible-orion-playbooks.pdf) | [cartes](flashcards/ansible-orion.md) · [CSV Anki](build/flashcards/ansible-orion.csv) |
+| **Les ports** : dev, staging, production, ELK, AWS (listes exhaustives et comparatif) | [fiche](fiches/ports-orion.md) · [PDF](build/fiches/ports-orion.pdf) | [cartes](flashcards/ports-orion.md) · [CSV Anki](build/flashcards/ports-orion.csv) |
 | TD : manipuler Orion (à faire après les deux fiches opérateur) | [énoncé](fiches/td-operateur.md) · [PDF](build/fiches/td-operateur.pdf) ; [corrigé](fiches/td-operateur-corrige.md) · [PDF](build/fiches/td-operateur-corrige.pdf) | — |
 
 ## Conventions
