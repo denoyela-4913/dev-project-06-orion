@@ -130,6 +130,28 @@ Objectif: toutes les cases du schéma « faites », ou une entrée « en attente
   où mettre les secrets d'ELK (le dépôt est public; `ansible-vault` ou service de secrets), certificats pour un vrai
   nom de machine, essais d'idempotence dans `infra-check`. Le serveur AWS existant s'y configure à la main
   (`ignore_changes` sur le script de démarrage). Question au mentor: Ansible est-il exigé, et jusqu'où?
+- [ ] aws: **piste d'évolution, non réalisée** (proposée le 02/12, à la demande de l'utilisateur: la documenter sans la faire).
+  Conserver les données de l'instance AWS lors d'un `terraform destroy`, sur un volume EBS distinct.
+  - Situation actuelle: la base est sur le disque racine de l'instance (`root_block_device` de `deploy/terraform/aws/instance.tf`,
+    gp3 chiffré, taille `var.volume_size_gb`), supprimé avec l'instance. `ignore_changes = [ami, user_data]` interdit de
+    recréer l'instance pour changer d'image; une nouvelle version se déploie par `microcrm deploy`.
+  - Coût: un volume EBS se paie tant qu'il existe, instance arrêtée ou non (gp3: environ 0,08 à 0,09 USD par Go et par
+    mois d'après ma mémoire, **à vérifier** sur la grille de la région `eu-north-1`; pour 20 à 30 Go, de l'ordre de 2 à
+    3 USD par mois, à recalculer avec `volume_size_gb`). Les sauvegardes S3 se paient à part (rétention limitée).
+  - Principe: déplacer les données (`/var/lib/docker`, ou seulement le dossier de PostgreSQL) sur un `aws_ebs_volume`
+    séparé, attaché et monté par `user_data`/Ansible. Le volume est lié à **une zone de disponibilité**: l'instance
+    doit être recréée dans la même, avec le même sous-réseau.
+  - `terraform destroy` supprime tout ce que Terraform gère, volume compris. Trois façons de le garder: (1)
+    `lifecycle { prevent_destroy = true }` (le `destroy` échoue, sauf si l'on retire le volume de l'état par
+    `terraform state rm`); (2) un module ou une racine Terraform à part, jamais détruit; (3) `delete_on_termination =
+    false` sur un volume attaché, qui devient orphelin hors de l'état (à éviter: il reste facturé sans être suivi).
+  - Complément utile: snapshots automatiques (AWS Data Lifecycle Manager), pour ne pas dépendre du seul `pg_dump`.
+  - Avis: **ne pas le faire pour des essais détruits à chaque fois** (coût continu et état qui peut diverger de la
+    configuration). Les sauvegardes S3 couvrent le besoin: `microcrm.sh` fait `pg_dump` et `pg_restore` (test de
+    restauration fait), il suffit de redéployer et de restaurer la dernière sauvegarde. Le volume séparé ne vaut que
+    pour un **déploiement durable**, où il évite de perdre la base si l'on recrée l'instance (changement d'AMI).
+  - Rappel: le bucket S3 versionné doit être vidé avant le `destroy` (voir `docs/AWS.md`).
+  - Décision attendue: déploiement durable ou non. Sinon, rien à faire.
 - [ ] cloud: ELK sur AWS et Kubernetes managé, question de l'utilisateur le 01/12. Il faudrait **une machine d'au
   moins 8 Gio** (3,6 à 3,9 Gio mesurés, plafonds 5,25 Gio). Un plan de contrôle Kubernetes ne se gère pas soi-même
   dans le cloud: on prend le service managé (EKS), dont le plan de contrôle est déjà réparti sur plusieurs zones et
