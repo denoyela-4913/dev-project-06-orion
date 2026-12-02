@@ -63,7 +63,9 @@ COPY misc/docker/Caddyfile /app/Caddyfile
 # `--upgrade libcrypto3 libssl3` : même raison que pour le back (OpenSSL 3.5.9-r0 de l'image de base du 01/12/2026).
 # `zlib=~1.4` : CVE-2026-4738 (moyenne), zlib 1.3.2-r1 de l'image de base, corrigée en 1.4-r0 (Trivy, 02/12/2026).
 # À retirer, comme OpenSSL, quand l'image de base sera reconstruite.
-RUN apk add --no-cache --upgrade 'libcrypto3=~3.5' 'libssl3=~3.5' 'zlib=~1.4' 'caddy=~2.11' \
+# `busybox`, `busybox-binsh` et `ssl_client` : CVE-2026-140044 (haute), BusyBox 1.37.0-r31 de l'image de base, corrigée en
+# r32 (Trivy, 02/12/2026). À retirer, comme OpenSSL et zlib, quand l'image de base sera reconstruite.
+RUN apk add --no-cache --upgrade 'libcrypto3=~3.5' 'libssl3=~3.5' 'zlib=~1.4' 'busybox=~1.37' 'busybox-binsh=~1.37' 'ssl_client=~1.37' 'caddy=~2.11' \
     && adduser -D -u 10001 app \
     && install -d -o 10001 -g 10001 /home/app/.local/share/caddy /home/app/.config/caddy
 
@@ -84,7 +86,8 @@ COPY --from=back-dist /microcrm-0.0.1-SNAPSHOT.jar /app/back/microcrm-0.0.1-SNAP
 # `--upgrade libcrypto3 libssl3` : l'image de base du 01/12/2026 embarque OpenSSL 3.5.9-r0, visé par deux
 # vulnérabilités hautes corrigées dans les dépôts d'Alpine (Trivy, job `scan`). À retirer quand l'étiquette 3.24 sera
 # reconstruite et son empreinte mise à jour ci-dessus.
-RUN apk add --no-cache --upgrade 'libcrypto3=~3.5' 'libssl3=~3.5' 'openjdk21-jre-headless=~21' \
+# BusyBox: même raison que pour le front (CVE-2026-140044).
+RUN apk add --no-cache --upgrade 'libcrypto3=~3.5' 'libssl3=~3.5' 'busybox=~1.37' 'busybox-binsh=~1.37' 'ssl_client=~1.37' 'openjdk21-jre-headless=~21' \
     && adduser -D -u 10001 app \
     && install -d -o 10001 -g 10001 /data
 
