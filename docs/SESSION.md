@@ -17,7 +17,7 @@ justifiées, utilisées par `scripts/trivy.sh repo`); #101 AWS et Ansible adapt�
 `database` (StatefulSet, Secret généré par `random_password`, NetworkPolicy), chart branché (`database.enabled`),
 `backup.sh` et `restore.sh` en `pg_dump`/`pg_restore`; #104 étapes 4 et 5: 2 instances du back et du front, PDB, arrêt en
 douceur, garde-fou des connexions, `scripts/test_replicas.sh`, fiche, cartes, TD ([`base-postgresql-kubernetes-orion`](../learning/fiches/base-postgresql-kubernetes-orion.md)).
-Voir l'état de #104 ci-dessous si elle n'est pas fusionnée.
+
 
 **Ansible, essai d'idempotence réel (AWS eu-north-1):** deuxième `ansible-pull` à `changed=0`, application saine, sauvegarde
 et restauration `pg_dump` réussies; voir [`ANSIBLE.md`](ANSIBLE.md). **AWS: 25 ressources détruites** (`terraform destroy`,
