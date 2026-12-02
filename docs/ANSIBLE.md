@@ -1,9 +1,23 @@
 # Ansible dans Orion
 
 **État (02/12/2026)** : playbooks écrits dans `deploy/ansible/`, contrôlés par la CI (syntaxe et `ansible-lint`, job
-`infra-check`). **Pas encore essayés sur une machine** : ni passage réel, ni test d'idempotence. Le serveur AWS existant
-reste configuré par le script de démarrage Terraform (`user_data`) ; Ansible le remplacera au prochain déploiement.
+`infra-check`) et **essayés sur une instance AWS** (voir « Essai d'idempotence »). Le serveur AWS d'origine, créé par le
+script de démarrage Terraform, a été détruit après l'essai.
 
+## Essai d'idempotence (02/12/2026, AWS eu-north-1, instance t3.small Ubuntu 24.04)
+
+Installation d'Ansible par `apt install ansible` (ansible-core 2.16.3, collection `community.general` incluse), puis, deux
+fois de suite, `ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini -e @extra.json deploy/ansible/site.yml`
+(`extra.json` : empreintes des images v0.9.0, seau S3, préfixe d'images).
+
+| Passage | Résultat | Remarque |
+|---|---|---|
+| 1 | `ok=18 changed=6 failed=0` | création du secret de la base, des fichiers Compose, de l'outil `microcrm`, démarrage de la pile front, back et base |
+| 2 | `ok=17 changed=0 failed=0` | **idempotent** |
+
+Ensuite, sur la même instance : `microcrm backup` (pg_dump vers S3), `list`, `restore` : réussis, application saine (200 sur
+`/healthz`). `terraform destroy` : 25 ressources détruites (le seau versionné a été vidé avant, il n'a pas `force_destroy`).
+Non essayé : machine vierge (l'instance venait d'un premier démarrage par script), playbook `elk.yml`, pare-feu.
 ## Contenu
 
 | Fichier | Rôle |
@@ -17,7 +31,7 @@ reste configuré par le script de démarrage Terraform (`user_data`) ; Ansible l
 ## Choix et justifications
 
 - **`ansible-pull`, sans SSH** : le serveur AWS n'a aucun port entrant (`docs/AWS.md`). La machine récupère le dépôt à un
-  commit fixé et se configure elle-même : `ansible-pull -U <dépôt> -C <commit> -i localhost, deploy/ansible/site.yml
+  commit fixé et se configure elle-même : `ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini deploy/ansible/site.yml
   -e microcrm_front_digest=… -e microcrm_back_digest=… -e microcrm_bucket=…`.
 - **Reprises bornées** (`download_retries`, `download_delay`) sur `apt` et `snap` : le magasin snap a échoué au premier
   déploiement. Une panne durable reste un échec.
@@ -32,8 +46,7 @@ reste configuré par le script de démarrage Terraform (`user_data`) ; Ansible l
 
 ## Limites et à faire
 
-- Essai d'idempotence : deux passages sur une machine jetable, le second doit finir par `changed=0`. À faire avec
-  l'accord de l'utilisateur (démarrage d'une instance AWS) ou sur une VM locale.
+- Essai sur machine vierge et du playbook `elk.yml` (8 Gio minimum) : à faire.
 - Playbooks `deploy.yml` et `restaurer.yml` proposés dans la fiche : non écrits (`microcrm deploy` et `restore` existent
   dans l'outil).
 - Rôle `filebeat` (journaux de l'application vers ELK) : non écrit.

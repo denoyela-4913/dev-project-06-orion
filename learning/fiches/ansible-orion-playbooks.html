@@ -103,7 +103,7 @@ ne modifie que s'il y a un écart. Pas d'agent à installer : Ansible est un pro
 <div>
 <h2>3. Commandes (indicatives)</h2>
 <table>
-  <tr><td><code>ansible-pull -U &lt;dépôt&gt; -C &lt;commit&gt; -i localhost, deploy/ansible/site.yml</code></td></tr>
+  <tr><td><code>ansible-pull -U &lt;dépôt&gt; -C &lt;commit&gt; -i deploy/ansible/inventory.ini deploy/ansible/site.yml</code></td></tr>
   <tr><td><code>ansible-playbook --syntax-check site.yml</code> : syntaxe</td></tr>
   <tr><td><code>ansible-lint</code> : bonnes pratiques</td></tr>
   <tr><td><code>ansible-playbook --check --diff site.yml</code> : montre sans appliquer</td></tr>
