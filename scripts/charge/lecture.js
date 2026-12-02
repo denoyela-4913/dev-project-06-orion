@@ -26,26 +26,27 @@ const personnes = Number(__ENV.PERSONNES || 0);
 const organisations = Number(__ENV.ORGANISATIONS || 0);
 const hasard = (n) => 1 + Math.floor(Math.random() * n);
 
-function chemin() {
+// Rend [chemin, nom de la route]. Le nom regroupe les mesures: sinon chaque identifiant crée sa propre série dans k6.
+function requete() {
   const t = Math.random();
   if (!personnes || !organisations) {
-    if (t < 0.6) return '/api/organizations';
-    return t < 0.85 ? '/api/persons' : '/';
+    if (t < 0.6) return ['/api/organizations', 'organisations'];
+    return t < 0.85 ? ['/api/persons', 'personnes'] : ['/', 'accueil'];
   }
   const personne = hasard(personnes);
-  if (t < 0.2) return `/api/persons?page=${hasard(personnes / 20) - 1}`;
-  if (t < 0.35) return `/api/organizations?page=${hasard(organisations / 20) - 1}`;
-  if (t < 0.55) return `/api/persons/${1000000 + personne}`;
-  if (t < 0.7) return `/api/persons/${1000000 + personne}/organizations`;
-  if (t < 0.8) return `/api/organizations/${1000000 + hasard(organisations)}/persons`;
-  if (t < 0.9) return `/api/persons/search/findByEmail?email=personne${personne}@example.net`;
-  return '/';
+  const fiche = `/api/persons/${1000000 + personne}`;
+  if (t < 0.2) return [`/api/persons?page=${hasard(personnes / 20) - 1}`, 'page de personnes'];
+  if (t < 0.35) return [`/api/organizations?page=${hasard(organisations / 20) - 1}`, "page d'organisations"];
+  if (t < 0.55) return [fiche, 'une personne'];
+  if (t < 0.7) return [`${fiche}/organizations`, "organisations d'une personne"];
+  if (t < 0.8) return [`/api/organizations/${1000000 + hasard(organisations)}/persons`, "personnes d'une organisation"];
+  if (t < 0.9) return [`/api/persons/search/findByEmail?email=personne${personne}@example.net`, 'recherche par adresse'];
+  return ['/', 'accueil'];
 }
 
 export default function () {
-  // `name`: regroupe les mesures, sinon chaque identifiant crée sa propre série (mémoire de k6).
-  const url = chemin();
-  const reponse = http.get(`${base}${url}`, { tags: { name: url.replace(/\d+|=.*$/g, 'N') } });
+  const [chemin, nom] = requete();
+  const reponse = http.get(`${base}${chemin}`, { tags: { name: nom } });
   check(reponse, { 'statut 200': (r) => r.status === 200 });
   sleep(pause);
 }
