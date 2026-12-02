@@ -40,12 +40,11 @@ l'utilisateur, qui a ensuite demandé la suite. Depuis, les PR sont ouvertes mai
 **Ansible sur machine vierge (02/12, midi):** instance AWS sans script de démarrage, `ansible-pull` au commit `1118ef7`: 1ᵉʳ passage
 `ok=19 changed=13`, 2ᵉ `changed=0`, pile saine (voir [`ANSIBLE.md`](ANSIBLE.md)); 25 ressources détruites ensuite.
 
-**Tests de charge: préparés, non exécutés.** `scripts/test_charge.sh` (k6, 3 paliers de 2 min: 10, 30, 60 utilisateurs,
-relevé `kubectl top`) est sur la branche `ci/test-de-charge` (PR ouverte). Le déploiement du staging sur le cluster
-`minikube` pour l'exécuter a été **refusé par le contrôle de permissions**: à autoriser par l'utilisateur (le cluster
-héberge d'autres applications à lui), ou à lancer par lui avec `scripts/test_charge.sh microcrm-staging`.
+**Tests de charge (02/12 au soir, autorisés par l'utilisateur):** 3 paliers de 2 min sur `minikube` (10, 30, 60
+utilisateurs, jusqu'à 577 req/s): 0 % d'échec, p95 de 6 à 7 ms, saturation non atteinte; base vide (limite majeure).
+Staging détruit après. Résultats et captures: [`charge/README.md`](charge/README.md).
 
-**Reste:** HPA après les tests de charge; état Terraform distant et chiffré (le mot de passe de la base y est); essai
+**Reste:** HPA, après une seconde campagne de charge (base remplie, paliers jusqu'à dégradation); état Terraform distant et chiffré (le mot de passe de la base y est); essai
 d'Ansible `elk.yml`; `deploy.yml`, `restaurer.yml`, `filebeat`; redémarrage de l'instance AWS non
 essayé; branches distantes à supprimer (voir le bilan de nuit ci-dessous).
 
