@@ -31,6 +31,8 @@ projets DataShare (P3) et OlympicTracker (P4).
 | TD : Ansible dans Orion | [énoncé](fiches/td-ansible.md) · [PDF](build/fiches/td-ansible.pdf) ; [corrigé](fiches/td-ansible-corrige.md) · [PDF](build/fiches/td-ansible-corrige.pdf) | — |
 | La base PostgreSQL séparée : avant/après, Flyway, secret, réseau (fiche A4) | [fiche](fiches/base-postgresql-orion.html) · [PDF](build/fiches/base-postgresql-orion.pdf) | [cartes](flashcards/base-postgresql-orion.md) · [CSV Anki](build/flashcards/base-postgresql-orion.csv) |
 | TD : la base PostgreSQL (après la fiche ci-dessus) | [énoncé](fiches/td-base-postgresql.md) · [PDF](build/fiches/td-base-postgresql.pdf) ; [corrigé](fiches/td-base-postgresql-corrige.md) · [PDF](build/fiches/td-base-postgresql-corrige.pdf) | — |
+| **PostgreSQL et plusieurs instances sur Kubernetes** : module `database`, 2 réplicas, pg_dump | [fiche](fiches/base-postgresql-kubernetes-orion.md) · [PDF](build/fiches/base-postgresql-kubernetes-orion.pdf) | [cartes](flashcards/base-postgresql-kubernetes-orion.md) · [CSV Anki](build/flashcards/base-postgresql-kubernetes-orion.csv) |
+| TD : la base PostgreSQL sur Kubernetes | [énoncé](fiches/td-base-kubernetes.md) · [PDF](build/fiches/td-base-kubernetes.pdf) ; [corrigé](fiches/td-base-kubernetes-corrige.md) · [PDF](build/fiches/td-base-kubernetes-corrige.pdf) | — |
 | TD : manipuler Orion (à faire après les deux fiches opérateur) | [énoncé](fiches/td-operateur.md) · [PDF](build/fiches/td-operateur.pdf) ; [corrigé](fiches/td-operateur-corrige.md) · [PDF](build/fiches/td-operateur-corrige.pdf) | — |
 
 ## Conventions

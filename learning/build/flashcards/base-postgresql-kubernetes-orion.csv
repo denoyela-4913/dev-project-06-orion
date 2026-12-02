@@ -1,0 +1,16 @@
+#separator:comma
+#html:true
+#notetype:Basic
+#deck:Orion::base-postgresql-kubernetes-orion
+Pourquoi la base est-elle créée par Terraform et non par le chart Helm ?,Pour que son cycle de vie soit séparé : un <code>helm rollback</code> ou <code>helm uninstall</code> ne touche ni aux données ni au mot de passe.
+Pourquoi plusieurs instances du back sont-elles possibles avec PostgreSQL et pas avec HSQLDB ?,HSQLDB est dans le processus : chaque instance aurait sa propre base. PostgreSQL est un service commun : toutes les instances lisent et écrivent les mêmes données.
+"Quel objet Kubernetes porte la base, et pourquoi ?",Un StatefulSet à une instance : identité et volume stables. Une seule instance reste un point de panne unique.
+Comment le mot de passe de la base arrive-t-il au back ?,Terraform le génère et le range dans un Secret ; il est monté en fichier et lu par <code>configtree</code> (un fichier par propriété Spring). Il ne passe pas par l'environnement du conteneur.
+"Où se trouve le mot de passe de la base, et quelle est la limite ?",Dans l'état Terraform (local aujourd'hui). Il faut un état distant chiffré avant un vrai hébergement.
+Quelle règle limite les connexions à la base ?,(instances + 1 pod de marge de mise à jour) × taille du pool ≤ <code>max_connections</code> (100). Le chart refuse sinon. Ex. (2+1)×10 = 30.
+Que signifient <code>maxUnavailable: 0</code> et <code>maxSurge: 1</code> ?,"Pendant une mise à jour, un pod de plus est créé avant d'en retirer un ; jamais moins de pods prêts que voulu : pas de coupure."
+À quoi servent <code>preStop: sleep 5</code> et l'arrêt gracieux de Spring ?,"Le service a le temps de retirer le pod avant son arrêt, puis Spring termine les requêtes en cours : aucune requête perdue pendant une mise à jour."
+Que garantit un PodDisruptionBudget <code>minAvailable: 1</code> ?,"Pendant une maintenance du cluster (vidage d'un nœud), une instance au moins reste disponible."
+Pourquoi les données d'exemple sont-elles désactivées avec PostgreSQL ?,Le test « table vide » puis l'insertion pourrait s'exécuter deux fois si deux instances démarrent ensemble : doublons.
+Comment sauvegarde-t-on la base sur Kubernetes ?,"<code>scripts/backup.sh</code> lance <code>pg_dump</code> (format personnalisé) dans le pod <code>microcrm-db-0</code> : copie cohérente, sans arrêter le back. Fichier <code>.dump</code>."
+"Comment restaure-t-on, et pourquoi arrêter le back ?",<code>CONFIRM=oui scripts/restore.sh &lt;sauvegarde.dump&gt; &lt;espace&gt;</code> : <code>pg_restore --clean</code>. Le back est arrêté pour couper les connexions pendant que les tables sont remplacées.
