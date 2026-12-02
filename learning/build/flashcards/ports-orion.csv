@@ -1,0 +1,16 @@
+#separator:comma
+#html:true
+#notetype:Basic
+#deck:Orion::ports-orion
+Sur quelle adresse ouvre-t-on l'application en dev avec Compose ?,<code>http://localhost:4280</code> (hôte 4280 vers le port 8080 du conteneur front). L'API est aussi sur <code>127.0.0.1:8080</code>.
+Sur quelle adresse ouvre-t-on le staging local ?,<code>https://localhost:4443</code> ; le port 4281 redirige (HTTP). Écoute sur <code>127.0.0.1</code> seulement.
+Pourquoi le staging n'utilise-t-il pas 80 et 443 ?,Ces ports demandent des droits ou sont souvent pris ; 4281 et 4443 évitent le conflit et laissent coexister dev et staging.
+Quel est le port du back dans son conteneur ?,8080 (HTTP). Les sondes <code>/actuator/health/liveness</code> et <code>/readiness</code> y répondent.
+Quelle différence entre le port du conteneur et le port publié ?,"Le premier est fixe (image, chart) ; le second est choisi par l'environnement (<code>HTTP_PORT</code>...). <code>4280:8080</code> = hôte vers conteneur."
+Quels ports servent <code>ng serve</code> et <code>gradlew bootRun</code> ?,"4200 pour le front, 8080 pour le back."
+Quels ports Elasticsearch et Kibana publient-ils ?,"9200 et 5601, sur <code>127.0.0.1</code> seulement (<code>ES_PORT</code>, <code>KIBANA_PORT</code>)."
+À quoi servent 5044 et 9600 dans ELK ?,5044 : entrée Beats de Logstash (Filebeat y envoie) ; 9600 : API de supervision de Logstash. Aucun n'est publié.
+Combien de ports entrants sur l'instance AWS ?,Aucun. On passe par un tunnel Session Manager (poste 4443 vers instance 443). Sortie : 80 et 443.
+Pourquoi un nouveau port de front exige-t-il de toucher à la configuration du back ?,"Le port fait partie de l'origine CORS ; <code>app.cors.allowed-origins</code> doit la lister, sinon les écritures échouent."
+Comment trouver et arrêter ce qui occupe un port ?,"<code>lsof -ti :PORT</code> puis <code>kill</code> de ce PID ; jamais <code>pkill -f</code>, qui peut tuer un autre processus."
+"Quel port expose PostgreSQL, et à qui ?","5432, à l'intérieur du réseau Compose seulement (accessible par le back, jamais publié sur l'hôte)."
