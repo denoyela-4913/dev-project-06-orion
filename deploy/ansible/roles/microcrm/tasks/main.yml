@@ -1,0 +1,64 @@
+---
+- name: Dossiers
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ microcrm_home }}/deploy/compose/env"
+    - /etc/microcrm
+
+- name: Fichiers Compose de production (ceux du dépôt, à son commit)
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../compose/{{ item }}"
+    dest: "{{ microcrm_home }}/deploy/compose/{{ item }}"
+    mode: "0644"
+  loop: [compose.yaml, compose.hardened.yaml]
+  notify: Redémarrer l'application
+
+- name: Outil microcrm
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../terraform/aws/files/microcrm.sh"
+    dest: /usr/local/bin/microcrm
+    mode: "0755"
+
+- name: Réglages de l'environnement (l'application n'écoute qu'en local)
+  ansible.builtin.template:
+    src: production.env.j2
+    dest: "{{ microcrm_home }}/deploy/compose/env/production.env"
+    mode: "0644"
+  notify: Redémarrer l'application
+
+- name: Réglages de l'outil et empreintes des images
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/microcrm/{{ item }}"
+    mode: "0644"
+  loop: [config, images.env]
+  notify: Redémarrer l'application
+
+- name: Application démarrée
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -p
+      - "microcrm-{{ microcrm_environment }}"
+      - --env-file
+      - "{{ microcrm_home }}/deploy/compose/env/{{ microcrm_environment }}.env"
+      - --env-file
+      - /etc/microcrm/images.env
+      - -f
+      - "{{ microcrm_home }}/deploy/compose/compose.yaml"
+      - -f
+      - "{{ microcrm_home }}/deploy/compose/compose.hardened.yaml"
+      - up
+      - -d
+      - --no-build
+      - --wait
+      - --wait-timeout
+      - "300"
+  register: microcrm_up
+  # `up -d` ne recrée rien si rien n'a changé : il ne dit « Started » ou « Created » que dans le cas contraire.
+  changed_when: "'Started' in microcrm_up.stderr or 'Created' in microcrm_up.stderr"
+  when: microcrm_front_digest | length > 0 and microcrm_back_digest | length > 0

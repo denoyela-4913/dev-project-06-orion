@@ -1,0 +1,5 @@
+---
+# Rejoue `up` au prochain passage : une modification de fichier suffit à recréer les conteneurs concernés.
+- name: Redémarrer l'application
+  ansible.builtin.debug:
+    msg: Fichiers modifiés ; la tâche « Application démarrée » recrée les conteneurs.

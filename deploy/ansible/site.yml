@@ -1,0 +1,12 @@
+---
+# Configure la machine de l'application. Rejouable : un second passage ne doit rien changer (changed=0).
+# Lancement sur la machine : ansible-pull -U <dépôt> -C <commit> -i localhost, deploy/ansible/site.yml
+- name: Application MicroCRM
+  hosts: orion
+  become: true
+  roles:
+    - docker
+    - aws_cli
+    - microcrm
+    - sauvegarde
+    - durcissement
