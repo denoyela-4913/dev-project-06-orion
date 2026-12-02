@@ -32,7 +32,7 @@ case $mode in
   repo)
     [[ $# -eq 0 ]] || usage
     skip="front/node_modules,front/dist,front/coverage,front/.angular,back/build,back/bin,back/.gradle,docs,learning"
-    run() { trivy -v "$root":/repo:ro "$TRIVY_IMAGE" fs --scanners vuln,secret,misconfig --skip-dirs "$skip" "$@" /repo; }
+    run() { trivy -v "$root":/repo:ro "$TRIVY_IMAGE" fs --scanners vuln,secret,misconfig --skip-dirs "$skip" --ignorefile /repo/.trivyignore.yaml "$@" /repo; }
     run "${report[@]}"
     run "${gate[@]}"
     ;;
