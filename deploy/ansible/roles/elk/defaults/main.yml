@@ -1,0 +1,7 @@
+---
+# Elasticsearch exige au moins 262144 ; la documentation Docker actuelle demande 1048576 (docs/ELK.md).
+elk_max_map_count: 1048576
+# false : le noyau est déjà réglé, ou la machine n'est pas la nôtre (poste du développeur).
+elk_tune_kernel: true
+# Conteneur dont l'état « healthy » dit que la pile est en marche (projet Compose microcrm-elk, scripts/elk.sh).
+elk_probe_container: microcrm-elk-elasticsearch-1

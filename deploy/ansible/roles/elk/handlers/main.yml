@@ -1,0 +1,5 @@
+---
+- name: Recharger les réglages du noyau
+  become: true
+  ansible.builtin.command: sysctl --system
+  changed_when: true
