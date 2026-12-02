@@ -1,0 +1,28 @@
+# Exceptions du scan Trivy (scripts/trivy.sh repo), toutes dans le module AWS (deploy/terraform/aws), accordées par
+# l'utilisateur le 02/12/2026. Chacune est un choix justifié dans docs/AWS.md, à relire avant une vraie production.
+# Rien d'autre n'est ignoré.
+misconfigurations:
+  - id: AWS-0104
+    paths: [deploy/terraform/aws/network.tf]
+    statement: >-
+      Sortie ouverte, mais limitée aux ports 80 et 443 (dépôts Ubuntu, snap, S3, Session Manager, registre d'images).
+      Les adresses de ces services changent et ne se listent pas. Aucune règle entrante.
+  - id: AWS-0164
+    paths: [deploy/terraform/aws/network.tf]
+    statement: >-
+      L'instance a une adresse publique pour sortir sans passerelle NAT (environ 32 USD/mois, hors budget). Le groupe
+      de sécurité n'autorise aucune entrée : l'adresse n'est pas joignable.
+  - id: AWS-0132
+    paths: [deploy/terraform/aws/backup.tf]
+    statement: >-
+      Seau chiffré (AES256) avec la clé gérée par S3. Une clé gérée par le client coûte 1 USD/mois et une gestion de
+      clé, sans bénéfice pour des données d'essai ; à revoir pour de vraies données.
+  - id: AWS-0095
+    paths: [deploy/terraform/aws/monitoring.tf]
+    statement: >-
+      CloudWatch ne peut pas publier dans une rubrique chiffrée par la clé gérée par AWS ; il faudrait une clé gérée
+      par le client. Les messages ne contiennent que des noms d'alarmes, sans donnée personnelle.
+  - id: AWS-0178
+    paths: [deploy/terraform/aws/network.tf]
+    statement: >-
+      Journaux de flux du VPC non activés (coût de stockage, instance unique sans entrée). À activer en production.

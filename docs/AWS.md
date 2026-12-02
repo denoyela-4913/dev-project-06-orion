@@ -175,3 +175,11 @@ pas.
 
 Non compris : ELK sur AWS (il demanderait une machine d'au moins 8 Gio, nettement plus chère), nom de domaine et
 certificat public, accès par plusieurs personnes, agent CloudWatch (mémoire et disque non surveillés).
+
+## Exceptions du scan de sécurité (Trivy)
+
+Le contrôle `scan` du dépôt signale cinq alertes de configuration sur ce module. Elles sont acceptées par l'utilisateur
+(02/12/2026) et listées avec leur justification dans [`.trivyignore.yaml`](../.trivyignore.yaml) : sortie ouverte limitée
+aux ports 80 et 443 (AWS-0104), adresse publique sans règle entrante (AWS-0164), S3 chiffré par la clé gérée par S3
+(AWS-0132), rubrique SNS non chiffrée car CloudWatch ne publie pas avec la clé gérée par AWS (AWS-0095), journaux de flux
+du VPC absents (AWS-0178). À revoir avant de vraies données.
