@@ -3,14 +3,44 @@
 Fichier de passage de relais entre sessions (Claude CLI, Claude dans VS Code). À mettre à jour à la fin de chaque
 lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `docs/BACKLOG.md`.
 
-**Dernière mise à jour: 01/12/2026**
+**Dernière mise à jour: 02/12/2026**
 
-## Mandat de nuit du 02/12 (jusqu'à 6 h 00 le 03/12)
+## Bilan du mandat de nuit du 02/12 (jusqu'à 6 h 00 le 03/12)
 
-Accord de l'utilisateur: fusionner les PR en automatique, dans l'ordre db, elk, ansible, puis le reste; branche mise de
-côté en cas d'attente de décision; fiches, flashcards et TD au fur et à mesure; fiche sur les ports; bilan au matin.
-Fait: fiche des ports (PR #87 fusionnée); PR #88 OpenSSL (bloquait `scan`); PR #86 PostgreSQL; Ansible (`deploy/ansible/`,
-[`ANSIBLE.md`](ANSIBLE.md), fiches et TD). Détail du bilan: voir la fin de ce fichier une fois écrit.
+Mandat: fusionner en automatique, ordre db, elk, ansible puis le reste; en cas d'attente de décision, laisser la branche
+de côté. Fiches, flashcards et TD au fil de l'eau; fiche sur les ports.
+
+**Fusionnées (rebase):**
+- #87 fiche, cartes et PDF/CSV sur les **ports** (dev, staging, production, ELK, AWS, CI).
+- #88 correctif OpenSSL dans les images (le job `scan` échouait pour toutes les PR).
+- #90 base **PostgreSQL** du back: pilote, Flyway, schéma, Testcontainers, job `test-postgres` (étape 1 du plan).
+- #91 **Ansible**: `deploy/ansible/` (`site.yml`, `elk.yml`, six rôles), contrôle dans `infra-check`, [`ANSIBLE.md`](ANSIBLE.md),
+  fiches mises à jour, TD.
+- #95 correctif zlib (CVE-2026-4738) dans l'image front: nouvelle alerte Trivy apparue pendant la nuit.
+- #96 **PostgreSQL séparé dans le Compose** de staging et de production (étape 2), fiche A4, cartes, TD.
+
+**ELK:** les branches `ci/elk*` et `docs/elk*` étaient déjà dans `main` (vérifié avec `git cherry`); rien à fusionner.
+
+**Laissé de côté, en attente de décision:**
+- **#94 déploiement AWS** (module Terraform, correctif de premier démarrage, récit du 01/12; branche
+  `ci/aws-deploiement-2`). Le contrôle Trivy du dépôt échoue sur cinq alertes de configuration du module AWS:
+  AWS-0104 (sortie ouverte, limitée aux ports 80 et 443), AWS-0164 (adresse publique, sans règle entrante), AWS-0132
+  (chiffrement S3 sans clé gérée par le client), AWS-0095 (rubrique SNS non chiffrée; CloudWatch ne publie pas dans une
+  rubrique chiffrée par la clé AWS) et AWS-0178 (journaux de flux, moyenne, hors seuil). **Décision à vous:** accepter
+  ces alertes par un fichier d'exceptions justifiées (`.trivyignore.yaml`, non écrit: ajouter des exceptions de sécurité
+  demande votre accord), ou les corriger (clé gérée par le client à 1 USD/mois pour S3 et SNS, journaux de flux).
+- **Étapes 3 à 5 du plan PostgreSQL** (module Terraform `database` en StatefulSet, scripts `pg_dump`, 2 réplicas):
+  non commencées. Le job `staging` ne tourne que sur `main`: une erreur ne se verrait qu'après la fusion. À faire avec un
+  essai sur minikube avant toute fusion; question ouverte sur les données locales (base vide recommandée).
+
+**Incidents à connaître:** les branches déjà poussées ne peuvent pas être réécrites (push forcé interdit): les PR #86,
+#89, #92 et #93 ont été remplacées par #90, #91, #94 et #96. Une fusion de `main` dans une branche empêche la fusion en
+rebase (« can't be rebased »): préférer une nouvelle branche refaite sur `main`. Un 429 de Maven Central a fait échouer
+`test-postgres` une fois (transitoire). **Branches distantes à supprimer** (la suppression m'a été refusée):
+`ci/ansible-elk-2` (sans PR) et les anciennes branches déjà fusionnées de `git branch -r`.
+
+**À constater demain:** la CI de `main` après #96 (un `feat` publie une pré-version, staging compris); l'essai
+d'idempotence d'Ansible sur une machine; la réponse du mentor sur Ansible.
 
 ## Dernier lot: ELK en staging et dimensionnement (01/12, PR #83 et #84)
 

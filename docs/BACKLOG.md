@@ -104,6 +104,7 @@ Objectif: toutes les cases du schéma « faites », ou une entrée « en attente
     l'application (un `helm rollback` ne la touche pas); en cluster, un StatefulSet dans un module Terraform
     `database` (CloudNativePG jugé trop lourd; base managée à préférer sur un vrai hébergement); URL JDBC en
     configuration, mot de passe dans un Secret absent de Git.
+  - **État au 02/12: PR 1 (#90) et PR 2 (#96) fusionnées; PR 3 à 5 à faire** (voir `SESSION.md`: essai minikube avant fusion).
   - PR 1, back: pilote, Flyway, schéma initial (séquences conformes à `GenerationType.AUTO`), Testcontainers.
     `InitialDataFixture` (table vide puis insertion: doublons possibles si deux réplicas démarrent ensemble)
     désactivé en staging et en production, réservé au développement à une instance. Un seul réplica à ce stade.
@@ -122,7 +123,7 @@ Objectif: toutes les cases du schéma « faites », ou une entrée « en attente
   - Décision du 01/12: l'utilisateur valide **PostgreSQL** et la mise en place. Cible de production: **2 réplicas du
     back et 2 du front**, pour la charge et la mise à jour progressive (c'est la PR 4). Hypothèse retenue, à confirmer:
     base vide au départ (seules des données fictives existent, y compris sur l'instance AWS d'essai).
-- [ ] iac (02/12: playbooks `site.yml` et `elk.yml`, rôles `docker`, `aws_cli`, `microcrm`, `sauvegarde`, `durcissement`, `elk` écrits et contrôlés par `infra-check`, voir [`ANSIBLE.md`](ANSIBLE.md); reste: essai d'idempotence sur machine, `deploy.yml`, `restaurer.yml`, `filebeat`; secrets d'ELK: créés sur la machine par `elk.sh`) Ansible, proposé le 01/12 (fiches `learning/fiches/ansible-orion-*`). Rôles `docker`, `aws_cli` (avec
+- [ ] iac (02/12, fusionné #91: playbooks `site.yml` et `elk.yml`, rôles `docker`, `aws_cli`, `microcrm`, `sauvegarde`, `durcissement`, `elk` écrits et contrôlés par `infra-check`, voir [`ANSIBLE.md`](ANSIBLE.md); reste: essai d'idempotence sur machine, `deploy.yml`, `restaurer.yml`, `filebeat`; secrets d'ELK: créés sur la machine par `elk.sh`) Ansible, proposé le 01/12 (fiches `learning/fiches/ansible-orion-*`). Rôles `docker`, `aws_cli` (avec
   reprises: le téléchargement snap a échoué au premier déploiement AWS), `microcrm`, `sauvegarde`, `durcissement`,
   `filebeat` et `elk`; playbooks `deploy.yml` et `restaurer.yml`. Le serveur n'a aucun port entrant: `ansible-pull`
   à un commit fixé, sans SSH. Décision de l'utilisateur le 01/12: gérer la configuration d'ELK avec Ansible. À décider:
