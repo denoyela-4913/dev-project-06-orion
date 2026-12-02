@@ -18,7 +18,7 @@ Accord de l'utilisateur: « apply autorisé, version v0.6.1. Arret auto juste ap
 essayées, puis **instance arrêtée** (18 h 49, heure du poste); elle n'est **pas supprimée** (disque, sauvegarde, S3,
 VPC, alarmes et budget restent). Premier démarrage en échec (magasin snap joignable une fois sur deux), repris à la main;
 tunnel, test de déploiement et sauvegarde/restauration réussis. Détail: [`AWS.md`](AWS.md#premier-déploiement-réel-0112).
-Correctif (reprise des téléchargements, `scripts/test_aws_boot.py`) et documentation **non commités**. `terraform.tfstate`
+Correctif (reprise des téléchargements, `scripts/test_aws_boot.py`) et documentation commités (PR du 02/12). `terraform.tfstate`
 local (ignoré, à conserver); l'ancien `tfplan` est consommé. Restent: confirmer le courriel d'abonnement SNS, essayer le
 redémarrage, tests de charge, push et PR (non autorisés). Tout nouveau démarrage ou `apply` demande un accord.
 
