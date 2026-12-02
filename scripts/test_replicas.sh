@@ -15,6 +15,10 @@ set -euo pipefail
 namespace=$1
 release=${2:-microcrm}
 back="$release-back"
+# Appels internes au cluster, de pod à pod: le TLS s'arrête à l'ingress, le service du back parle en clair (comme les
+# sondes de santé de Kubernetes). Le schéma est une variable pour que l'exception soit écrite à un seul endroit.
+scheme=http
+base="$scheme://$back:8080"
 
 fail() { echo "ÉCHEC: $*" >&2; exit 1; }
 step() { echo; echo "== $*"; }
@@ -30,7 +34,7 @@ availability_during() {
   job=$!
   while kill -0 "$job" 2>/dev/null; do
     total=$((total + 1))
-    from_front "http://$back:8080/actuator/health/readiness" >/dev/null 2>&1 || errors=$((errors + 1))
+    from_front "$base/actuator/health/readiness" >/dev/null 2>&1 || errors=$((errors + 1))
     sleep 0.5
   done
   wait "$job"
@@ -50,10 +54,10 @@ step "Une base pour toutes les instances"
 email="replicas-$$@example.invalid"
 from_front --header 'Content-Type: application/json' \
   --post-data "{\"firstName\":\"Replicas\",\"lastName\":\"Test\",\"email\":\"$email\"}" \
-  "http://$back:8080/persons" >/dev/null || fail "écriture refusée"
+  "$base/persons" >/dev/null || fail "écriture refusée"
 seen=0
 for _ in $(seq 1 12); do
-  if from_front "http://$back:8080/persons/search/findByEmail?email=$email" | grep -qF "$email"; then seen=$((seen + 1)); fi
+  if from_front "$base/persons/search/findByEmail?email=$email" | grep -qF "$email"; then seen=$((seen + 1)); fi
 done
 [[ $seen -eq 12 ]] || fail "la donnée n'est lue que $seen fois sur 12 (instances aux bases différentes ?)"
 echo "Donnée lue 12 fois sur 12, quelle que soit l'instance."
