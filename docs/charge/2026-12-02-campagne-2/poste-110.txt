@@ -1,0 +1,16 @@
+22:42:59 charge=3.28 memoire_disponible_mo=3304
+22:43:09 charge=3.88 memoire_disponible_mo=3332
+22:43:19 charge=4.53 memoire_disponible_mo=3313
+22:43:29 charge=4.50 memoire_disponible_mo=3308
+22:43:39 charge=6.40 memoire_disponible_mo=3325
+22:43:49 charge=5.50 memoire_disponible_mo=3323
+22:43:59 charge=6.01 memoire_disponible_mo=3322
+22:44:09 charge=5.09 memoire_disponible_mo=3333
+22:44:19 charge=6.22 memoire_disponible_mo=3316
+22:44:29 charge=6.96 memoire_disponible_mo=3312
+22:44:39 charge=6.45 memoire_disponible_mo=3311
+22:44:49 charge=5.94 memoire_disponible_mo=3292
+22:44:59 charge=6.95 memoire_disponible_mo=3317
+22:45:09 charge=7.43 memoire_disponible_mo=3292
+22:45:19 charge=8.45 memoire_disponible_mo=3264
+22:45:29 charge=8.03 memoire_disponible_mo=3301

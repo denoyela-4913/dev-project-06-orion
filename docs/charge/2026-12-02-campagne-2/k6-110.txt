@@ -1,0 +1,38 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(95)<1000' p(95)=5.91ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 159720  1063.632948/s
+    checks_succeeded...: 100.00% 159720 out of 159720
+    checks_failed......: 0.00%   0 out of 159720
+
+    ✓ statut 200
+
+    HTTP
+    http_req_duration..............: avg=2.98ms  min=1ms      med=2.52ms   max=52.33ms  p(90)=4.8ms    p(95)=5.91ms   p(99)=9.41ms 
+      { expected_response:true }...: avg=2.98ms  min=1ms      med=2.52ms   max=52.33ms  p(90)=4.8ms    p(95)=5.91ms   p(99)=9.41ms 
+    http_req_failed................: 0.00%  0 out of 159720
+    http_reqs......................: 159720 1063.632948/s
+
+    EXECUTION
+    iteration_duration.............: avg=103.4ms min=101.13ms med=102.97ms max=155.21ms p(90)=105.27ms p(95)=106.37ms p(99)=109.9ms
+    iterations.....................: 159610 1062.900418/s
+    vus............................: 110    min=110         max=110
+    vus_max........................: 110    min=110         max=110
+
+    NETWORK
+    data_received..................: 2.8 GB 19 MB/s
+    data_sent......................: 16 MB  103 kB/s
+
+
+
+time="2026-12-02T22:45:30+01:00" level=error msg="test run was aborted because k6 received a 'interrupt' signal"

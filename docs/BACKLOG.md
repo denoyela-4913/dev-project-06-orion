@@ -118,7 +118,8 @@ Objectif: toutes les cases du schéma « faites », ou une entrée « en attente
   - PR 5, documentation: déploiement, sécurité, schéma, livrables.
   - Limite: une seule instance de base reste un point de panne unique (haute disponibilité hors périmètre). HPA
     après les tests de charge (première campagne le 02/12, [`charge/README.md`](charge/README.md): saturation non
-    atteinte, base vide; seconde campagne à faire).
+    atteinte, base vide; seconde campagne faite le 02/12, base remplie: pas de saturation avant la limite du poste; requête CPU du
+    back à relever avant l'HPA).
   - En attente de réponse: données locales à conserver ou base vide au départ (recommandé: aucun environnement
     permanent). La question sur `standalone` est close: la cible est supprimée.
   - Décision du 01/12: l'utilisateur valide **PostgreSQL** et la mise en place. Cible de production: **2 réplicas du

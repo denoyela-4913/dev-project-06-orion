@@ -1,0 +1,120 @@
+# 22:37:39
+microcrm-back-64c9bb9c9c-75nd9    92m    334Mi   
+microcrm-back-64c9bb9c9c-qcwpn    151m   348Mi   
+microcrm-db-0                     79m    100Mi   
+microcrm-front-55c88d984b-7b96s   29m    47Mi    
+microcrm-front-55c88d984b-7qf8r   106m   53Mi    
+# 22:37:54
+microcrm-back-64c9bb9c9c-75nd9    92m    334Mi   
+microcrm-back-64c9bb9c9c-qcwpn    151m   348Mi   
+microcrm-db-0                     79m    100Mi   
+microcrm-front-55c88d984b-7b96s   29m    47Mi    
+microcrm-front-55c88d984b-7qf8r   106m   53Mi    
+# 22:38:09
+microcrm-back-64c9bb9c9c-75nd9    92m    334Mi   
+microcrm-back-64c9bb9c9c-qcwpn    151m   348Mi   
+microcrm-db-0                     79m    100Mi   
+microcrm-front-55c88d984b-7b96s   29m    47Mi    
+microcrm-front-55c88d984b-7qf8r   106m   53Mi    
+# 22:38:24
+microcrm-back-64c9bb9c9c-75nd9    221m   336Mi   
+microcrm-back-64c9bb9c9c-qcwpn    241m   350Mi   
+microcrm-db-0                     172m   102Mi   
+microcrm-front-55c88d984b-7b96s   37m    47Mi    
+microcrm-front-55c88d984b-7qf8r   164m   53Mi    
+# 22:38:39
+microcrm-back-64c9bb9c9c-75nd9    221m   336Mi   
+microcrm-back-64c9bb9c9c-qcwpn    241m   350Mi   
+microcrm-db-0                     172m   102Mi   
+microcrm-front-55c88d984b-7b96s   37m    47Mi    
+microcrm-front-55c88d984b-7qf8r   164m   53Mi    
+# 22:38:54
+microcrm-back-64c9bb9c9c-75nd9    221m   336Mi   
+microcrm-back-64c9bb9c9c-qcwpn    241m   350Mi   
+microcrm-db-0                     172m   102Mi   
+microcrm-front-55c88d984b-7b96s   37m    47Mi    
+microcrm-front-55c88d984b-7qf8r   164m   53Mi    
+# 22:39:10
+microcrm-back-64c9bb9c9c-75nd9    221m   336Mi   
+microcrm-back-64c9bb9c9c-qcwpn    241m   350Mi   
+microcrm-db-0                     172m   102Mi   
+microcrm-front-55c88d984b-7b96s   37m    47Mi    
+microcrm-front-55c88d984b-7qf8r   164m   53Mi    
+# 22:39:25
+microcrm-back-64c9bb9c9c-75nd9    378m   346Mi   
+microcrm-back-64c9bb9c9c-qcwpn    335m   352Mi   
+microcrm-db-0                     273m   101Mi   
+microcrm-front-55c88d984b-7b96s   126m   45Mi    
+microcrm-front-55c88d984b-7qf8r   208m   56Mi    
+# 22:39:40
+microcrm-back-64c9bb9c9c-75nd9    378m   346Mi   
+microcrm-back-64c9bb9c9c-qcwpn    335m   352Mi   
+microcrm-db-0                     273m   101Mi   
+microcrm-front-55c88d984b-7b96s   126m   45Mi    
+microcrm-front-55c88d984b-7qf8r   208m   56Mi    
+# 22:39:55
+microcrm-back-64c9bb9c9c-75nd9    378m   346Mi   
+microcrm-back-64c9bb9c9c-qcwpn    335m   352Mi   
+microcrm-db-0                     273m   101Mi   
+microcrm-front-55c88d984b-7b96s   126m   45Mi    
+microcrm-front-55c88d984b-7qf8r   208m   56Mi    
+# 22:40:10
+microcrm-back-64c9bb9c9c-75nd9    378m   346Mi   
+microcrm-back-64c9bb9c9c-qcwpn    335m   352Mi   
+microcrm-db-0                     273m   101Mi   
+microcrm-front-55c88d984b-7b96s   126m   45Mi    
+microcrm-front-55c88d984b-7qf8r   208m   56Mi    
+# 22:40:25
+microcrm-back-64c9bb9c9c-75nd9    348m   345Mi   
+microcrm-back-64c9bb9c9c-qcwpn    352m   354Mi   
+microcrm-db-0                     272m   103Mi   
+microcrm-front-55c88d984b-7b96s   139m   48Mi    
+microcrm-front-55c88d984b-7qf8r   200m   50Mi    
+# 22:40:40
+microcrm-back-64c9bb9c9c-75nd9    348m   345Mi   
+microcrm-back-64c9bb9c9c-qcwpn    352m   354Mi   
+microcrm-db-0                     272m   103Mi   
+microcrm-front-55c88d984b-7b96s   139m   48Mi    
+microcrm-front-55c88d984b-7qf8r   200m   50Mi    
+# 22:40:55
+microcrm-back-64c9bb9c9c-75nd9    348m   345Mi   
+microcrm-back-64c9bb9c9c-qcwpn    352m   354Mi   
+microcrm-db-0                     272m   103Mi   
+microcrm-front-55c88d984b-7b96s   139m   48Mi    
+microcrm-front-55c88d984b-7qf8r   200m   50Mi    
+# 22:41:10
+microcrm-back-64c9bb9c9c-75nd9    348m   345Mi   
+microcrm-back-64c9bb9c9c-qcwpn    352m   354Mi   
+microcrm-db-0                     272m   103Mi   
+microcrm-front-55c88d984b-7b96s   139m   48Mi    
+microcrm-front-55c88d984b-7qf8r   200m   50Mi    
+# 22:41:26
+microcrm-back-64c9bb9c9c-75nd9    354m   344Mi   
+microcrm-back-64c9bb9c9c-qcwpn    352m   354Mi   
+microcrm-db-0                     274m   114Mi   
+microcrm-front-55c88d984b-7b96s   168m   50Mi    
+microcrm-front-55c88d984b-7qf8r   170m   51Mi    
+# 22:41:41
+microcrm-back-64c9bb9c9c-75nd9    354m   344Mi   
+microcrm-back-64c9bb9c9c-qcwpn    352m   354Mi   
+microcrm-db-0                     274m   114Mi   
+microcrm-front-55c88d984b-7b96s   168m   50Mi    
+microcrm-front-55c88d984b-7qf8r   170m   51Mi    
+# 22:41:56
+microcrm-back-64c9bb9c9c-75nd9    354m   344Mi   
+microcrm-back-64c9bb9c9c-qcwpn    352m   354Mi   
+microcrm-db-0                     274m   114Mi   
+microcrm-front-55c88d984b-7b96s   168m   50Mi    
+microcrm-front-55c88d984b-7qf8r   170m   51Mi    
+# 22:42:11
+microcrm-back-64c9bb9c9c-75nd9    354m   344Mi   
+microcrm-back-64c9bb9c9c-qcwpn    352m   354Mi   
+microcrm-db-0                     274m   114Mi   
+microcrm-front-55c88d984b-7b96s   168m   50Mi    
+microcrm-front-55c88d984b-7qf8r   170m   51Mi    
+# 22:42:26
+microcrm-back-64c9bb9c9c-75nd9    335m   345Mi   
+microcrm-back-64c9bb9c9c-qcwpn    367m   354Mi   
+microcrm-db-0                     276m   118Mi   
+microcrm-front-55c88d984b-7b96s   204m   50Mi    
+microcrm-front-55c88d984b-7qf8r   137m   50Mi    
