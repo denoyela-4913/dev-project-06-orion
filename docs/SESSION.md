@@ -44,7 +44,11 @@ l'utilisateur, qui a ensuite demandé la suite. Depuis, les PR sont ouvertes mai
 utilisateurs, jusqu'à 577 req/s): 0 % d'échec, p95 de 6 à 7 ms, saturation non atteinte; base vide (limite majeure).
 Staging détruit après. Résultats et captures: [`charge/README.md`](charge/README.md).
 
-**Reste:** HPA, après une seconde campagne de charge (base remplie, paliers jusqu'à dégradation); état Terraform distant et chiffré (le mot de passe de la base y est); essai
+**Campagne de charge 2 (02/12 au soir):** base remplie (10 000 personnes), paliers complets de 5 min à 60, 75, 90
+utilisateurs et paliers interrompus à 110 et 150 par le garde-fou du poste (jusqu'à 1 454 req/s): 0 % d'échec, p95 ≤ 7 ms,
+application non saturée. La requête CPU du back (250m) est trop basse pour un HPA. Détails: [`charge/README.md`](charge/README.md).
+
+**Reste:** HPA (relever la requête CPU ou la cible d'abord); point de rupture à chercher avec un injecteur séparé; état Terraform distant et chiffré (le mot de passe de la base y est); essai
 d'Ansible `elk.yml`; `deploy.yml`, `restaurer.yml`, `filebeat`; redémarrage de l'instance AWS non
 essayé; branches distantes à supprimer (voir le bilan de nuit ci-dessous).
 
