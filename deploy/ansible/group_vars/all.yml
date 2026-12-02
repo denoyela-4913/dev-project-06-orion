@@ -1,0 +1,19 @@
+---
+# Aucune valeur secrète ici : le dépôt est public. Les empreintes d'images et le seau S3 viennent de Terraform
+# (-e @/etc/microcrm/extra-vars.yml au premier démarrage) ; les mots de passe d'ELK sont créés sur la machine par
+# scripts/elk.sh et ne quittent jamais le disque.
+microcrm_home: /opt/microcrm
+microcrm_environment: production
+microcrm_public_url: "https://localhost:4443"
+microcrm_bind_address: 127.0.0.1
+microcrm_http_port: 80
+microcrm_https_port: 443
+microcrm_image_prefix: ""
+microcrm_front_digest: ""
+microcrm_back_digest: ""
+microcrm_bucket: ""
+microcrm_region: eu-north-1
+# Reprises des téléchargements : au premier déploiement AWS (01/12/2026), le magasin snap ne répondait qu'une fois
+# sur deux. Nombre d'essais borné : une panne durable doit rester un échec.
+download_retries: 8
+download_delay: 20

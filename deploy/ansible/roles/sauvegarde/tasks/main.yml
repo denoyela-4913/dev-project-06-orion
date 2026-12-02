@@ -1,0 +1,41 @@
+---
+- name: Service de sauvegarde
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/microcrm-backup.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Sauvegarde de MicroCRM vers S3
+      After=docker.service
+      Requires=docker.service
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/bin/microcrm backup
+  notify: Recharger systemd
+
+- name: Minuterie de sauvegarde quotidienne
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/microcrm-backup.timer
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Sauvegarde quotidienne de MicroCRM
+
+      [Timer]
+      OnCalendar=*-*-* 02:00:00 UTC
+      Persistent=true
+
+      [Install]
+      WantedBy=timers.target
+  notify: Recharger systemd
+
+- name: Recharger systemd maintenant, avant d'activer la minuterie
+  ansible.builtin.meta: flush_handlers
+
+- name: Minuterie activée
+  ansible.builtin.systemd_service:
+    name: microcrm-backup.timer
+    state: started
+    enabled: true
+  when: microcrm_bucket | length > 0

@@ -1,0 +1,8 @@
+---
+# Machine d'ELK : au moins 8 Gio (docs/ELK_DIMENSIONNEMENT.md). Mots de passe et certificats créés sur la machine.
+- name: Pile ELK
+  hosts: orion
+  become: true
+  roles:
+    - docker
+    - elk

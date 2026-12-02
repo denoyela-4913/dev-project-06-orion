@@ -1,0 +1,17 @@
+---
+- name: Mises à jour de sécurité automatiques
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: present
+  register: durcissement_apt
+  retries: "{{ download_retries }}"
+  delay: "{{ download_delay }}"
+  until: durcissement_apt is succeeded
+
+- name: Mises à jour automatiques activées
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";

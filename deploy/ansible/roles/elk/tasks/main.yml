@@ -1,0 +1,15 @@
+---
+# Les mots de passe et certificats sont créés par scripts/elk.sh sur la machine (deploy/elk/.env, non suivi par Git).
+# Ils ne passent ni par le dépôt (public) ni par Ansible : aucun secret à chiffrer.
+- name: Mots de passe et certificats d'ELK
+  ansible.builtin.command:
+    cmd: "{{ playbook_dir }}/../../scripts/elk.sh init"
+    creates: "{{ playbook_dir }}/../elk/.env"
+  register: elk_init
+
+- name: Pile ELK démarrée
+  ansible.builtin.command:
+    cmd: "{{ playbook_dir }}/../../scripts/elk.sh start"
+  # `start` est relançable sans risque mais ne dit pas s'il a changé quelque chose : on ne signale un changement qu'à
+  # la première initialisation (limite connue, notée dans docs/ANSIBLE.md).
+  changed_when: elk_init is changed
