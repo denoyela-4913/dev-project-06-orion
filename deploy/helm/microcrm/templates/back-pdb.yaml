@@ -1,0 +1,14 @@
+{{- if gt (int .Values.back.replicas) 1 }}
+# Pendant une maintenance du cluster, au moins une instance du back reste disponible.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "microcrm.fullname" . }}-back
+  labels:
+    {{- include "microcrm.labels" . | nindent 4 }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      {{- include "microcrm.selectorLabels" (dict "root" . "component" "back") | nindent 6 }}
+{{- end }}

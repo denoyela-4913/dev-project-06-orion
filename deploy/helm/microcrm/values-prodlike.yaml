@@ -6,6 +6,8 @@
 database:
   enabled: true
 back:
+  # Deux instances: possible parce que la base est séparée. Un pod peut être perdu ou mis à jour sans coupure.
+  replicas: 2
   resources:
     requests:
       cpu: 250m
@@ -13,6 +15,6 @@ back:
     limits:
       memory: 1Gi
 front:
-  replicas: 3
+  replicas: 2
 ingress:
   enabled: true

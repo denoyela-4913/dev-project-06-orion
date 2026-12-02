@@ -1,6 +1,10 @@
 {{- if and (gt (int .Values.back.replicas) 1) (not .Values.database.enabled) }}
 {{- fail "back.replicas doit rester à 1 sans base séparée : la base HSQLDB est interne au processus (database.enabled, cf. values.yaml)." }}
 {{- end }}
+{{- /* Connexions: (instances + 1 pod de marge de mise à jour) x taille du pool doit rester sous max_connections. */ -}}
+{{- if and .Values.database.enabled (gt (mul (add1 (int .Values.back.replicas)) (int .Values.database.poolSize)) (int .Values.database.maxConnections)) }}
+{{- fail (printf "trop de connexions possibles: (%d instances + 1) x pool %d dépasse max_connections %d de PostgreSQL" (int .Values.back.replicas) (int .Values.database.poolSize) (int .Values.database.maxConnections)) }}
+{{- end }}
 {{- if and .Values.database.enabled .Values.back.persistence.enabled }}
 {{- fail "database.enabled et back.persistence.enabled s'excluent : les données sont dans PostgreSQL." }}
 {{- end }}
@@ -20,7 +24,11 @@ spec:
     # courte à chaque mise à jour).
     type: Recreate
     {{- else }}
+    # Mise à jour sans coupure: un pod de plus avant d'en retirer un (jamais moins que le nombre voulu de pods prêts).
     type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
     {{- end }}
   selector:
     matchLabels:
@@ -49,6 +57,14 @@ spec:
           env:
             - name: APP_CORS_ALLOWED_ORIGINS
               value: {{ .Values.publicUrl | quote }}
+            {{- if gt (int .Values.back.replicas) 1 }}
+            # Arrêt en douceur: le pod finit les requêtes en cours avant de s'éteindre (sans cela, une mise à jour
+            # ou la perte d'un pod coupe les connexions ouvertes).
+            - name: SERVER_SHUTDOWN
+              value: graceful
+            - name: SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE
+              value: 20s
+            {{- end }}
             {{- if .Values.database.enabled }}
             - name: SPRING_PROFILES_ACTIVE
               value: postgres
@@ -74,6 +90,14 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          {{- if gt (int .Values.back.replicas) 1 }}
+          # Laisse au service le temps de retirer ce pod de ses destinations avant l'arrêt: sans pause, des requêtes
+          # encore envoyées à un pod qui s'éteint échouent pendant une mise à jour.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          {{- end }}
           # Démarrage lent de Spring : la sonde de démarrage laisse jusqu'à 150 s avant les deux autres.
           startupProbe:
             httpGet:

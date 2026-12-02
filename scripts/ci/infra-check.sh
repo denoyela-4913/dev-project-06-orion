@@ -37,9 +37,19 @@ if helm template microcrm "$chart" --set images.digests.back=latest >/dev/null 2
 fi
 end
 
-title "Le chart refuse plusieurs instances du back"
+title "Le chart refuse plusieurs instances du back sans base séparée, et trop de connexions avec elle"
 if helm template microcrm "$chart" --set back.replicas=2 >/dev/null 2>&1; then
-  fail "le chart devrait refuser back.replicas=2"
+  fail "le chart devrait refuser back.replicas=2 sans base séparée (HSQLDB)"
+fi
+# Avec la base séparée: 2 instances sont permises; (2 + 1) x 40 = 120 dépasse max_connections (100).
+helm template microcrm "$chart" --set database.enabled=true --set back.replicas=2 >/dev/null ||
+  fail "le chart devrait accepter 2 instances avec une base séparée"
+if helm template microcrm "$chart" --set database.enabled=true --set back.replicas=2 --set database.poolSize=40 \
+  >/dev/null 2>&1; then
+  fail "le chart devrait refuser des instances et un pool qui dépassent max_connections"
+fi
+if helm template microcrm "$chart" --set database.enabled=true --set back.persistence.enabled=true >/dev/null 2>&1; then
+  fail "le chart devrait refuser la base séparée avec le volume HSQLDB"
 fi
 end
 
