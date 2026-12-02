@@ -23,9 +23,23 @@ imagePullSecrets: []
 # elle, les écritures sont refusées quand le TLS s'arrête à l'ingress.
 publicUrl: http://localhost:8080
 
+# Base PostgreSQL séparée (créée par le module Terraform `database`, hors de cette release : un retour arrière Helm ne
+# la touche pas). Désactivée : le back garde HSQLDB (développement). Activée : profil Spring `postgres`, schéma créé par
+# Flyway, mot de passe lu dans un Secret monté en fichier (jamais dans l'environnement du conteneur).
+database:
+  enabled: false
+  host: microcrm-db
+  port: 5432
+  name: microcrm
+  user: microcrm
+  secretName: microcrm-db # clé « password »
+  # Connexions ouvertes par instance du back : instances x taille (marge de mise à jour comprise) sous `max_connections`
+  # de PostgreSQL (100 par défaut).
+  poolSize: 10
+
 back:
-  # Une seule instance : la base HSQLDB est interne au processus (en mémoire ou sur fichier). Plusieurs
-  # instances auraient des données différentes. Passer à une base externe avant d'augmenter ce nombre.
+  # Sans base séparée (database.enabled), une seule instance : la base HSQLDB est interne au processus (en mémoire ou
+  # sur fichier) et plusieurs instances auraient des données différentes.
   replicas: 1
   persistence:
     # false : base en mémoire, données de démonstration rechargées à chaque démarrage.
