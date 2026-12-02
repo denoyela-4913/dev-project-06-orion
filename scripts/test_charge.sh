@@ -3,7 +3,8 @@
 # instances et décider d'un HPA. Lecture seule (scripts/charge/lecture.js).
 # Fonctionnement: ouvre un port-forward vers le front, lance k6 une fois par palier (durée fixe), relève toutes les 10 s
 # la consommation des pods (`kubectl top`, metrics-server requis) et résume chaque palier: requêtes, débit, échecs,
-# p95, CPU maximal du back en pourcentage de sa requête (la base du calcul d'un HPA).
+# p95, CPU maximal du back en pourcentage de sa requête (la base du calcul d'un HPA). Écrit aussi un rapport
+# HTML par palier (graphiques du tableau de bord de k6).
 # Usage: scripts/test_charge.sh <espace de noms> [paliers de VUS, défaut « 10 30 60 »]
 # Paramètres: DUREE (défaut 2m), LOCAL_PORT (défaut 18081), SORTIE (dossier des résultats, défaut un dossier temporaire).
 # Limite: le port-forward de kubectl passe par un seul flux et peut plafonner avant l'application: lire les résultats
@@ -22,7 +23,12 @@ sortie=${SORTIE:-$(mktemp -d)}
 mkdir -p "$sortie"
 
 command -v k6 >/dev/null || { echo "k6 est requis." >&2; exit 1; }
-kubectl top pods -n "$namespace" >/dev/null 2>&1 || { echo "metrics-server est requis (kubectl top)." >&2; exit 1; }
+# Des pods neufs n'ont pas de mesure pendant une à deux minutes: on attend celle du back avant de conclure.
+for essai in {1..18}; do
+  kubectl top pods -n "$namespace" 2>/dev/null | grep -q '^microcrm-back' && break
+  [[ $essai -lt 18 ]] || { echo "metrics-server est requis (kubectl top): aucune mesure après 3 min." >&2; exit 1; }
+  sleep 10
+done
 
 kubectl -n "$namespace" port-forward service/microcrm-front "$port:80" >/dev/null &
 forward=$!
@@ -41,7 +47,9 @@ for vus in "${paliers[@]}"; do
   : >"$top"
   (while true; do kubectl top pods -n "$namespace" --no-headers >>"$top" 2>/dev/null; sleep 10; done) &
   sonde=$!
-  k6 run --quiet --summary-export "$sortie/k6-$vus.json" -e "BASE=http://localhost:$port" -e "VUS=$vus" -e "DUREE=$duree" \
+  # Rapport HTML du tableau de bord de k6 (graphiques), sans ouvrir de serveur (port -1).
+  K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_PORT=-1 K6_WEB_DASHBOARD_EXPORT="$sortie/k6-$vus.html" \
+    k6 run --quiet --summary-export "$sortie/k6-$vus.json" -e "BASE=http://localhost:$port" -e "VUS=$vus" -e "DUREE=$duree" \
     "$here/charge/lecture.js" >"$sortie/k6-$vus.txt" 2>&1 || echo "(seuils k6 franchis, voir le résumé)"
   kill "$sonde" 2>/dev/null || true
   sonde=""
