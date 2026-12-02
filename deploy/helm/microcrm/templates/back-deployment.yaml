@@ -1,5 +1,8 @@
-{{- if gt (int .Values.back.replicas) 1 }}
-{{- fail "back.replicas doit rester à 1 : la base HSQLDB est interne au processus (cf. values.yaml)." }}
+{{- if and (gt (int .Values.back.replicas) 1) (not .Values.database.enabled) }}
+{{- fail "back.replicas doit rester à 1 sans base séparée : la base HSQLDB est interne au processus (database.enabled, cf. values.yaml)." }}
+{{- end }}
+{{- if and .Values.database.enabled .Values.back.persistence.enabled }}
+{{- fail "database.enabled et back.persistence.enabled s'excluent : les données sont dans PostgreSQL." }}
 {{- end }}
 apiVersion: apps/v1
 kind: Deployment
@@ -46,6 +49,20 @@ spec:
           env:
             - name: APP_CORS_ALLOWED_ORIGINS
               value: {{ .Values.publicUrl | quote }}
+            {{- if .Values.database.enabled }}
+            - name: SPRING_PROFILES_ACTIVE
+              value: postgres
+            - name: SPRING_DATASOURCE_URL
+              value: {{ printf "jdbc:postgresql://%s:%v/%s" .Values.database.host .Values.database.port .Values.database.name | quote }}
+            - name: SPRING_DATASOURCE_USERNAME
+              value: {{ .Values.database.user | quote }}
+            - name: DB_POOL_SIZE
+              value: {{ .Values.database.poolSize | quote }}
+            # Le mot de passe est un fichier du dossier monté (un fichier par propriété) : il ne passe ni par
+            # l'environnement du conteneur ni par `kubectl describe`.
+            - name: SPRING_CONFIG_IMPORT
+              value: "configtree:/run/secrets/db/"
+            {{- end }}
             {{- if .Values.back.persistence.enabled }}
             - name: SPRING_DATASOURCE_URL
               value: "jdbc:hsqldb:file:/data/microcrm;shutdown=true;hsqldb.write_delay=false"
@@ -83,6 +100,11 @@ spec:
             - name: data
               mountPath: /data
             {{- end }}
+            {{- if .Values.database.enabled }}
+            - name: database-secret
+              mountPath: /run/secrets/db
+              readOnly: true
+            {{- end }}
       volumes:
         - name: tmp
           emptyDir: {}
@@ -90,4 +112,12 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: {{ include "microcrm.fullname" . }}-data
+        {{- end }}
+        {{- if .Values.database.enabled }}
+        - name: database-secret
+          secret:
+            secretName: {{ .Values.database.secretName }}
+            items:
+              - key: password
+                path: spring.datasource.password
         {{- end }}
