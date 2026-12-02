@@ -87,3 +87,8 @@ title "Terraform : tests du module platform (fournisseur simulé, sans cluster)"
 terraform -chdir=deploy/terraform/modules/platform init -backend=false -input=false
 terraform -chdir=deploy/terraform/modules/platform test
 end
+
+title "Terraform : tests du module database (fournisseurs simulés, sans cluster)"
+terraform -chdir=deploy/terraform/modules/database init -backend=false -input=false
+terraform -chdir=deploy/terraform/modules/database test
+end
