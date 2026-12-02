@@ -8,6 +8,21 @@
     - "{{ microcrm_home }}/deploy/compose/env"
     - /etc/microcrm
 
+- name: Dossier du mot de passe de la base (700)
+  ansible.builtin.file:
+    path: "{{ microcrm_home }}/deploy/compose/secrets"
+    state: directory
+    mode: "0700"
+
+# Créé une seule fois (`creates`) : le régénérer alors que le volume `db-data` existe empêcherait le back de se
+# connecter. Fichier en 644 dans un dossier en 700 : les utilisateurs des conteneurs ne sont pas son propriétaire.
+- name: Mot de passe de la base, créé s'il manque
+  ansible.builtin.shell:
+    cmd: set -o pipefail && umask 022 && openssl rand -hex 24 > secrets/db_password
+    chdir: "{{ microcrm_home }}/deploy/compose"
+    creates: "{{ microcrm_home }}/deploy/compose/secrets/db_password"
+    executable: /bin/bash
+
 - name: Fichiers Compose de production (ceux du dépôt, à son commit)
   ansible.builtin.copy:
     src: "{{ playbook_dir }}/../compose/{{ item }}"
