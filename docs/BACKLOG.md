@@ -104,7 +104,7 @@ Objectif: toutes les cases du schéma « faites », ou une entrée « en attente
     l'application (un `helm rollback` ne la touche pas); en cluster, un StatefulSet dans un module Terraform
     `database` (CloudNativePG jugé trop lourd; base managée à préférer sur un vrai hébergement); URL JDBC en
     configuration, mot de passe dans un Secret absent de Git.
-  - **État au 02/12: PR 1 (#90) et PR 2 (#96) fusionnées; PR 3 à 5 à faire** (voir `SESSION.md`: essai minikube avant fusion).
+  - **État au 02/12: PR 1 (#90), PR 2 (#96) et PR 3 (module `database`, scripts `pg_dump`) faites; PR 4 (réplicas) et 5 (documentation) à faire.**
   - PR 1, back: pilote, Flyway, schéma initial (séquences conformes à `GenerationType.AUTO`), Testcontainers.
     `InitialDataFixture` (table vide puis insertion: doublons possibles si deux réplicas démarrent ensemble)
     désactivé en staging et en production, réservé au développement à une instance. Un seul réplica à ce stade.

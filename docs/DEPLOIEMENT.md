@@ -133,7 +133,7 @@ s'écrit donc dans le fichier partagé.
 | | dev | staging | production |
 |---|---|---|---|
 | Instances front / back | 1 / 1 | 3 / 1 | 3 / 1 |
-| Données | en mémoire | volume 5 Gi | volume 5 Gi |
+| Données | en mémoire (HSQLDB) | **PostgreSQL séparé** (module Terraform `database`, volume 5 Gi) | **PostgreSQL séparé** (idem) |
 | Ingress et TLS (coupé sur le cluster de démonstration) | non | oui (domaine à fixer) | oui (domaine à fixer) |
 | NetworkPolicy (back joignable du front seul) | non | oui | oui |
 
@@ -158,8 +158,8 @@ si ce test échoue. Il ne dépend pas de la CI : c'est la **livraison manuelle d
 |---|---|
 | `scripts/verify_deployment.sh <espace>` | test de déploiement d'une release installée |
 | `scripts/rollback.sh <espace> [release] [révision]` | retour arrière puis vérification |
-| `scripts/backup.sh <espace> [release]` | sauvegarde à froid du volume dans `backups/` (coupure d'environ une minute) |
-| `CONFIRM=oui scripts/restore.sh <archive> <espace>` | **remplace** les données par l'archive |
+| `scripts/backup.sh <espace> [release]` | PostgreSQL : `pg_dump` (fichier `.dump` dans `backups/`, **sans coupure**) ; volume HSQLDB (installation sans Terraform) : copie à froid, coupure d'environ une minute |
+| `CONFIRM=oui scripts/restore.sh <sauvegarde> <espace>` | **remplace** les données (`pg_restore --clean`, back arrêté le temps de la restauration) |
 
 Un retour arrière ne touche pas aux données : si une version a modifié le schéma, restaurer la sauvegarde. Les
 sauvegardes contiennent des données personnelles : elles sont créées lisibles par leur seul propriétaire,
@@ -311,7 +311,11 @@ Un job rejouable lance le script de même nom dans `scripts/ci/` (cf. README, «
 
 ## 9. Limites connues
 
-- Compose (staging et production) utilise PostgreSQL, séparé du back. **Kubernetes (Helm) et le dev gardent HSQLDB** :
-  une seule instance du back et une courte coupure à chaque mise à jour tant que le module `database` et les
-  réplicas ne sont pas faits (backlog, PR 3 et 4). Une seule instance de PostgreSQL reste un point de panne unique.
+- Compose et Kubernetes (staging et production) utilisent PostgreSQL, séparé du back (étapes 1 à 3 du plan, 02/12). Le
+  dev garde HSQLDB. Sur Kubernetes, la base est créée par le module Terraform `database` (StatefulSet à une instance,
+  sans root, mot de passe généré par Terraform et monté en fichier, NetworkPolicy: seul le back de la release la
+  joint), **hors de la release Helm**: un `helm rollback` ou `uninstall` ne la touche pas. **Le mot de passe est dans
+  l'état Terraform** (local aujourd'hui): un état distant chiffré est nécessaire avant tout vrai hébergement.
+  Une installation sans Terraform (`scripts/helm-deploy.sh`) garde HSQLDB sur un volume. Une seule instance de
+  PostgreSQL reste un point de panne unique. Essayé sur minikube le 02/12 (sauvegarde, restauration, annulation, retour arrière).
 - L'API n'a pas d'authentification (backlog) : ne pas l'exposer sur Internet en l'état.
