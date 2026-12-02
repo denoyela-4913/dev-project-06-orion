@@ -34,7 +34,7 @@ availability_during() {
   job=$!
   while kill -0 "$job" 2>/dev/null; do
     total=$((total + 1))
-    from_front "$base/actuator/health/readiness" >/dev/null 2>&1 || errors=$((errors + 1))
+    from_front "$base/actuator/health/readiness" >/dev/null 2>&1 || errors=$((errors + 1)) # NOSONAR: appel interne au cluster (voir plus haut)
     sleep 0.5
   done
   wait "$job"
@@ -52,12 +52,11 @@ echo "Back: $(ready "$back")/$instances, front: $(ready "$release-front")/$(want
 
 step "Une base pour toutes les instances"
 email="replicas-$$@example.invalid"
-from_front --header 'Content-Type: application/json' \
-  --post-data "{\"firstName\":\"Replicas\",\"lastName\":\"Test\",\"email\":\"$email\"}" \
-  "$base/persons" >/dev/null || fail "écriture refusée"
+payload="{\"firstName\":\"Replicas\",\"lastName\":\"Test\",\"email\":\"$email\"}"
+from_front --header 'Content-Type: application/json' --post-data "$payload" "$base/persons" >/dev/null || fail "écriture refusée" # NOSONAR
 seen=0
 for _ in $(seq 1 12); do
-  if from_front "$base/persons/search/findByEmail?email=$email" | grep -qF "$email"; then seen=$((seen + 1)); fi
+  if from_front "$base/persons/search/findByEmail?email=$email" | grep -qF "$email"; then seen=$((seen + 1)); fi # NOSONAR
 done
 [[ $seen -eq 12 ]] || fail "la donnée n'est lue que $seen fois sur 12 (instances aux bases différentes ?)"
 echo "Donnée lue 12 fois sur 12, quelle que soit l'instance."
