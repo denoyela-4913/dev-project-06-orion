@@ -2,7 +2,7 @@
 # But: exploiter MicroCRM sur l'instance AWS. Installé sous /usr/local/bin/microcrm par user_data.sh.tftpl.
 # Usage (en root sur l'instance, par Session Manager) :
 #   microcrm status
-#   microcrm backup                        sauvegarde de la base vers S3 (coupure du back le temps de la copie)
+#   microcrm backup                        sauvegarde de la base (pg_dump) vers S3, sans arrêter le back
 #   microcrm list                          sauvegardes disponibles
 #   CONFIRM=oui microcrm restore <nom>     remplace les données actuelles par la sauvegarde
 #   microcrm deploy <empreinte front> <empreinte back>
@@ -27,11 +27,10 @@ compose() {
 
 up() { compose up -d --no-build --wait --wait-timeout 240; }
 
-# Image du back en service : elle contient tar, aucune autre image n'est à télécharger.
-back_image() { sed -n 's/^BACK_IMAGE=//p' "$etc/images.env"; }
-
-volume_tar() { docker run --rm -i --user 0 --network none -v "${project}_back-data:/data" --entrypoint sh \
-  "$(back_image)" -c "$1"; }
+# La base est un PostgreSQL séparé (service `db` de compose.hardened.yaml). Sauvegarde et restauration passent par lui:
+# `pg_dump` (format personnalisé) donne une copie cohérente sans arrêter le back, et le mot de passe n'a pas à sortir du
+# conteneur (authentification locale du conteneur `db`).
+db() { compose exec -T db "$@"; }
 
 # Variable hors de la fonction : le nettoyage de fin de script la lit encore.
 workdir=""
@@ -47,15 +46,10 @@ trap cleanup EXIT
 backup() {
   workdir=$(mktemp -d)
   local name
-  name="microcrm-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
-  # Back arrêté : HSQLDB sur fichier ne se copie pas de façon sûre en marche. Relancé même si la copie échoue.
-  restart_back=oui
-  compose stop back >/dev/null
-  volume_tar 'tar czf - -C /data .' >"$workdir/$name"
-  # `up` attend que le back soit prêt (`start` rendrait la main avant : les requêtes suivantes échoueraient).
-  up >/dev/null 2>&1
-  restart_back=""
-  tar tzf "$workdir/$name" >/dev/null
+  name="microcrm-$(date -u +%Y%m%dT%H%M%SZ).dump"
+  db pg_dump -U microcrm -d microcrm --format=custom >"$workdir/$name"
+  # Une sauvegarde vide ou illisible ne doit pas partir vers S3 : pg_restore --list la lit sans rien restaurer.
+  db pg_restore --list <"$workdir/$name" >/dev/null
   aws s3 cp --only-show-errors --sse AES256 "$workdir/$name" "s3://$BUCKET/$name"
   rm -rf "$workdir"
   workdir=""
@@ -64,15 +58,16 @@ backup() {
 
 restore() {
   local name=$1
-  [[ "$name" =~ ^microcrm-[0-9]{8}T[0-9]{6}Z\.tar\.gz$ ]] || { echo "Nom de sauvegarde invalide : $name" >&2; exit 2; }
+  [[ "$name" =~ ^microcrm-[0-9]{8}T[0-9]{6}Z\.dump$ ]] || { echo "Nom de sauvegarde invalide : $name" >&2; exit 2; }
   [[ "${CONFIRM:-}" = oui ]] || { echo "Les données actuelles seront effacées : relancer avec CONFIRM=oui" >&2; exit 2; }
   workdir=$(mktemp -d)
-  # Archive téléchargée et vérifiée AVANT d'effacer quoi que ce soit.
+  # Copie téléchargée et lue AVANT d'effacer quoi que ce soit.
   aws s3 cp --only-show-errors "s3://$BUCKET/$name" "$workdir/$name"
-  tar tzf "$workdir/$name" >/dev/null
+  db pg_restore --list <"$workdir/$name" >/dev/null
+  # Back arrêté : plus de connexion pendant que les tables sont remplacées. Relancé même si la restauration échoue.
   restart_back=oui
   compose stop back >/dev/null
-  volume_tar 'find /data -mindepth 1 -delete && tar xzf - -C /data' <"$workdir/$name"
+  db pg_restore -U microcrm -d microcrm --clean --if-exists --no-owner --exit-on-error <"$workdir/$name"
   up >/dev/null 2>&1
   restart_back=""
   echo "Restauration terminée : $name"
@@ -93,7 +88,7 @@ deploy() {
     echo "ÉCHEC du déploiement : retour à la version précédente." >&2
     cp "$etc/images.env.precedent" "$etc/images.env"
     up
-    # Les données ne sont pas rétablies d'office : si la version ratée a changé le schéma, restaurer la sauvegarde.
+    # Les données ne sont pas rétablies d'office : si la version ratée a changé le schéma (Flyway), restaurer la sauvegarde.
     exit 1
   fi
 }

@@ -11,7 +11,7 @@ existent toujours ([comment redémarrer](#arrêter-et-redémarrer)). Code :
  navigateur ── https://localhost:4443 ──┐      ┌─ VPC dédié, un sous-réseau public ───────────────┐
  aws ssm start-session (tunnel) ────────┼─────▶│ EC2 t3.small, Ubuntu 24.04, disque chiffré       │
                                         │ SSM  │   Docker Compose « production » du dépôt         │
-                                        │      │   Caddy (127.0.0.1:443) ─▶ back (HSQLDB)         │
+                                        │      │   Caddy (127.0.0.1:443) ─▶ back + PostgreSQL       │
                                         │      │ AUCUNE règle entrante ; sortie web (80, 443)     │
                                         │      └──────┬───────────────────────────────────────────┘
  GHCR (images par empreinte) ◀──────────┘             │ sauvegarde quotidienne
@@ -22,7 +22,7 @@ existent toujours ([comment redémarrer](#arrêter-et-redémarrer)). Code :
 | Choix | Raison |
 |---|---|
 | **Aucun accès depuis Internet** | l'API n'a pas d'authentification ([`SECURITE.md`](SECURITE.md)) ; on passe par un tunnel Session Manager, sans SSH ni clé |
-| Une instance EC2 et Docker Compose | les fichiers sont ceux que le staging essaie ; le back n'accepte qu'une instance (HSQLDB sur fichier) ; Kubernetes managé coûterait bien plus (plan de contrôle facturé en plus des machines) |
+| Une instance EC2 et Docker Compose | les fichiers sont ceux que le staging essaie ; la base est un PostgreSQL séparé (Compose), une seule instance de la base ; Kubernetes managé coûterait bien plus (plan de contrôle facturé en plus des machines) |
 | Images par **empreinte** | on déploie exactement les images validées par le staging |
 | Sous-réseau public sans règle entrante | l'instance doit sortir (images, paquets, services AWS) ; une passerelle NAT coûterait plus que l'instance |
 | `t3.small` (x86) | les images n'existent qu'en `amd64` ; les limites des conteneurs (1 Gio et 128 Mio) tiennent dans ses 2 Gio. **Non mesuré sur AWS** |
