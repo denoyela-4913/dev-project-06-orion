@@ -17,7 +17,22 @@ fois de suite, `ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventor
 
 Ensuite, sur la même instance : `microcrm backup` (pg_dump vers S3), `list`, `restore` : réussis, application saine (200 sur
 `/healthz`). `terraform destroy` : 25 ressources détruites (le seau versionné a été vidé avant, il n'a pas `force_destroy`).
-Non essayé : machine vierge (l'instance venait d'un premier démarrage par script), playbook `elk.yml`, pare-feu.
+Non essayé lors de ce premier essai : machine vierge, playbook `elk.yml`.
+
+## Essai sur machine vierge (02/12/2026, AWS eu-north-1, instance t3.small Ubuntu 24.04, images v0.12.0)
+
+Instance créée par le module Terraform avec un **script de démarrage vide** (fichier `*_override.tf` temporaire, supprimé
+ensuite): ni Docker, ni AWS CLI, ni outil `microcrm` au départ. `apt install ansible git` (ansible-core 2.16.3), puis deux
+`ansible-pull` au commit `1118ef7` de `main`.
+
+| Passage | Résultat | Remarque |
+|---|---|---|
+| 1 | `ok=19 changed=13 failed=0` | installation de Docker et du compose, AWS CLI (snap), secret de la base, fichiers, outil, minuteur de sauvegarde, durcissement, démarrage de la pile |
+| 2 | `ok=17 changed=0 failed=0` | **idempotent** |
+
+Après 70 s : front, back et base `healthy`, `/healthz` répond 200. `terraform destroy` : 25 ressources détruites (seau déjà
+vide). Reste non essayé: `elk.yml` (machine de 8 Gio) et le pare-feu.
+
 ## Contenu
 
 | Fichier | Rôle |
@@ -46,7 +61,7 @@ Non essayé : machine vierge (l'instance venait d'un premier démarrage par scri
 
 ## Limites et à faire
 
-- Essai sur machine vierge et du playbook `elk.yml` (8 Gio minimum) : à faire.
+- Essai du playbook `elk.yml` (8 Gio minimum) : à faire. Machine vierge: fait le 02/12.
 - Playbooks `deploy.yml` et `restaurer.yml` proposés dans la fiche : non écrits (`microcrm deploy` et `restore` existent
   dans l'outil).
 - Rôle `filebeat` (journaux de l'application vers ELK) : non écrit.
