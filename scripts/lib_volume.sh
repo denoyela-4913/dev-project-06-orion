@@ -1,5 +1,6 @@
 # shellcheck shell=bash
-# Fonctions communes à backup.sh et restore.sh: accès au volume de données pendant que le back est arrêté.
+# Fonctions communes à backup.sh et restore.sh: accès aux données (volume HSQLDB, ou base PostgreSQL séparée) pendant
+# que le back est arrêté (volume) ou en marche (pg_dump).
 # Attend les variables `namespace` et `release`, et définit `volume_pod`. À inclure avec `.`, pas à exécuter.
 # shellcheck disable=SC2154 # `namespace` et `release` viennent du script appelant
 
@@ -65,6 +66,30 @@ YAML
 
 restore_back() {
   kubectl -n "$namespace" delete pod "$volume_pod" --ignore-not-found --wait=true >/dev/null
+  kubectl -n "$namespace" scale deployment "$release-back" --replicas="$1" >/dev/null
+  kubectl -n "$namespace" rollout status deployment "$release-back" --timeout=180s >/dev/null
+}
+
+# Base PostgreSQL séparée (module Terraform `database`): StatefulSet `<release>-db`, pod `<release>-db-0`. Sauvegarde par
+# pg_dump (copie cohérente, back en marche) ; restauration par pg_restore, back arrêté pour couper les connexions.
+has_database() {
+  kubectl -n "$namespace" get statefulset "$release-db" >/dev/null 2>&1
+}
+
+db_exec() { kubectl -n "$namespace" exec -i "$release-db-0" -- "$@"; }
+
+# Arrête le back et programme sa remise en route à la sortie du script, réussie ou non.
+stop_back() {
+  local replicas
+  replicas=$(kubectl -n "$namespace" get deployment "$release-back" -o jsonpath='{.spec.replicas}')
+  # shellcheck disable=SC2064 # valeur figée au moment de l'armement du trap
+  trap "start_back '$replicas'" EXIT
+  kubectl -n "$namespace" scale deployment "$release-back" --replicas=0 >/dev/null
+  kubectl -n "$namespace" wait --for=delete pod \
+    -l "app.kubernetes.io/instance=$release,app.kubernetes.io/component=back" --timeout=120s >/dev/null
+}
+
+start_back() {
   kubectl -n "$namespace" scale deployment "$release-back" --replicas="$1" >/dev/null
   kubectl -n "$namespace" rollout status deployment "$release-back" --timeout=180s >/dev/null
 }

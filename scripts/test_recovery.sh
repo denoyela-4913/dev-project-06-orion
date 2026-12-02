@@ -44,7 +44,7 @@ step "Sauvegarde puis restauration"
 add_person AvantSauvegarde
 BACKUP_DIR="$work" "$here/backup.sh" "$namespace"
 add_person ApresSauvegarde
-CONFIRM=oui "$here/restore.sh" "$(ls "$work"/*.tar.gz)" "$namespace"
+CONFIRM=oui "$here/restore.sh" "$(ls "$work"/*.tar.gz "$work"/*.dump 2>/dev/null)" "$namespace"
 has_person AvantSauvegarde || fail "la donnée sauvegardée a disparu"
 if has_person ApresSauvegarde; then fail "la donnée ajoutée après la sauvegarde est encore là"; fi
 echo "Données restaurées à l'état sauvegardé."
