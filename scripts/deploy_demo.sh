@@ -71,6 +71,8 @@ for environment in "${environments[@]}"; do
     fi
     if [[ -n "${IMAGE_PULL_SECRET:-}" ]]; then options+=(--set "imagePullSecrets[0].name=$IMAGE_PULL_SECRET"); fi
     "$here/test_recovery.sh" staging "$version" "${options[@]}"
+    # Plusieurs instances du back, sur la base commune (values-prodlike.yaml): perte d'un pod, mise à jour sans coupure.
+    "$here/test_replicas.sh" "microcrm-$environment"
   fi
 
   terraform -chdir="$directory" destroy -input=false -auto-approve "${variables[@]}" >/dev/null
