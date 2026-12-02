@@ -42,8 +42,17 @@ rebase (« can't be rebased »): préférer une nouvelle branche refaite sur `ma
 **À constater demain:** la CI de `main` après #96 (un `feat` publie une pré-version, staging compris); l'essai
 d'idempotence d'Ansible sur une machine; la réponse du mentor sur Ansible.
 
-## Dernier lot: ELK en staging et dimensionnement (01/12, PR #83 et #84)
-## Dernier lot: préparation du déploiement AWS (01/12, branche locale `ci/aws-deploiement`, commitée, **non poussée**)
+## Dernier lot: premier déploiement AWS (01/12 au soir)
+
+Accord de l'utilisateur: « apply autorisé, version v0.6.1. Arret auto juste apres ». 25 ressources créées à Stockholm,
+essayées, puis **instance arrêtée** (18 h 49, heure du poste); elle n'est **pas supprimée** (disque, sauvegarde, S3,
+VPC, alarmes et budget restent). Premier démarrage en échec (magasin snap joignable une fois sur deux), repris à la main;
+tunnel, test de déploiement et sauvegarde/restauration réussis. Détail: [`AWS.md`](AWS.md#premier-déploiement-réel-0112).
+Correctif (reprise des téléchargements, `scripts/test_aws_boot.py`) et documentation **non commités**. `terraform.tfstate`
+local (ignoré, à conserver); l'ancien `tfplan` est consommé. Restent: confirmer le courriel d'abonnement SNS, essayer le
+redémarrage, tests de charge, push et PR (non autorisés). Tout nouveau démarrage ou `apply` demande un accord.
+
+## Lot précédent: préparation du déploiement AWS (01/12, branche locale `ci/aws-deploiement`, commitée, **non poussée**)
 
 `deploy/terraform/aws/` et [`AWS.md`](AWS.md). **Rien de créé sur AWS.** `terraform plan` fait le 01/12 à Stockholm
 (profil `default`, 25 à créer; `tfplan` local, ignoré). Budget corrigé pour compter avant crédits. Aucun port entrant (API sans

@@ -1,6 +1,7 @@
 # Déploiement sur AWS
 
-État au 01/12/2026 : **préparé, pas déployé.** Aucune ressource n'a été créée. Code :
+État au 01/12/2026 au soir : **déployé et essayé une fois à Stockholm, puis instance arrêtée.** Les 25 ressources
+existent toujours ([comment redémarrer](#arrêter-et-redémarrer)). Code :
 [`deploy/terraform/aws/`](../deploy/terraform/aws).
 
 ## Architecture
@@ -98,6 +99,19 @@ conserver** (sans lui, Terraform ne sait plus ce qu'il a créé). Un état dista
 changements de l'image Ubuntu et du script de démarrage ; une évolution des fichiers Compose ou de l'outil `microcrm`
 doit être copiée sur l'instance à la main (pas encore automatisé).
 
+## Arrêter et redémarrer
+
+Depuis `deploy/terraform/aws/`, avec le profil AWS actif :
+
+```bash
+aws ec2 stop-instances --region eu-north-1 --instance-ids "$(terraform output -raw instance_id)"
+aws ec2 start-instances --region eu-north-1 --instance-ids "$(terraform output -raw instance_id)"
+```
+
+L'instance arrêtée garde son disque (donc la base). Docker doit relancer les conteneurs au démarrage
+(`restart: unless-stopped`) : **ce redémarrage n'a pas encore été essayé.** Le vérifier avec `sudo microcrm status`.
+La sauvegarde quotidienne n'a pas lieu tant que l'instance est arrêtée.
+
 ## Supprimer
 
 Sauvegarder ce qui doit l'être, puis vider le compartiment S3 (**toutes les versions**, depuis la console : « Empty »),
@@ -120,20 +134,40 @@ La répétition a trouvé un défaut, corrigé : la sauvegarde rendait la main a
 disponible dans les trois zones et éligible à l'offre gratuite ; image Ubuntu 24.04 trouvée ; aucune ressource du même
 nom.
 
-**Non vérifié** : tout ce qui est propre à AWS (création des ressources, droits IAM, démarrage de l'instance,
-installation des paquets, Session Manager, S3, alarmes, budget, mémoire de la `t3.small`), et le retour arrière quand
-une image se télécharge mais ne démarre pas.
+## Premier déploiement réel (01/12)
+
+| Essai sur AWS | Résultat |
+|---|---|
+| `terraform apply` du plan relu | 25 ressources créées en environ une minute ; ensuite, `terraform plan` : aucun écart |
+| premier démarrage de l'instance | **échec** après environ 7 minutes : téléchargement de l'AWS CLI (snap) coupé par le serveur distant |
+| cause | depuis l'instance, `api.snapcraft.io` répondait à 3 essais sur 6 ; le registre d'images et le site d'AWS ont répondu à l'essai fait pour chacun |
+| reprise | AWS CLI installée à la main au 3ᵉ essai, puis script de démarrage relancé en entier : réussite |
+| services | back et front « healthy », écoute sur `127.0.0.1` seulement, sauvegarde quotidienne programmée |
+| test de déploiement par le tunnel Session Manager | les 7 contrôles réussis |
+| sauvegarde vers S3 puis restauration (données fictives) | donnée supprimée retrouvée, donnée postérieure effacée, refus sans `CONFIRM` |
+| mémoire de la `t3.small`, application au repos | environ 830 Mio utilisés sur 1 905 ; disque : 17 % |
+| arrêt de l'instance | « stopped », sans adresse publique ; disque et sauvegarde conservés |
+
+**Correctif après l'essai** : le script de démarrage retente désormais les téléchargements (8 essais). Essayé sur le
+poste (`scripts/test_aws_boot.py`) et analysé avec ShellCheck, **pas sur une instance neuve** : Terraform ignore les
+changements du script pour l'instance existante.
+
+**Non vérifié** : un premier démarrage complet sans intervention, le redémarrage après arrêt, la réception des alertes
+(abonnement par courriel encore à confirmer au moment de l'essai), le déclenchement des alarmes et du budget, la
+sauvegarde par la minuterie, `microcrm deploy` sur AWS, l'interdiction faite aux conteneurs de lire les droits de
+l'instance (réglage en place, non essayé), la charge, et le retour arrière quand une image se télécharge mais ne démarre
+pas.
 
 ## Par rapport à l'étape « Cloud » du sujet
 
 | Demande | État |
 |---|---|
 | choisir AWS ou Azure | AWS (compte de l'utilisateur) |
-| services tels qu'EC2, S3 ou Lambda | EC2 et S3 préparés ; pas de Lambda : l'application garde un état (base sur fichier) |
-| sauvegarde et récupération | préparé, répété sur le poste ; **à rejouer sur AWS** |
+| services tels qu'EC2, S3 ou Lambda | EC2 et S3 déployés ; pas de Lambda : l'application garde un état (base sur fichier) |
+| sauvegarde et récupération | essayé sur AWS le 01/12 avec des données fictives |
 | résilience | récupération et redémarrage automatiques de l'instance ; **un seul serveur** : coupure en cas de panne ou de mise à jour |
 | scalabilité | **non assurée** : le back n'accepte qu'une instance. Il faudrait d'abord sortir la base (backlog : PostgreSQL) |
-| tests de charge | **à faire** après le déploiement |
+| tests de charge | **à faire** |
 | coûts | estimation ci-dessus, budget avec alerte |
 | infrastructure en code | Terraform |
 
