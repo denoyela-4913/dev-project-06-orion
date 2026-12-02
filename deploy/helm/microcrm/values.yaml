@@ -36,6 +36,8 @@ database:
   # Connexions ouvertes par instance du back : instances x taille (marge de mise à jour comprise) sous `max_connections`
   # de PostgreSQL (100 par défaut).
   poolSize: 10
+  # `max_connections` du PostgreSQL du module Terraform `database` (100 par défaut): sert au garde-fou du chart.
+  maxConnections: 100
 
 back:
   # Sans base séparée (database.enabled), une seule instance : la base HSQLDB est interne au processus (en mémoire ou
