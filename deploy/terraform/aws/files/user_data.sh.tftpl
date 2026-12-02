@@ -4,9 +4,21 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
-apt-get update
-apt-get install -y docker.io docker-compose-v2
-snap install aws-cli --classic
+# Les téléchargements sont retentés : au premier déploiement (01/12/2026), le magasin snap ne répondait qu'une fois sur
+# deux et toute l'installation s'est arrêtée. Nombre d'essais borné : une panne durable doit rester un échec.
+retry() {
+  local attempt
+  for attempt in 1 2 3 4 5 6 7 8; do
+    if "$@"; then return 0; fi
+    echo "Essai $attempt échoué : $*" >&2
+    sleep 20
+  done
+  return 1
+}
+
+retry apt-get update
+retry apt-get install -y docker.io docker-compose-v2
+retry snap install aws-cli --classic
 
 install -d -m 755 /opt/microcrm/deploy/compose/env /etc/microcrm
 echo '${compose_base}' | base64 -d >/opt/microcrm/deploy/compose/compose.yaml
