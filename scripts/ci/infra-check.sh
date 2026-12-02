@@ -54,6 +54,23 @@ ELASTIC_PASSWORD=x KIBANA_PASSWORD=x LOGSTASH_PASSWORD=x KIBANA_ENCRYPTION_KEY=x
   docker compose -f deploy/elk/compose.yaml config -q
 end
 
+title "Ansible : syntaxe des playbooks et ansible-lint (environnement Python jetable)"
+# Les outils sont installés à part, aux versions de deploy/ansible/requirements.txt : ils ne servent qu'à contrôler.
+ansible_env=$(mktemp -d)
+trap 'rm -rf "$ansible_env"' EXIT
+python3 -m venv "$ansible_env"
+"$ansible_env/bin/pip" install --quiet --require-virtualenv -r deploy/ansible/requirements.txt
+# Les collections vont dans le même dossier jetable (ANSIBLE_COLLECTIONS_PATH), pas dans ~/.ansible.
+export ANSIBLE_COLLECTIONS_PATH="$ansible_env/collections"
+"$ansible_env/bin/ansible-galaxy" collection install -r deploy/ansible/requirements.yml >/dev/null
+(
+  cd deploy/ansible
+  export PATH="$ansible_env/bin:$PATH"
+  for playbook in site.yml elk.yml; do ansible-playbook --syntax-check "$playbook"; done
+  ansible-lint
+)
+end
+
 title "Terraform : mise en forme"
 terraform fmt -check -recursive -diff deploy/terraform
 end
