@@ -3,7 +3,35 @@
 Fichier de passage de relais entre sessions (Claude CLI, Claude dans VS Code). À mettre à jour à la fin de chaque
 lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `docs/BACKLOG.md`.
 
-**Dernière mise à jour: 02/12/2026**
+**Dernière mise à jour: 02/12/2026 (matin)**
+
+## Suite du 02/12 au matin (mandat étendu jusqu'à 10 h 00)
+
+Décisions de l'utilisateur: exceptions Trivy justifiées pour le module AWS accordées; étapes 3 à 5 du plan PostgreSQL à
+faire; essai d'idempotence d'Ansible; création de ressources AWS autorisée, **toujours détruites ensuite par
+`terraform destroy`**.
+
+**Fusionnées:** #100 AWS (module Terraform, correctif de premier démarrage, `.trivyignore.yaml` de cinq exceptions
+justifiées, utilisées par `scripts/trivy.sh repo`); #101 AWS et Ansible adaptés à PostgreSQL (secret de la base, outil
+`microcrm` en `pg_dump`) et cache Gradle de `test-postgres` (429 de Maven Central); #103 étape 3: module Terraform
+`database` (StatefulSet, Secret généré par `random_password`, NetworkPolicy), chart branché (`database.enabled`),
+`backup.sh` et `restore.sh` en `pg_dump`/`pg_restore`; #104 étapes 4 et 5: 2 instances du back et du front, PDB, arrêt en
+douceur, garde-fou des connexions, `scripts/test_replicas.sh`, fiche, cartes, TD ([`base-postgresql-kubernetes-orion`](../learning/fiches/base-postgresql-kubernetes-orion.md)).
+Voir l'état de #104 ci-dessous si elle n'est pas fusionnée.
+
+**Ansible, essai d'idempotence réel (AWS eu-north-1):** deuxième `ansible-pull` à `changed=0`, application saine, sauvegarde
+et restauration `pg_dump` réussies; voir [`ANSIBLE.md`](ANSIBLE.md). **AWS: 25 ressources détruites** (`terraform destroy`,
+seau vidé avant car versionné), plus aucune instance ni seau. Le serveur de la veille n'existe donc plus: un nouveau
+déploiement repart de zéro (il faut des images à jour: la v0.6.1 de `terraform.tfvars` n'a pas PostgreSQL, prendre la
+dernière pré-version).
+
+**Essais Kubernetes (minikube, `scripts/deploy_demo.sh`):** base PostgreSQL, sauvegarde/restauration, annulation et retour
+arrière, puis 2 instances: donnée lue 12 fois sur 12, perte d'un pod et mise à jour sans requête échouée (une requête sur
+15 échouait avant l'arrêt en douceur). La CI (`staging` sous kind) l'a confirmé sur #103.
+
+**Reste:** HPA après les tests de charge; état Terraform distant et chiffré (le mot de passe de la base y est); essai
+d'Ansible sur machine vierge et `elk.yml`; `deploy.yml`, `restaurer.yml`, `filebeat`; redémarrage de l'instance AWS non
+essayé; branches distantes à supprimer (voir le bilan de nuit ci-dessous).
 
 ## Bilan du mandat de nuit du 02/12 (jusqu'à 6 h 00 le 03/12)
 
