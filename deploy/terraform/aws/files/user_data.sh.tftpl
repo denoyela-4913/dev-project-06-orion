@@ -21,6 +21,14 @@ retry apt-get install -y docker.io docker-compose-v2
 retry snap install aws-cli --classic
 
 install -d -m 755 /opt/microcrm/deploy/compose/env /etc/microcrm
+
+# Mot de passe de la base (secret Compose, jamais dans Git ni dans Terraform): créé une fois sur l'instance. Le régénérer
+# alors que le volume `db-data` existe empêcherait le back de se connecter. Fichier en 644 dans un dossier en 700: les
+# utilisateurs des conteneurs ne sont pas son propriétaire (même règle que scripts/compose.sh).
+install -d -m 700 /opt/microcrm/deploy/compose/secrets
+if [[ ! -f /opt/microcrm/deploy/compose/secrets/db_password ]]; then
+  (umask 022 && openssl rand -hex 24 >/opt/microcrm/deploy/compose/secrets/db_password)
+fi
 echo '${compose_base}' | base64 -d >/opt/microcrm/deploy/compose/compose.yaml
 echo '${compose_hardened}' | base64 -d >/opt/microcrm/deploy/compose/compose.hardened.yaml
 echo '${tool}' | base64 -d | gunzip >/usr/local/bin/microcrm
