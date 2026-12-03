@@ -2,7 +2,7 @@
 
 <!-- Fichier généré par generer.py à partir de etapes.json : ne pas le modifier à la main. -->
 
-**État au 02/12/2026 : 9 étapes terminées sur 13**, 3 en cours, 1 à faire.
+**État au 03/12/2026 : 9 étapes terminées sur 13**, 4 en cours, 0 à faire.
 
 ![Avancement des étapes](avancement.svg)
 
@@ -22,9 +22,9 @@ Liste du [descriptif de la mission](<../inputs/PROJET_6-DESCRIPTIF-COMPLET-MISSI
 | M2-1 | Conteneurisation avec Docker | ✅ Terminée | Dockerfile, images testées, Compose, documentation | À reprendre dans le plan de CD (livrable) | [Dockerfile](../../Dockerfile) · [Déploiement](../DEPLOIEMENT.md) |
 | M2-2 | Orchestration avec Kubernetes | ✅ Terminée | Chart Helm, déploiement vérifié par la CI sur un cluster jetable | Limite à justifier : back sur une seule instance, montée en charge du cluster non testée | [Chart Helm](../../deploy/helm/microcrm) · [Déploiement](../DEPLOIEMENT.md) |
 | M2-3 | IaC avec Terraform et Ansible | 🟧 En cours | Terraform pour trois environnements, testé ; **playbooks Ansible** (application et ELK, sans SSH, `ansible-pull`), contrôlés par la CI et **essayés sur AWS, y compris sur machine vierge : second passage `changed=0`** | Essai du playbook ELK ; playbooks `deploy` et `restaurer`, rôle `filebeat` | [Terraform](../../deploy/terraform/README.md) · [Audit du 27/11](../AUDIT-2026-11-27.md) · [Ansible](../ANSIBLE.md) |
-| M2-4 | Monitoring et mesure de performance | ✅ Terminée | Pile ELK, trois tableaux de bord (dont DORA), essais automatiques **en staging**, note de dimensionnement, captures et début du rapport de performance (données d'essai) | À confirmer avec le mentor : le volume cible (hypothèse de 10 événements/s) et « GlossaLearn ». Avant toute production : chiffrement du disque, alertes et sonde de disponibilité, essai sur plusieurs jours | [ELK](../ELK.md) · [Dimensionnement](../ELK_DIMENSIONNEMENT.md) · [DORA](../DORA.md) · [Rapport (début)](../livrables/rapport_performance/rapport_performance.pdf) |
+| M2-4 | Monitoring et mesure de performance | ✅ Terminée | Pile ELK, trois tableaux de bord (dont DORA), essais automatiques **en staging**, note de dimensionnement, captures et rapport de performance (données d'essai) | À confirmer avec le mentor : le volume cible (hypothèse de 10 événements/s) et « GlossaLearn ». Avant toute production : chiffrement du disque, alertes et sonde de disponibilité, essai sur plusieurs jours | [ELK](../ELK.md) · [Dimensionnement](../ELK_DIMENSIONNEMENT.md) · [DORA](../DORA.md) · [Rapport de performance](../livrables/rapport_performance/rapport_performance.pdf) |
 | M2-5 | Optimiser les processus Cloud | 🟧 En cours | **Déployé sur AWS** par Terraform (EC2, S3, alarmes, budget), essayé deux fois (01/12 et 02/12 : test de déploiement, sauvegarde et restauration `pg_dump`, Ansible) puis **tout détruit par `terraform destroy`** ; Kubernetes : base PostgreSQL séparée et **2 instances du back** essayées sur minikube et sur kind (CI) | Charge essayée avec 10 000 personnes (02/12), sans saturation : régler la requête CPU puis HPA ; essayer le redémarrage de l'instance AWS et les alertes ; sur AWS, une seule instance du back et de la base ; état Terraform distant et chiffré | [Déploiement AWS](../AWS.md) · [Terraform AWS](../../deploy/terraform/aws) |
-| M2-6 | Rapport de performance et documentation finale | 🟧 À faire | — | Les deux PDF : rapport de performance et documentation d'infrastructure | — |
+| M2-6 | Rapport de performance et documentation finale | 🟧 En cours | **Rapport de performance et de sécurité** (PDF, 03/12) | Documentation d'infrastructure (PDF avec schémas cloud) | [Rapport de performance](../livrables/rapport_performance/rapport_performance.pdf) |
 
 ## Les livrables
 
@@ -34,7 +34,7 @@ Liste du [descriptif de la mission](<../inputs/PROJET_6-DESCRIPTIF-COMPLET-MISSI
 | [Normalisation et plan de mise en œuvre de la CI](../livrables/02_normalisation_plan_ci.md) | ✅ Terminée | Markdown et Word |
 | Documentation CI/CD complète (modèle fourni) | 🟧 À faire | Pas trouvée dans docs/livrables ; une partie de la matière est dans docs/ |
 | Plan de CD complet (modèle fourni) | 🟧 À faire | Pas trouvé dans docs/livrables |
-| [Rapport de performance et de sécurité (PDF)](../livrables/rapport_performance/rapport_performance.pdf) | 🟧 En cours | Version préliminaire (étape ELK) ; à finaliser |
+| [Rapport de performance et de sécurité (PDF)](../livrables/rapport_performance/rapport_performance.pdf) | ✅ Terminée | Version du 03/12 ; charge mesurée sur minikube, pas sur AWS |
 | Documentation de l'infrastructure (PDF, schémas cloud, lien du dépôt) | 🟧 À faire | Dépend de l'étape Cloud |
 
 ## Comment lire ce suivi

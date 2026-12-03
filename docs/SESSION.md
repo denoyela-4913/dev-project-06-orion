@@ -55,6 +55,13 @@ minute; `scripts/mesurer_chauffe.sh`, résultats dans [`charge/README.md`](charg
 d'Ansible `elk.yml`; `deploy.yml`, `restaurer.yml`, `filebeat`; redémarrage de l'instance AWS non
 essayé; branches distantes à supprimer (voir le bilan de nuit ci-dessous).
 
+**Points Sonar de l'infrastructure (03/12, #115):** 11 vulnérabilités traitées (5 corrigées: fichiers de l'application
+réservés à root; 6 acceptées avec `# NOSONAR` expliqué, cf. [`SECURITE.md`](SECURITE.md)). Les trois Quality Gates sont
+OK sur `main`. Droits resserrés **non essayés sur une machine**.
+
+**Rapport de performance et de sécurité (03/12):** version finale dans `docs/livrables/rapport_performance/`
+(`python3 docs/livrables/rapport_performance/generer_pdf.py`). Reste pour M2-6: documentation d'infrastructure.
+
 ## Bilan du mandat de nuit du 02/12 (jusqu'à 6 h 00 le 03/12)
 
 Mandat: fusionner en automatique, ordre db, elk, ansible puis le reste; en cas d'attente de décision, laisser la branche
