@@ -236,9 +236,42 @@ la cible au moment de la migration si une version plus récente est sortie.
   - La restriction des origines (cf. « Fait ») ne concerne que les navigateurs: elle empêche une page d'une autre
     origine de lire les réponses de l'API ou d'envoyer les requêtes soumises au preflight. `curl`, un script ou un
     autre serveur ne sont pas concernés.
-  - À décider: besoin réel pour ce projet, puis solution (authentification avec Spring Security, ou accès à l'API
-    limité au niveau réseau ou proxy). Une authentification demande aussi des changements dans le front.
+  - **Décidé (03/12) : solution 2 ci-dessous, planifiée mais non développée.** Écartées : un mot de passe au proxy
+    (`basic_auth` de Caddy : secret partagé, aucun utilisateur) et un fournisseur d'identité OIDC (un service de plus
+    à exploiter, disproportionné ici).
   - Une correction devra avoir des tests qui échouent d'abord (requête sans identification refusée).
+
+### Plan : authentification par Spring Security avec session (non développé)
+
+Cible : un ou quelques comptes, page de connexion, cookie de session. Toute l'API est refusée sans identification,
+**lectures comprises** (données personnelles), sauf les sondes `actuator/health`. Estimation : 2 à 4 jours, non
+mesurée. Pas de rôles au départ.
+
+Une branche et une PR par étape ; la protection n'est activée qu'à l'étape 4, pour que `main` reste utilisable.
+
+1. **Back, désactivé par défaut** (`back/`) : `spring-boot-starter-security` (et `-test`), verrou Gradle ; propriété
+   `app.security.enabled=false` ; comptes lus d'un secret (empreinte bcrypt, jamais de mot de passe dans Git) ;
+   connexion, déconnexion, « qui suis-je » ; 401 sans redirection ; protection CSRF lisible par Angular (cookie
+   `XSRF-TOKEN`) ; cookie `HttpOnly`, `SameSite=Strict`, `Secure` hors dev. Tests, protection activée : anonyme → 401,
+   écriture sans jeton CSRF → 403, connecté → 200, santé → 200.
+2. **Sessions partagées** : Spring Session JDBC, table ajoutée par une migration Flyway (`V2__`). Sans cela, avec deux
+   instances du back, l'utilisateur est déconnecté au hasard. Test : session ouverte sur une instance, lue par l'autre.
+3. **Front** : page de connexion, déconnexion, garde sur les trois routes, intercepteur (401 → connexion), envoi des
+   cookies et du jeton CSRF. En développement, le front (4200) et le back (8080) sont sur des origines différentes :
+   préférer un proxy du serveur Angular vers `/api` à l'assouplissement de CORS. Tests Vitest et Playwright.
+4. **Secret et activation** (`deploy/`) : même chemin que le mot de passe de la base (`scripts/compose.sh`, secrets
+   Compose, Secret Kubernetes par Terraform, `user_data.sh.tftpl`, rôle Ansible). Activer en staging et production.
+5. **Adapter les appels à l'API** : test de fumée, bout en bout, charge k6, `elk_traffic.py`, `elk_check.py`,
+   `elk_sizing.py`, `check_logs.sh`, `test_replicas.sh`, `test_recovery.sh`, `scripts/ci/dev-run.sh` et `dev-app.sh`.
+   À faire dans la même PR que l'activation, sinon la CI échoue.
+6. **Avant toute mise en ligne** : HTTPS obligatoire, limitation des tentatives de connexion, journalisation des
+   échecs sans adresse électronique en clair ; mettre à jour `docs/SECURITE.md`, les livrables et la fiche
+   `environnements-orion`.
+
+Critères de fin : aucune donnée lisible ni modifiable sans connexion, en direct sur le back comme par le proxy ;
+connexion conservée pendant une mise à jour progressive ; CI et staging verts ; aucun secret dans Git ni les journaux.
+
+À trancher avant l'étape 1 : le nombre de comptes et qui les crée ; la durée d'une session.
 
 ## Fait
 

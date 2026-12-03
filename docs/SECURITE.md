@@ -54,7 +54,7 @@ hebdomadaire. Référence de départ (`v0.0.1`) : 90 vulnérabilités npm, dont 
 
 | Risque | État |
 |---|---|
-| **API sans authentification** : lecture et écriture de données personnelles par quiconque atteint le back (par le proxy `/api` du front compris) | en attente de décision (backlog) ; ne pas exposer sur Internet |
+| **API sans authentification** : lecture et écriture de données personnelles par quiconque atteint le back (par le proxy `/api` du front compris) | solution choisie et planifiée, non développée (backlog) ; ne pas exposer sur Internet |
 | Journaux : noms et numéros de téléphone non masqués ; adresses électroniques masquées par motif, en JSON seulement | à garder en tête avant de les centraliser (cf. `DEPLOIEMENT.md`, « Journaux ») |
 | Journaux : adresses IP gardées pour les analyses, en clair sur le disque, sans rotation réglée | données d'essai seulement jusqu'au chiffrement, à la conservation et aux droits prévus (cf. `ELK.md`) |
 | `main` sans protection : une PR en échec reste fusionnable | en attente de décision (réglage du dépôt) |

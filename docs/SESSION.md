@@ -79,7 +79,9 @@ confirmer l'abonnement aux alertes pour en vérifier la réception.
 
 **Scripts AWS (03/12, #120):** `scripts/aws/` (`source scripts/aws/env_credentials.sh [login]`, `diag_env.sh`, listes).
 Les originaux de l'utilisateur (`env_aws/`, `aws-diag-env.sh`) restent non suivis: ne pas les commiter. Une explication
-dev / staging / prod a été donnée à l'utilisateur; fiche `learning/` proposée, en attente de réponse.
+dev / staging / prod a été donnée à l'utilisateur, avec la fiche `learning/fiches/environnements-orion.html`.
+**Authentification de l'API (décision du 03/12):** solution Spring Security avec session, planifiée dans
+`docs/BACKLOG.md`, **à ne pas développer** sans nouvelle demande.
 
 ## Bilan du mandat de nuit du 02/12 (jusqu'à 6 h 00 le 03/12)
 
