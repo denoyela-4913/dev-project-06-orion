@@ -5,8 +5,8 @@ lang: fr
 ---
 
 > **Ce qui existe et ce qui n'existe pas.** La chaîne CI/CD et le code d'infrastructure sont en service et essayés. Il
-> n'y a **pas de production permanente** : la « production » de la chaîne est un cluster jetable, et les ressources AWS
-> sont créées pour un essai puis détruites. L'API n'a **pas d'authentification** : rien n'est exposé sur Internet.
+> n'y a **pas de production hébergée** : la « production » de la chaîne est un cluster jetable, une production d'essai
+> tourne sur le poste (minikube), et les ressources AWS sont créées pour un essai puis détruites. L'API n'a **pas d'authentification** : rien n'est exposé sur Internet.
 
 **Code de l'infrastructure (sans identifiants)** : <https://github.com/denoyela-4913/dev-project-06-orion>
 (dossiers `deploy/`, `.github/workflows/`, `scripts/`, fichier `Dockerfile`). Le sujet demandait GitLab ; GitHub et
@@ -147,6 +147,7 @@ dépôt depuis l'instance).
 | Développement | toute branche | Compose ou Helm, sur le poste ; kind en CI | `http://localhost:4280` | une instance, base en mémoire |
 | Staging | PR et `main` | Terraform et Helm (kind, jetable) ; Compose ou minikube sur le poste | `https://localhost:4443` en Compose | identique à la production, PostgreSQL |
 | Production (chaîne) | release GitHub | `promote.yml` : Terraform et Helm sur kind **jetable** | aucun accès permanent | mêmes empreintes que le staging ; installe, ne met pas à niveau |
+| Production d'essai (poste) | version choisie | Terraform, puis `deploy.sh` sur minikube | port-forward | conservée ; montées de version et retours arrière essayés le 03/12 |
 | Production (AWS, essai) | pré-version choisie | Terraform, puis Compose sur EC2 | tunnel Session Manager, `https://localhost:4443` | créée puis détruite |
 
 `scripts/check_parity.sh` fait échouer la CI si le staging et la production divergent (Helm, Terraform, Compose).
@@ -243,8 +244,11 @@ Semantic Versioning, calculé par `scripts/release.py` : `type!` ou `BREAKING CH
 | Kubernetes, pods jamais prêts | automatique | Helm `atomic` | état précédent conservé |
 | Kubernetes, test de santé en échec | automatique avec `deploy.sh` | `helm rollback` | test de déploiement |
 | Kubernetes, à la main | décision | `scripts/rollback.sh <espace>` | test de déploiement |
-| AWS | automatique si les images ne démarrent pas | `microcrm deploy` | conteneurs « healthy » ; **non essayé sur AWS** |
+| AWS | automatique si les images ne démarrent pas | `microcrm deploy` | conteneurs « healthy » ; essayé le 03/12 (5 s) |
 | Données | décision | `scripts/restore.sh` ou `microcrm restore` | lecture des données |
+
+Essayé le 03/12 sur la production d'essai : retour à la main en 26 s ; version à image inexistante annulée
+automatiquement après 125 s, donnée témoin conservée (`docs/DEPLOIEMENT.md`).
 
 Un retour arrière ne touche pas aux données : si la version a changé le schéma, il faut restaurer la sauvegarde (cas
 **non essayé**). `promote.yml` ne fait ni sauvegarde ni retour arrière après un test en échec.
@@ -277,7 +281,7 @@ Paramètres de chacun : `README.md`, « Référence des scripts », et l'en-têt
 | Objectif | Valeur | Statut |
 |---|---|---|
 | RPO (perte de données admise) | 24 h sur AWS | découle de la fréquence quotidienne ; la minuterie n'a pas été observée en service |
-| RTO (délai de reprise) | 1 h **proposé** | **jamais chronométré** |
+| RTO (délai de reprise) | 1 h **proposé** | mesuré par étapes le 03/12 : redémarrage moins d'une minute, restauration 19 s ; reconstruction complète non chronométrée |
 
 ### 7.7 Surveillance et alertes
 
@@ -289,7 +293,8 @@ Paramètres de chacun : `README.md`, « Référence des scripts », et l'en-têt
 | AWS Budgets | dépense avant crédits : 50 % atteints, ou prévision à 100 % | courriel |
 | GitHub | échec d'un workflow | notification, webhook facultatif |
 
-**Non vérifié** : le déclenchement réel des alarmes AWS et du budget. La mémoire et le disque de l'instance ne sont pas
+**Non vérifié** : la réception des courriels (le 03/12, l'action SNS d'une alarme forcée a été exécutée, abonnement non
+confirmé), le déclenchement naturel des alarmes et du budget. La mémoire et le disque de l'instance ne sont pas
 surveillés (agent CloudWatch absent). ELK n'est pas déployé sur le cloud.
 
 ## 8. Annexes
