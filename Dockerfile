@@ -30,7 +30,7 @@ FROM scratch AS front-dist
 
 COPY --from=front-build /src/dist/microcrm/browser /
 
-# Gradle 9.9.1 (celui du wrapper) avec JDK 21 (LTS, celui de build.gradle et de l'image d'exécution).
+# Gradle 9.9.2 (celui du wrapper) avec JDK 21 (LTS, celui de build.gradle et de l'image d'exécution).
 # `./gradlew` télécharge sa propre distribution: l'image apporte surtout le JDK.
 FROM gradle:9.9.2-jdk21@sha256:f8c4f7de6ec4f367cbf7fc46db08129ea6a6e9487995bb705c61fbc20f3bc545 AS back-build
 
