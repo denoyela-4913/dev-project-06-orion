@@ -4,7 +4,7 @@
 #
 # Vocabulaire : un « playbook » (ce fichier) dit sur quelles machines appliquer quels « rôles » ; un rôle (roles/<nom>/)
 # regroupe les tâches d'un sujet ; une tâche décrit un état voulu, qu'Ansible n'applique que s'il manque.
-# Dans un rôle : tasks/ (les tâches), defaults/ (valeurs par défaut), templates/ (fichiers à variables, Jinja2),
+# Dans un rôle : tasks/ (les tâches), defaults/ (valeurs par défaut, facultatif), templates/ (fichiers à variables, Jinja2),
 # handlers/ (actions lancées seulement si une tâche qui les « notify » a changé quelque chose).
 #
 # Ce playbook ne monte pas ELK : voir elk.yml (autre machine, plus grosse).
