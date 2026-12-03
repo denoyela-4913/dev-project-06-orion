@@ -57,6 +57,9 @@ restauration `pg_dump`, Ansible sur machine vierge) sont dans [`ANSIBLE.md`](ANS
 2. Outils : AWS CLI 2, greffon Session Manager, Terraform 1.17.
 3. Se connecter (`aws sso login`, ou le profil configuré), puis `export AWS_PROFILE=<profil>` et vérifier le compte :
    `aws sts get-caller-identity`. **Aucune clé dans le dépôt, dans un fichier du projet ou dans une conversation.**
+   Aides : `source scripts/aws/env_credentials.sh` (ajouter `login` si la session a expiré) et `scripts/aws/diag_env.sh`.
+   Les données personnelles restent hors de Git : session et compte dans `~/.aws/`, adresse d'alerte dans
+   `terraform.tfvars`, identifiants des ressources dans `terraform.tfstate` (les deux sont ignorés).
 4. `cp deploy/terraform/aws/terraform.tfvars.example deploy/terraform/aws/terraform.tfvars`, puis le compléter
    (fichier ignoré par Git). Empreintes : `gh release download vX.Y.Z --pattern images-digests.env -O -`.
    La dernière version **stable** est ancienne (v0.2.4, sans les journaux structurés) ; les pré-versions ont passé le
@@ -158,6 +161,25 @@ sauvegarde par la minuterie, `microcrm deploy` sur AWS, l'interdiction faite aux
 l'instance (réglage en place, non essayé), la charge, et le retour arrière quand une image se télécharge mais ne démarre
 pas.
 
+## Essai complet du 03/12
+
+| Essai sur AWS (03/12, v0.12.2) | Résultat |
+|---|---|
+| premier démarrage d'une instance neuve | **réussi sans intervention** en 94 s, aucun téléchargement à reprendre |
+| droits des fichiers (750 et 640, root) | conformes |
+| Ansible par-dessus ce démarrage | `changed=0` au second passage ; **défaut trouvé** (préfixe du registre oublié), corrigé (#119) et vérifié |
+| `microcrm backup` | 3 s |
+| passage en `0.12.1`, puis retour à la main en `0.12.2` | 31 s et 28 s, donnée témoin conservée |
+| image inexistante | retour arrière automatique en 5 s |
+| restauration d'une donnée supprimée | réussie en 19 s |
+| sauvegarde par le service de la minuterie | réussie (déclenchement manuel du service) |
+| arrêt puis redémarrage de l'instance | API disponible 29 s après le démarrage du système, données intactes |
+| alarme `processeur` forcée à `ALARM` | action SNS exécutée ; **réception du courriel non vérifiée** (abonnement non confirmé) |
+| `terraform destroy` | 25 ressources détruites, plus rien dans le compte |
+
+Charge : [`charge/README.md`](charge/README.md). Toujours non essayé : le déclenchement naturel des alarmes et du budget,
+la récupération de l'instance sur panne matérielle, la minuterie à son heure.
+
 ## Par rapport à l'étape « Cloud » du sujet
 
 | Demande | État |
@@ -167,7 +189,7 @@ pas.
 | sauvegarde et récupération | essayé sur AWS le 01/12 avec des données fictives |
 | résilience | récupération et redémarrage automatiques de l'instance ; **un seul serveur** : coupure en cas de panne ou de mise à jour |
 | scalabilité | **non assurée sur AWS** : une seule instance EC2, base comprise. En Kubernetes, deux instances du back |
-| tests de charge | faits sur minikube ([`charge/`](charge/README.md)), **pas sur AWS** |
+| tests de charge | faits sur minikube et sur AWS ([`charge/`](charge/README.md)) : saturation vers 380 req/s |
 | coûts | estimation ci-dessus, budget avec alerte |
 | infrastructure en code | Terraform |
 

@@ -33,6 +33,12 @@ ensuite): ni Docker, ni AWS CLI, ni outil `microcrm` au départ. `apt install an
 Après 70 s : front, back et base `healthy`, `/healthz` répond 200. `terraform destroy` : 25 ressources détruites (seau déjà
 vide). Reste non essayé: `elk.yml` (machine de 8 Gio) et le pare-feu.
 
+## Essai du 03/12 par-dessus le premier démarrage
+
+Instance AWS démarrée par le script de Terraform, puis `ansible-pull` : sans `microcrm_image_prefix`, `images.env` était
+réécrit sans registre et la recréation du back échouait (application restée en service). Corrigé (#119) : arrêt avant
+toute écriture, vérifié sur l'instance. Avec le préfixe : second passage `changed=0`.
+
 ## Contenu
 
 | Fichier | Rôle |
