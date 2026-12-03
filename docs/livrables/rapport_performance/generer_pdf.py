@@ -26,6 +26,7 @@ code { font-size: 9pt; }
 figure { margin: 8pt 0; break-inside: avoid; } figcaption { font-size: 9pt; color: #444; }
 img.capture { width: 100%; object-fit: cover; object-position: top; border: 1px solid #bbb; }
 img.basse { aspect-ratio: 1600 / 1000; } img.haute { aspect-ratio: 1600 / 1420; }
+img.k6-resume { aspect-ratio: 1350 / 575; } img.k6-graphes { aspect-ratio: 1400 / 1000; }
 </style>"""
 
 
