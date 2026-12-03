@@ -27,18 +27,31 @@ Calculées à partir de l'historique réel de GitHub (collecte du 03/12 ; défin
 
 | Métrique | Production | Staging |
 |---|---|---|
-| Déploiements observés (réussis) | 1 (1) | 28 (27) sur 5,23 jours |
-| **Fréquence de déploiement** | non mesurable (un seul) | 5,16 par jour |
-| **Délai de livraison** (médiane) | 1,27 h (6 commits) | 0,81 h (130 commits) |
-| **Taux d'échec des changements** | 0 % (0 sur 1) | 3,6 % (1 sur 28) |
+| Déploiements observés (réussis) | 7 (7) sur 5,74 jours | 31 (30) sur 5,86 jours |
+| **Fréquence de déploiement** | 1,22 par jour | 5,12 par jour |
+| **Délai de livraison** (médiane) | 48,66 h (139 commits) | 0,81 h (139 commits) |
+| **Taux d'échec des changements** | 0 % (0 sur 7) | 3,2 % (1 sur 31) |
 | **Temps de rétablissement** | non mesurable (aucun incident déclaré) | non mesurable (aucun incident déclaré) |
 
-CI sur `main` : 86 exécutions terminées, 5 en échec, durée médiane 3,4 min (une exécution complète récente dure 12 à
-13 min). La reprise après le seul échec de staging a pris moins d'une minute (indicateur voisin, pas un temps de
-rétablissement).
+CI sur `main` : 89 exécutions terminées, 5 en échec, durée médiane 3,6 min (une exécution complète récente dure 12 à
+13 min).
 
-**Ces valeurs sont une démonstration, pas une évaluation de performance** : un seul déploiement en production, sur un
-cluster jetable ; une période de staging courte et très intense ; aucun incident déclaré.
+**Ces valeurs sont une démonstration, pas une évaluation de performance** : six des sept mises en production ont été
+faites en moins d'une heure le 03/12, chacune sur un cluster jetable. Le délai de production est long parce que les
+commits ont attendu une promotion depuis le 27/11. Aucun incident n'est déclaré.
+
+### Montées de version et retours arrière
+
+Sur une production conservée (minikube), distincte des mesures DORA ci-dessus :
+
+| Étape (03/12, heure de Paris) | Résultat |
+|---|---|
+| installation de `0.9.0` (Terraform), donnée témoin écrite | réussie |
+| montées en `0.10.0`, puis `0.11.0` (`deploy.sh`) | sauvegarde, mise à jour, test réussis |
+| **retour arrière 1**, à la main (`rollback.sh`), vers `0.10.0` | réussi en 26 s, vérification comprise |
+| montées en `0.11.0`, `0.12.0`, `0.12.1` | réussies |
+| **retour arrière 2**, automatique : image du back inexistante | version refusée après 125 s (sauvegarde et attente comprises), `0.12.1` conservée |
+| montée en `0.12.2` | réussie |
 
 ![Tableau de bord DORA (relevé du 01/12, avant la collecte ci-dessus)](captures/microcrm-dora.png){.capture .haute}
 
@@ -147,6 +160,23 @@ d'une seconde, p95 sous 10 ms ensuite).
 
 ![Graphiques k6 d'un essai de démarrage à froid](captures/k6-chauffe.png){.capture .k6-graphes}
 
+### Sur AWS (t3.small, une instance)
+
+| Injecteur | Utilisateurs | Durée | Débit | Échecs | p95 | p99 |
+|---|---|---|---|---|---|---|
+| sur l'instance | 10 | 5 min | 93 req/s | 0 % | 16 ms | 43 ms |
+| sur l'instance | 30 | 5 min | 272 req/s | 0 % | 25 ms | 45 ms |
+| sur l'instance | 60 | 5 min | 387 req/s | 0 % | 129 ms | 190 ms |
+| sur l'instance | 90 | 2 min | 378 req/s | 0 % | 346 ms | 468 ms |
+| poste, par le tunnel | 10 | 2 min | 33 req/s | 0 % | 480 ms | 680 ms |
+| poste, par le tunnel | 30 | 2 min | 37 req/s | 0 % | 1,8 s | 2,4 s |
+| poste, par le tunnel | 60 | 2 min | 38 req/s | 0 % | 3,6 s | 4,4 s |
+
+La machine sature vers **380 à 390 requêtes par seconde** (injecteur compris sur la machine), sans aucun échec. Par le
+tunnel d'administration, c'est le tunnel qui limite (38 req/s).
+
+![Graphiques k6 sur AWS, 90 utilisateurs](captures/k6-aws-90.png){.capture .k6-graphes}
+
 Détail, conditions et toutes les captures : `docs/charge/README.md`.
 
 ## 6. Cloud, sauvegarde et reprise
@@ -154,12 +184,16 @@ Détail, conditions et toutes les captures : `docs/charge/README.md`.
 | Élément | État vérifié |
 |---|---|
 | AWS (Terraform) | EC2, S3 versionné et chiffré, alarmes, budget ; aucun port entrant, accès par Session Manager |
-| Sauvegarde et restauration | `pg_dump` vers S3 puis `pg_restore`, essayées sur AWS ; application saine ensuite |
-| Configuration (Ansible) | sur machine AWS vierge : 13 changements au premier passage, **0 au second** |
+| Sauvegarde et restauration | sauvegarde en 3 s, restauration en 19 s sur AWS (données d'essai) |
+| Configuration (Ansible) | sur machine AWS vierge le 02/12 : 13 changements puis **0** ; le 03/12 par-dessus le premier démarrage : **0** |
+| Premier démarrage et redémarrage | instance neuve prête sans intervention (94 s) ; après arrêt, API 29 s après le démarrage |
+| Version et retour arrière sur AWS | changement de version en 30 s ; image inexistante annulée en 5 s |
 | Disponibilité en Kubernetes | perte d'un pod et mise à jour sans requête échouée |
+| Retour arrière en Kubernetes | à la main et automatique, essayés sur une production conservée (03/12) |
 | Nettoyage | ressources détruites par `terraform destroy` après chaque essai |
 
-**Non vérifié :** tests de charge **sur AWS**, redémarrage de l'instance, déclenchement des alertes, ELK sur le cloud.
+**Non vérifié :** réception des courriels d'alerte (action SNS exécutée, abonnement non confirmé), déclenchement naturel
+des alarmes et du budget, ELK sur le cloud.
 
 ## 7. Gains obtenus
 
@@ -185,13 +219,13 @@ les centiles ; une requête perdue pendant la mise à jour progressive (arrêt e
 
 | Priorité | Recommandation | Pourquoi |
 |---|---|---|
-| Haute | Rejouer le déploiement AWS et Ansible avec les droits resserrés | la correction n'a été vérifiée que par les tests et la CI |
+| Haute | Confirmer l'abonnement aux alertes et vérifier la réception | aucune alerte n'a encore été reçue |
 | Haute | Choisir un hébergement permanent | les métriques de production n'ont pas de sens sur un cluster jetable |
 | Haute | Déclarer les incidents réels et les retours arrière | sans eux, ni temps de rétablissement ni taux d'échec crédible |
 | Haute | Avant toute donnée réelle : chiffrer disque, sauvegardes et état Terraform ; fixer les durées de conservation | données personnelles ; le mot de passe de la base est dans l'état |
-| Haute | Alertes (erreurs 5xx, disque, ingestion arrêtée) et sonde de disponibilité, essayées | les alarmes AWS n'ont jamais été déclenchées |
+| Haute | Alertes sur les erreurs 5xx, le disque, l'ingestion arrêtée, et sonde de disponibilité | AWS ne surveille que l'état de la machine et le processeur |
 | Moyenne | Relever la requête CPU du back (500m proposé) **avant** d'ajouter un HPA, puis l'essayer sous charge | à 250m, un HPA à 70 % doublerait les instances dès 75 utilisateurs sans besoin |
-| Moyenne | Chercher le point de rupture avec un injecteur séparé, y compris sur AWS, et mesurer les écritures | la capacité réelle est inconnue |
+| Moyenne | Chercher le point de rupture avec un injecteur séparé, puis mesurer les écritures | sur AWS, l'injecteur partageait la machine |
 | Moyenne | Répondre 400 ou 404, et non 500, à un identifiant non numérique | une erreur du client est comptée comme une panne |
 | Moyenne | Mesurer processeur et mémoire dans ELK (Metricbeat) | non couverts par les journaux |
 | Basse | Programmer la collecte DORA | elle est lancée à la main |
@@ -199,7 +233,7 @@ les centiles ; une requête perdue pendant la mise à jour progressive (arrêt e
 ## 9. Limites
 
 - Aucun utilisateur réel ; environnements jetables ; une seule instance de base (point de panne unique).
-- Les tests de charge sont en lecture seule, sur un seul poste, injecteur compris.
+- Les tests de charge sont en lecture seule ; l'injecteur partageait le poste (minikube) ou l'instance (AWS).
 - ELK n'a été essayé qu'avec Docker Compose : ni Kubernetes, ni installation permanente.
 - Par un port publié de Docker Desktop, l'adresse du visiteur est perdue avant l'application ; le réglage derrière un
   proxy n'a été essayé qu'avec un proxy simulé.

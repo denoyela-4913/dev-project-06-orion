@@ -127,7 +127,8 @@ déploiement. Voir la documentation d'infrastructure, § 7.
 
 Deux instances fixes du front et du back. Le chart refuse une configuration dont les connexions dépasseraient la limite
 de la base. **Pas d'autoscaling (HPA)** : la requête CPU du back (250m) est trop basse ; la relever (500m proposé),
-puis essayer un HPA sous charge. Mesures : jusqu'à 1 454 requêtes par seconde sans échec sur minikube, sans saturation
+puis essayer un HPA sous charge. Mesures : une instance AWS t3.small sature vers 380 requêtes par seconde ; jusqu'à
+1 454 sans échec sur minikube, sans saturation
 atteinte.
 
 ### 3.4 Mises à jour
