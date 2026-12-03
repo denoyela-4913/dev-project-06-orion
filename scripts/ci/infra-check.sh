@@ -76,7 +76,7 @@ export ANSIBLE_COLLECTIONS_PATH="$ansible_env/collections"
 (
   cd deploy/ansible
   export PATH="$ansible_env/bin:$PATH"
-  for playbook in site.yml elk.yml; do ansible-playbook --syntax-check "$playbook"; done
+  for playbook in application.yml elk.yml; do ansible-playbook --syntax-check "$playbook"; done
   ansible-lint
 )
 end

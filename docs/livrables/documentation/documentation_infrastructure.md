@@ -161,7 +161,7 @@ deploy/helm/microcrm/       chart ; values.yaml, values-prodlike.yaml, un fichie
 deploy/terraform/modules/   platform (espace de noms, quota), database (PostgreSQL), microcrm (release Helm)
 deploy/terraform/environments/{dev,staging,production}/    un dossier et un état par environnement
 deploy/terraform/aws/       réseau, instance, S3, alarmes, budget ; tests/ (fournisseur simulé)
-deploy/ansible/             site.yml (docker, aws_cli, microcrm, sauvegarde, durcissement), elk.yml
+deploy/ansible/             application.yml (docker, aws_cli, microcrm, sauvegarde, durcissement), elk.yml
 deploy/elk/                 Elasticsearch, Logstash, Kibana, Filebeat
 ```
 

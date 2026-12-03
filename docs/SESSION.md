@@ -5,6 +5,13 @@ lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `
 
 **Dernière mise à jour: 03/12/2026**
 
+## 03/12 : commentaires Ansible et renommage
+
+Playbooks et rôles de `deploy/ansible/` commentés (aucune tâche modifiée) ; `site.yml` renommé `application.yml`.
+Syntaxe et `ansible-lint` réussis ; pas d'essai sur une machine. **Constats à trancher :** variables jamais lues
+(`roles/docker/defaults`, `roles/elk/defaults`), handler du noyau jamais notifié (Ansible ne règle pas
+`vm.max_map_count`), `inventory/hosts.yml` non référencé.
+
 ## Suite du 02/12 au matin (mandat étendu jusqu'à 10 h 00)
 
 Décisions de l'utilisateur: exceptions Trivy justifiées pour le module AWS accordées; étapes 3 à 5 du plan PostgreSQL à
@@ -92,7 +99,7 @@ de côté. Fiches, flashcards et TD au fil de l'eau; fiche sur les ports.
 - #87 fiche, cartes et PDF/CSV sur les **ports** (dev, staging, production, ELK, AWS, CI).
 - #88 correctif OpenSSL dans les images (le job `scan` échouait pour toutes les PR).
 - #90 base **PostgreSQL** du back: pilote, Flyway, schéma, Testcontainers, job `test-postgres` (étape 1 du plan).
-- #91 **Ansible**: `deploy/ansible/` (`site.yml`, `elk.yml`, six rôles), contrôle dans `infra-check`, [`ANSIBLE.md`](ANSIBLE.md),
+- #91 **Ansible**: `deploy/ansible/` (`site.yml`, devenu `application.yml` ; `elk.yml`, six rôles), contrôle dans `infra-check`, [`ANSIBLE.md`](ANSIBLE.md),
   fiches mises à jour, TD.
 - #95 correctif zlib (CVE-2026-4738) dans l'image front: nouvelle alerte Trivy apparue pendant la nuit.
 - #96 **PostgreSQL séparé dans le Compose** de staging et de production (étape 2), fiche A4, cartes, TD.

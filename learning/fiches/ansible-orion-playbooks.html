@@ -43,20 +43,20 @@
 <h1>Ansible : vocabulaire, playbooks d'Orion et tests</h1>
 <p class="sub">Fiche du 01/12/2026. Précédente : « Ansible dans Orion : ce qui change dans l'installation ».</p>
 
-<div class="warn"><b>État au 02/12 :</b> <code>site.yml</code>, <code>elk.yml</code> et les rôles <code>docker</code>, <code>aws_cli</code>, <code>microcrm</code>, <code>sauvegarde</code>, <code>durcissement</code>, <code>elk</code> existent dans <code>deploy/ansible/</code> (voir <code>docs/ANSIBLE.md</code>). Pas encore essayés sur une machine ; <code>deploy.yml</code>, <code>restaurer.yml</code> et le rôle <code>filebeat</code> restent à écrire.</div>
+<div class="warn"><b>État au 02/12 :</b> <code>application.yml</code>, <code>elk.yml</code> et les rôles <code>docker</code>, <code>aws_cli</code>, <code>microcrm</code>, <code>sauvegarde</code>, <code>durcissement</code>, <code>elk</code> existent dans <code>deploy/ansible/</code> (voir <code>docs/ANSIBLE.md</code>). Pas encore essayés sur une machine ; <code>deploy.yml</code>, <code>restaurer.yml</code> et le rôle <code>filebeat</code> restent à écrire.</div>
 
 <div class="key"><b>L'essentiel :</b> un <b>playbook</b> est un fichier YAML (<i>YAML Ain't Markup Language</i>) qui liste des <b>tâches</b>. Chaque tâche
 appelle un <b>module</b> (installer un paquet, copier un fichier, démarrer un service) qui <b>compare</b> l'état réel à l'état voulu et
 ne modifie que s'il y a un écart. Pas d'agent à installer : Ansible est un programme qui s'exécute là où on le lance.</div>
 
 <h2>1. Le dépôt, et ce qui se passe à chaque passage</h2>
-<svg viewBox="0 0 720 282" role="img" aria-label="À gauche l'arborescence proposée deploy/ansible ; à droite le déroulement d'un passage : récupérer le dépôt, lire site.yml, comparer chaque tâche, bilan ok ou changed">
+<svg viewBox="0 0 720 282" role="img" aria-label="À gauche l'arborescence proposée deploy/ansible ; à droite le déroulement d'un passage : récupérer le dépôt, lire application.yml, comparer chaque tâche, bilan ok ou changed">
   <defs>
     <marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f1b18"/></marker>
   </defs>
   <rect class="box vm" x="2" y="6" width="300" height="270" rx="6"/>
   <text class="t" x="12" y="24">deploy/ansible/  (proposé)</text>
-  <text class="m" x="12" y="44">site.yml</text><text class="s" x="120" y="44">joue tous les rôles, dans l'ordre</text>
+  <text class="m" x="12" y="44">application.yml</text><text class="s" x="120" y="44">joue tous les rôles, dans l'ordre</text>
   <text class="m" x="12" y="60">deploy.yml</text><text class="s" x="120" y="60">mise à jour, avec retour arrière</text>
   <text class="m" x="12" y="76">restaurer.yml</text><text class="s" x="120" y="76">restauration, avec confirmation</text>
   <text class="m" x="12" y="92">elk.yml</text><text class="s" x="120" y="92">la machine ELK (rôles docker, elk)</text>
@@ -74,7 +74,7 @@ ne modifie que s'il y a un écart. Pas d'agent à installer : Ansible est un pro
   <rect class="box an" x="342" y="6" width="376" height="38" rx="6"/>
   <text class="t" x="530" y="22" text-anchor="middle">① ansible-pull récupère le dépôt (git)</text><text class="s" x="530" y="37" text-anchor="middle">à un commit précis, sur le serveur lui-même</text>
   <rect class="box an" x="342" y="62" width="376" height="38" rx="6"/>
-  <text class="t" x="530" y="78" text-anchor="middle">② Il lit site.yml, rôle après rôle, tâche après tâche</text><text class="s" x="530" y="93" text-anchor="middle">chaque tâche appelle un module</text>
+  <text class="t" x="530" y="78" text-anchor="middle">② Il lit application.yml, rôle après rôle, tâche après tâche</text><text class="s" x="530" y="93" text-anchor="middle">chaque tâche appelle un module</text>
   <rect class="box an" x="342" y="118" width="376" height="38" rx="6"/>
   <text class="t" x="530" y="134" text-anchor="middle">③ Le module compare l'état réel à l'état voulu</text><text class="s" x="530" y="149" text-anchor="middle">ex. : docker.io est-il installé ? le fichier a-t-il le bon contenu ?</text>
   <path class="flow" d="M530 44V60"/><path class="flow" d="M530 100V116"/>
@@ -90,7 +90,7 @@ ne modifie que s'il y a un écart. Pas d'agent à installer : Ansible est un pro
 <table>
   <tr><th style="width:30mm">Terme</th><th style="width:78mm">Sens</th><th>Exemple Orion</th></tr>
   <tr><td><b>Inventaire</b></td><td>la liste des machines visées</td><td>ici, seulement la machine elle-même (<code>localhost</code>)</td></tr>
-  <tr><td><b>Playbook, play</b></td><td>fichier YAML : sur quelles machines, quels rôles ou tâches</td><td><code>site.yml</code></td></tr>
+  <tr><td><b>Playbook, play</b></td><td>fichier YAML : sur quelles machines, quels rôles ou tâches</td><td><code>application.yml</code></td></tr>
   <tr><td><b>Tâche, module</b></td><td>une action ; le module (<code>apt</code>, <code>copy</code>, <code>template</code>, <code>systemd</code>) la réalise</td><td>installer <code>docker.io</code></td></tr>
   <tr><td><b>Rôle</b></td><td>un dossier réutilisable : tâches, gabarits, valeurs par défaut</td><td><code>roles/microcrm/</code></td></tr>
   <tr><td><b>Handler</b></td><td>action déclenchée <b>seulement si</b> une tâche a modifié quelque chose, jouée à la fin</td><td>recharger systemd après un nouveau service</td></tr>
@@ -103,10 +103,10 @@ ne modifie que s'il y a un écart. Pas d'agent à installer : Ansible est un pro
 <div>
 <h2>3. Commandes (indicatives)</h2>
 <table>
-  <tr><td><code>ansible-pull -U &lt;dépôt&gt; -C &lt;commit&gt; -i deploy/ansible/inventory.ini deploy/ansible/site.yml</code></td></tr>
-  <tr><td><code>ansible-playbook --syntax-check site.yml</code> : syntaxe</td></tr>
+  <tr><td><code>ansible-pull -U &lt;dépôt&gt; -C &lt;commit&gt; -i deploy/ansible/inventory.ini deploy/ansible/application.yml</code></td></tr>
+  <tr><td><code>ansible-playbook --syntax-check application.yml</code> : syntaxe</td></tr>
   <tr><td><code>ansible-lint</code> : bonnes pratiques</td></tr>
-  <tr><td><code>ansible-playbook --check --diff site.yml</code> : montre sans appliquer</td></tr>
+  <tr><td><code>ansible-playbook --check --diff application.yml</code> : montre sans appliquer</td></tr>
   <tr><td><code>-e confirmer=oui</code> : variable exigée par <code>restaurer.yml</code></td></tr>
 </table>
 </div>

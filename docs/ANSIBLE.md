@@ -4,6 +4,9 @@
 `infra-check`) et **essayés sur une instance AWS** (voir « Essai d'idempotence »). Le serveur AWS d'origine, créé par le
 script de démarrage Terraform, a été détruit après l'essai.
 
+Le playbook de l'application, `site.yml` pendant les essais ci-dessous, s'appelle `application.yml` depuis le 03/12 :
+`site.yml` désigne par convention un playbook qui importe tous les autres, ce qu'il ne fait pas (ELK est à part).
+
 ## Essai d'idempotence (02/12/2026, AWS eu-north-1, instance t3.small Ubuntu 24.04)
 
 Installation d'Ansible par `apt install ansible` (ansible-core 2.16.3, collection `community.general` incluse), puis, deux
@@ -43,7 +46,7 @@ toute écriture, vérifié sur l'instance. Avec le préfixe : second passage `ch
 
 | Fichier | Rôle |
 |---|---|
-| `site.yml` | machine de l'application : `docker`, `aws_cli`, `microcrm`, `sauvegarde`, `durcissement` |
+| `application.yml` | machine de l'application : `docker`, `aws_cli`, `microcrm`, `sauvegarde`, `durcissement` |
 | `elk.yml` | machine d'ELK : `docker`, `elk` |
 | `group_vars/all.yml` | valeurs communes ; **aucun secret** (dépôt public) |
 | `roles/*` | un rôle par sujet (tâches, gabarits, handlers) |
@@ -52,7 +55,7 @@ toute écriture, vérifié sur l'instance. Avec le préfixe : second passage `ch
 ## Choix et justifications
 
 - **`ansible-pull`, sans SSH** : le serveur AWS n'a aucun port entrant (`docs/AWS.md`). La machine récupère le dépôt à un
-  commit fixé et se configure elle-même : `ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini deploy/ansible/site.yml
+  commit fixé et se configure elle-même : `ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini deploy/ansible/application.yml
   -e microcrm_front_digest=… -e microcrm_back_digest=… -e microcrm_bucket=… -e microcrm_image_prefix=ghcr.io/<propriétaire>/<dépôt>/`.
   Avec des empreintes, le préfixe est obligatoire : le rôle s'arrête sans lui, avant d'écrire quoi que ce soit.
 - **Reprises bornées** (`download_retries`, `download_delay`) sur `apt` et `snap` : le magasin snap a échoué au premier

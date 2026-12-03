@@ -158,4 +158,4 @@ R: Un module `command` est toujours « changed » sinon. `up -d` n'écrit « Sta
 ---
 
 Q: Comment la CI contrôle-t-elle les playbooks ?
-R: Le job `infra-check` installe `ansible-core` et `ansible-lint` aux versions fixées dans un environnement jetable, puis lance `--syntax-check` sur `site.yml` et `elk.yml`, et `ansible-lint`.
+R: Le job `infra-check` installe `ansible-core` et `ansible-lint` aux versions fixées dans un environnement jetable, puis lance `--syntax-check` sur `application.yml` et `elk.yml`, et `ansible-lint`.
