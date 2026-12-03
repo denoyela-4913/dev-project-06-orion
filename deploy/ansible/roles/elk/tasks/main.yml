@@ -1,4 +1,6 @@
 ---
+# Rôle elk : prépare les secrets puis démarre la pile ELK, en s'appuyant sur scripts/elk.sh.
+# `creates` : la première commande est sautée si le fichier indiqué existe déjà.
 # Les mots de passe et certificats sont créés par scripts/elk.sh sur la machine (deploy/elk/.env, non suivi par Git).
 # Ils ne passent ni par le dépôt (public) ni par Ansible : aucun secret à chiffrer.
 - name: Mots de passe et certificats d'ELK

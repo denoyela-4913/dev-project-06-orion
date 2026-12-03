@@ -1,5 +1,6 @@
 ---
-# Rejoue `up` au prochain passage : une modification de fichier suffit à recréer les conteneurs concernés.
+# Message d'information seulement : ce handler ne redémarre rien. C'est la tâche « Application démarrée »
+# (`docker compose up`) qui recrée les conteneurs dont la configuration a changé.
 - name: Redémarrer l'application
   ansible.builtin.debug:
     msg: Fichiers modifiés ; la tâche « Application démarrée » recrée les conteneurs.

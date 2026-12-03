@@ -1,4 +1,5 @@
 ---
+# ATTENTION : aucune tâche ne notifie ce handler, il ne s'exécute jamais.
 - name: Recharger les réglages du noyau
   become: true
   ansible.builtin.command: sysctl --system

@@ -1,12 +1,21 @@
 ---
 # Configure la machine de l'application. Rejouable : un second passage ne doit rien changer (changed=0).
 # Lancement sur la machine : ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini deploy/ansible/site.yml
+#
+# Vocabulaire : un « playbook » (ce fichier) dit sur quelles machines appliquer quels « rôles » ; un rôle (roles/<nom>/)
+# regroupe les tâches d'un sujet ; une tâche décrit un état voulu, qu'Ansible n'applique que s'il manque.
+# Dans un rôle : tasks/ (les tâches), defaults/ (valeurs par défaut), templates/ (fichiers à variables, Jinja2),
+# handlers/ (actions lancées seulement si une tâche qui les « notify » a changé quelque chose).
+#
+# Ce playbook ne monte pas ELK : voir elk.yml (autre machine, plus grosse).
+# Variables : group_vars/all.yml, complétées au lancement par -e (empreintes des images, seau S3, préfixe d'images).
 - name: Application MicroCRM
-  hosts: orion
-  become: true
+  hosts: orion # groupe défini dans inventory.ini : la machine locale
+  become: true # tâches exécutées en root (paquets, services, fichiers sous /etc et /opt)
+  # L'ordre compte : chaque rôle s'appuie sur ceux qui le précèdent.
   roles:
-    - docker
-    - aws_cli
-    - microcrm
-    - sauvegarde
-    - durcissement
+    - docker # Docker et Compose
+    - aws_cli # outil `aws`, seulement si un seau S3 est donné
+    - microcrm # fichiers, secret de la base, puis démarrage de l'application
+    - sauvegarde # sauvegarde quotidienne (service et minuterie systemd)
+    - durcissement # mises à jour de sécurité automatiques

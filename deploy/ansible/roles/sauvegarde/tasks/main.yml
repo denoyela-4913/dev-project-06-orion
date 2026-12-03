@@ -1,4 +1,7 @@
 ---
+# Rôle sauvegarde : planifie `microcrm backup` avec systemd. Le service dit quoi lancer, la minuterie dit quand
+# (chaque jour à 2 h UTC ; `Persistent` rattrape une échéance manquée, machine éteinte).
+# Les deux fichiers sont toujours installés ; la minuterie n'est activée que si un seau S3 est donné.
 - name: Service de sauvegarde
   ansible.builtin.copy:
     dest: /etc/systemd/system/microcrm-backup.service
@@ -30,6 +33,8 @@
       WantedBy=timers.target
   notify: Recharger systemd
 
+# Les handlers passent normalement en fin de playbook : `flush_handlers` les exécute ici, car systemd doit avoir lu
+# les nouveaux fichiers avant l'activation.
 - name: Recharger systemd maintenant, avant d'activer la minuterie
   ansible.builtin.meta: flush_handlers
 

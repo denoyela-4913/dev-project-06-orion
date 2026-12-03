@@ -1,4 +1,6 @@
 ---
+# Rôle aws_cli : installe la commande `aws`, que l'outil `microcrm` utilise pour les sauvegardes vers S3.
+# Sauté si aucun seau n'est donné.
 - name: Outil AWS (snap), téléchargement retenté
   community.general.snap:
     name: aws-cli
