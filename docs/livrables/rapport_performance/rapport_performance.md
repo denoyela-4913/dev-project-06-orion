@@ -1,57 +1,81 @@
 ---
 title: "MicroCRM (Orion) : rapport de performance et de sécurité"
-subtitle: "Version préliminaire du 01/12/2026"
+subtitle: "Version du 03/12/2026"
 lang: fr
 ---
 
-> **Début de rapport**, rédigé à la fin de l'étape « monitoring ». Il sera complété à la finalisation. Les graphiques
-> d'application reposent sur un **trafic d'essai** et des essais automatisés : il n'y a pas d'utilisateurs réels.
+> Les mesures viennent de la chaîne CI/CD, de SonarQube Cloud et d'essais sur des environnements **jetables** (poste de
+> développement, clusters de test, instances AWS détruites après essai). Il n'y a **ni utilisateurs réels ni production
+> permanente** : ce rapport montre ce qui a été vérifié, pas la performance d'un service en exploitation.
 
 ## 1. Synthèse du projet
 
-MicroCRM (front Angular servi par Caddy, back Java Spring Boot) dispose d'une chaîne CI/CD sur GitHub Actions
-(acceptée par le mentor à la place de GitLab CI) : tests, couverture, SonarQube Cloud, analyse de sécurité, images,
-déploiement vérifié sur un cluster Kubernetes jetable, versions publiées. Le monitoring ajouté : journaux structurés,
-pile ELK 9.5.7 (Elasticsearch, Logstash, Kibana, Filebeat) avec TLS et droits par usage, trois tableaux de bord et la
-collecte des métriques DORA. Avancement par étape : `docs/suivi/`.
+MicroCRM est un front Angular servi par Caddy, un back Java Spring Boot et une base PostgreSQL. Le projet apporte :
+
+- une **chaîne CI/CD** sur GitHub Actions (acceptée par le mentor à la place de GitLab CI) : tests, couverture, SonarQube
+  Cloud, analyse de sécurité, images, déploiement vérifié sur un cluster jetable, versions publiées ;
+- une **infrastructure décrite en code** : Docker Compose, chart Helm, Terraform (Kubernetes et AWS), playbooks Ansible ;
+- une **base PostgreSQL** sauvegardée et restaurée, et **deux instances** du back et du front, mises à jour sans coupure ;
+- un **monitoring** : journaux structurés, pile ELK 9.5.7 avec TLS et droits par usage, tableaux de bord, métriques DORA ;
+- des **tests de charge** rejouables (k6).
+
+Avancement par étape : `docs/suivi/`.
 
 ## 2. Métriques DORA
 
-Calculées à partir de l'historique réel de GitHub (collecte du 01/12 ; définitions : `docs/DORA.md`).
+Calculées à partir de l'historique réel de GitHub (collecte du 03/12 ; définitions : `docs/DORA.md`).
 
 | Métrique | Production | Staging |
 |---|---|---|
-| Déploiements observés (tous réussis) | 1 | 14 |
-| **Fréquence de déploiement** | non mesurable (un seul) | 3,77 par jour sur 3,71 jours |
-| **Délai de livraison** (médiane) | 1,27 h (6 commits) | 0,52 h (62 commits) |
-| **Taux d'échec des changements** | 0 % (0 sur 1) | 0 % (0 sur 14) |
-| **Temps de rétablissement** | non mesurable | non mesurable |
+| Déploiements observés (réussis) | 1 (1) | 28 (27) sur 5,23 jours |
+| **Fréquence de déploiement** | non mesurable (un seul) | 5,16 par jour |
+| **Délai de livraison** (médiane) | 1,27 h (6 commits) | 0,81 h (130 commits) |
+| **Taux d'échec des changements** | 0 % (0 sur 1) | 3,6 % (1 sur 28) |
+| **Temps de rétablissement** | non mesurable (aucun incident déclaré) | non mesurable (aucun incident déclaré) |
 
-**Ces valeurs sont une démonstration, pas une évaluation de performance.** Un seul déploiement en production, sur un
-cluster jetable ; son délai part de la version précédente, qui n'était pas en production, et il est probablement
-sous-estimé. La période de staging est courte et intense. Aucun incident n'est déclaré : 0 % d'échec ne prouve pas
-l'absence de défauts, et plusieurs défauts d'ELK ont été trouvés et corrigés le jour même hors de ces chiffres.
+CI sur `main` : 86 exécutions terminées, 5 en échec, durée médiane 3,4 min (une exécution complète récente dure 12 à
+13 min). La reprise après le seul échec de staging a pris moins d'une minute (indicateur voisin, pas un temps de
+rétablissement).
 
-![Tableau de bord DORA](captures/microcrm-dora.png){.capture .haute}
+**Ces valeurs sont une démonstration, pas une évaluation de performance** : un seul déploiement en production, sur un
+cluster jetable ; une période de staging courte et très intense ; aucun incident déclaré.
+
+![Tableau de bord DORA (relevé du 01/12, avant la collecte ci-dessus)](captures/microcrm-dora.png){.capture .haute}
 
 ## 3. Résultats des tests et couverture
 
-Relevés sur la CI de `main` (run 46623522377, 01/12).
+CI de `main` du 03/12 (run 47088620770, réussie) ; tests du back recomptés sur le poste le 03/12.
 
 | Tests | Nombre réussi |
 |---|---|
 | Front (Vitest) | 59 |
-| Back (JUnit) | 47 |
-| Scripts (Python ; relevé sur ce run) | 73 |
+| Back (JUnit, `./gradlew test`) | 48 |
+| Scripts (Python) | 90 |
 | Bout en bout (Playwright) | 5 |
+
+S'y ajoutent, en CI : tests sur PostgreSQL, test de la pile Compose, tests Terraform, déploiement sur Kubernetes (kind)
+avec sauvegarde, restauration, retour arrière, perte d'un pod et mise à jour sans coupure.
 
 | Couverture | Contrôle du projet (seuil 80 %) | SonarQube Cloud |
 |---|---|---|
 | Front | 97,7 % (261/267) | 95,6 % |
 | Back | 91,8 % (102/111) | 91,9 % |
 
-Les deux outils ne calculent pas exactement sur le même périmètre. SonarQube Cloud, sur les trois projets (front, back,
-infrastructure) : 0 bug, 0 vulnérabilité, 0 défaut de code signalé, contrôles qualité réussis.
+**SonarQube Cloud au 03/12.** Front, back et infrastructure : 0 bug, 0 vulnérabilité, **contrôle qualité réussi** sur
+les trois projets.
+
+Le contrôle de l'infrastructure était en échec le matin même (11 vulnérabilités sur le code ajouté le 02/12) :
+
+| Signalement | Nombre | Décision |
+|---|---|---|
+| Fichiers de l'application lisibles par tous les comptes de la machine | 5 | **corrigé** : réservés à root (750 et 640), avec un test |
+| Unités systemd et réglage d'APT lisibles par tous | 3 | accepté : droits usuels du système, aucun secret |
+| Adresse publique de l'instance AWS | 1 | accepté : sorties seulement, aucune règle entrante |
+| Pas de journal d'accès au compartiment des sauvegardes | 1 | accepté pour des données d'essai ; à activer avant toute donnée réelle |
+| Sujet SNS des alertes non chiffré | 1 | accepté : noms d'alarme et mesures seulement ; clé KMS payante |
+
+Les six acceptations sont des exceptions écrites dans le code (`# NOSONAR` expliqué) et reprises dans
+`docs/SECURITE.md`. Les nouveaux droits des fichiers n'ont **pas encore été essayés sur une machine**.
 
 ### Essais de la pile ELK
 
@@ -97,44 +121,87 @@ charge, qui appelle des identifiants non numériques (voir les recommandations).
 
 ![Sécurité : quatre clients d'essai à adresses distinctes (le « suspect », en .7, concentre les 403 et les 404). La ligne en .1 est la passerelle, par où passent les essais lancés depuis la machine ; 192.0.2.10 est une adresse fictive injectée par l'essai T17](captures/microcrm-securite.png){.capture .haute}
 
-## 5. Gains obtenus
+## 5. Performance sous charge
+
+Injecteur k6, staging Kubernetes (`minikube`, poste 8 cœurs et 7 Gio) : 2 instances du back (requête CPU 250m, sans
+limite), 2 du front, PostgreSQL avec **1 000 organisations et 10 000 personnes**. Lecture seule, requêtes variées.
+
+| Utilisateurs simultanés | Durée | Débit | Échecs | p95 | p99 | CPU max par instance du back |
+|---|---|---|---|---|---|---|
+| 60 | 5 min | 579 req/s | 0 % | 7 ms | 13 ms | 646 à 867m (chauffe) |
+| 75 | 5 min | 722 req/s | 0 % | 7 ms | 10 ms | environ 300m |
+| 90 | 5 min | 868 req/s | 0 % | 7 ms | 10 ms | environ 370m |
+| 110 | interrompu | 1 063 req/s | 0 % | 6 ms | 9 ms | environ 430m |
+| 150 | interrompu | 1 454 req/s | 0 % | 5 ms | 8 ms | environ 600m |
+
+**L'application n'a pas saturé.** Les deux derniers paliers ont été arrêtés par un garde-fou protégeant le poste, qui
+portait à la fois l'injecteur et le cluster. La capacité maximale reste donc inconnue.
+
+![Résumé k6 du palier à 90 utilisateurs](captures/k6-90.png){.capture .k6-resume}
+
+### Démarrage à froid
+
+Trois essais (75 utilisateurs sur des instances juste redémarrées) : environ **2 cœurs par instance pendant 10 s**, puis
+un palier de 300 à 330m atteint après environ une minute. Seules les premières secondes sont lentes (maximum près
+d'une seconde, p95 sous 10 ms ensuite).
+
+![Graphiques k6 d'un essai de démarrage à froid](captures/k6-chauffe.png){.capture .k6-graphes}
+
+Détail, conditions et toutes les captures : `docs/charge/README.md`.
+
+## 6. Cloud, sauvegarde et reprise
+
+| Élément | État vérifié |
+|---|---|
+| AWS (Terraform) | EC2, S3 versionné et chiffré, alarmes, budget ; aucun port entrant, accès par Session Manager |
+| Sauvegarde et restauration | `pg_dump` vers S3 puis `pg_restore`, essayées sur AWS ; application saine ensuite |
+| Configuration (Ansible) | sur machine AWS vierge : 13 changements au premier passage, **0 au second** |
+| Disponibilité en Kubernetes | perte d'un pod et mise à jour sans requête échouée |
+| Nettoyage | ressources détruites par `terraform destroy` après chaque essai |
+
+**Non vérifié :** tests de charge **sur AWS**, redémarrage de l'instance, déclenchement des alertes, ELK sur le cloud.
+
+## 7. Gains obtenus
 
 Par rapport à l'état initial conservé dans le dépôt.
 
 | Sujet | Au départ | Aujourd'hui |
 |---|---|---|
-| Bugs / vulnérabilités / défauts de code (Sonar) | 24 / 6 / 9 | 0 / 0 / 0 |
-| Couverture (Sonar) | 37,1 % (un seul projet) | front 95,6 %, back 91,9 % |
+| Bugs / vulnérabilités / défauts de code (Sonar) | 24 / 6 / 9 (un seul projet) | 0 / 0 / 0 sur les trois projets (six exceptions justifiées en infrastructure) |
+| Couverture (Sonar) | 37,1 % | front 95,6 %, back 91,9 % |
 | Chaîne | 4 jobs (tests, builds), images en `latest` | analyses, images épinglées, déploiement vérifié, versions |
-| Notification, mesure, journaux | aucune | résumé des exécutions, DORA, journaux centralisés et tableaux de bord |
+| Données et disponibilité | base embarquée, une instance | PostgreSQL sauvegardé, deux instances, mise à jour sans coupure |
+| Infrastructure | aucune décrite en code | Compose, Helm, Terraform, Ansible |
+| Mesure et journaux | aucune | journaux centralisés, tableaux de bord, DORA, tests de charge |
 
-La CI est **plus longue** qu'au départ (environ 108 s au premier relevé, une dizaine de minutes pour un run complet de
-`main` aujourd'hui) parce qu'elle vérifie et déploie bien davantage : ce n'est pas un gain de vitesse.
+La CI est **plus longue** qu'au départ (environ 108 s au premier relevé) parce qu'elle vérifie et déploie bien
+davantage : ce n'est pas un gain de vitesse.
 
-Défauts trouvés grâce aux essais du monitoring, puis corrigés : adresses électroniques recopiées dans les erreurs du
-back ; événements du front datés de 1970 ; lignes de plus de 16 Ko sans leurs champs ; Kibana redémarrant en boucle ;
-durées nulles faussant les centiles.
+Défauts trouvés grâce aux essais puis corrigés : adresses électroniques recopiées dans les erreurs du back ; événements
+du front datés de 1970 ; lignes de plus de 16 Ko sans leurs champs ; Kibana redémarrant en boucle ; durées nulles faussant
+les centiles ; une requête perdue pendant la mise à jour progressive (arrêt en douceur ajouté).
 
-## 6. Recommandations d'amélioration continue
+## 8. Recommandations d'amélioration continue
 
 | Priorité | Recommandation | Pourquoi |
 |---|---|---|
-| Haute | Répondre 400 ou 404, et non 500, à un identifiant non numérique | une erreur du client est comptée comme une panne du serveur |
-| Haute | Avant toute donnée réelle : chiffrer le disque et les sauvegardes, fixer finalité et durées de conservation | adresses IP gardées, données personnelles |
-| Haute | Déclarer les incidents réels et les retours arrière | sans eux, ni temps de rétablissement ni taux d'échec crédible |
+| Haute | Rejouer le déploiement AWS et Ansible avec les droits resserrés | la correction n'a été vérifiée que par les tests et la CI |
 | Haute | Choisir un hébergement permanent | les métriques de production n'ont pas de sens sur un cluster jetable |
-| Moyenne | Alertes (erreurs 5xx, disque, ingestion arrêtée) et sonde de disponibilité | aujourd'hui, rien ne prévient ; les canaux d'alerte gratuits sont à vérifier |
-| Moyenne | Mesurer le processeur et la mémoire (Metricbeat) | non couverts par les journaux |
-| Moyenne | Renseigner `front.trustedProxies` avec l'ingress réel | sinon l'adresse journalisée n'est pas celle du visiteur |
+| Haute | Déclarer les incidents réels et les retours arrière | sans eux, ni temps de rétablissement ni taux d'échec crédible |
+| Haute | Avant toute donnée réelle : chiffrer disque, sauvegardes et état Terraform ; fixer les durées de conservation | données personnelles ; le mot de passe de la base est dans l'état |
+| Haute | Alertes (erreurs 5xx, disque, ingestion arrêtée) et sonde de disponibilité, essayées | les alarmes AWS n'ont jamais été déclenchées |
+| Moyenne | Relever la requête CPU du back (500m proposé) **avant** d'ajouter un HPA, puis l'essayer sous charge | à 250m, un HPA à 70 % doublerait les instances dès 75 utilisateurs sans besoin |
+| Moyenne | Chercher le point de rupture avec un injecteur séparé, y compris sur AWS, et mesurer les écritures | la capacité réelle est inconnue |
+| Moyenne | Répondre 400 ou 404, et non 500, à un identifiant non numérique | une erreur du client est comptée comme une panne |
+| Moyenne | Mesurer processeur et mémoire dans ELK (Metricbeat) | non couverts par les journaux |
 | Basse | Programmer la collecte DORA | elle est lancée à la main |
 
-## 7. Limites de cette version
+## 9. Limites
 
-- ELK n'a été essayé qu'avec Docker Compose (dev et staging éphémères) : ni Kubernetes, ni installation permanente,
-  ni production.
-- Par un port publié de Docker Desktop, l'adresse du visiteur est perdue avant l'application. Le réglage derrière un
+- Aucun utilisateur réel ; environnements jetables ; une seule instance de base (point de panne unique).
+- Les tests de charge sont en lecture seule, sur un seul poste, injecteur compris.
+- ELK n'a été essayé qu'avec Docker Compose : ni Kubernetes, ni installation permanente.
+- Par un port publié de Docker Desktop, l'adresse du visiteur est perdue avant l'application ; le réglage derrière un
   proxy n'a été essayé qu'avec un proxy simulé.
-- Disque non chiffré : **données d'essai seulement**.
-- Pas d'alerte ; les erreurs du navigateur ne sont pas collectées.
+- Les erreurs du navigateur ne sont pas collectées.
 - Le tableau de bord DORA ne tient pas compte des incidents déclarés ; le rapport de `scripts/elk.sh dora`, si.
-- Restent à ajouter à la finalisation : services cloud et leur schéma, mesures sous charge prolongée.
