@@ -5,12 +5,12 @@ lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `
 
 **Dernière mise à jour: 03/12/2026**
 
-## 03/12 : commentaires Ansible et renommage
+## 03/12 : Ansible, commentaires, renommage et ménage
 
-Playbooks et rôles de `deploy/ansible/` commentés (aucune tâche modifiée) ; `site.yml` renommé `application.yml`.
-Syntaxe et `ansible-lint` réussis ; pas d'essai sur une machine. **Constats à trancher :** variables jamais lues
-(`roles/docker/defaults`, `roles/elk/defaults`), handler du noyau jamais notifié (Ansible ne règle pas
-`vm.max_map_count`), `inventory/hosts.yml` non référencé.
+Playbooks et rôles commentés, `site.yml` renommé `application.yml` (#124). Puis retrait de ce qui ne servait pas
+(valeurs par défaut des rôles `docker` et `elk`, handler du noyau, `inventory/hosts.yml`) et mise à jour des fiches,
+cartes, TD et documents périmés. Pas d'essai sur une machine depuis ces changements. **Reste :** Ansible ne règle pas
+`vm.max_map_count` (voir `BACKLOG.md`).
 
 ## Suite du 02/12 au matin (mandat étendu jusqu'à 10 h 00)
 

@@ -52,7 +52,8 @@ Cinq verbes pour ne pas se tromper :
 Terraform, Compose, Kubernetes et Helm décrivent un **état désiré** dans des fichiers ; l'outil
 calcule l'écart avec la réalité et le comble. Terraform garde en plus un fichier d'état (*state*)
 pour savoir ce qu'il a déjà créé. Ansible décrit aussi un état (tâches idempotentes : relancer un
-playbook ne change rien si la machine est déjà conforme) et agit par SSH, sans agent installé.
+playbook ne change rien si la machine est déjà conforme). Il agit sans agent installé, le plus souvent par
+SSH, ou sur la machine elle-même (`ansible-pull`).
 
 ## Cas concret : de zéro à l'appli en prod
 
@@ -71,8 +72,8 @@ seule machine.
 
 ## Dans Orion
 
-Le dépôt utilise cinq de ces six outils. **Ansible** n'est pas utilisé : il n'y a aucune machine à configurer,
-le déploiement visant un cluster Kubernetes.
+Le dépôt utilise les six outils. **Ansible** ne sert que pour les machines virtuelles (AWS, ELK) : le déploiement
+sur Kubernetes n'en a pas besoin.
 
 | Outil | Dans le dépôt | Rôle |
 |---|---|---|
@@ -80,7 +81,8 @@ le déploiement visant un cluster Kubernetes.
 | Compose | [`deploy/compose/`](../../deploy/compose/) | dev, staging, production sur une machine |
 | Helm | [`deploy/helm/microcrm/`](../../deploy/helm/microcrm/) | chart avec des valeurs par environnement |
 | Kubernetes | cluster kind jetable dans la CI | déploiement de démonstration |
-| Terraform | [`deploy/terraform/`](../../deploy/terraform/README.md) | espace de noms, quotas, release Helm |
+| Terraform | [`deploy/terraform/`](../../deploy/terraform/README.md) | espace de noms, quotas, release Helm ; machine AWS |
+| Ansible | [`deploy/ansible/`](../../docs/ANSIBLE.md) | configuration d'une machine (`ansible-pull`, sans SSH) |
 
 Un conteneur par service : Compose et Kubernetes les lancent et les relient.
 
@@ -96,4 +98,4 @@ Pour aller plus loin : [processus CI/CD](processus-ci-cd.md), [conteneurs](conte
    Helm s'occupent de l'application elle-même.
 4. Les chevauchements existent (providers Terraform `helm` et `kubernetes`, Ansible qui lance `kubectl`),
    mais chaque outil garde son rôle principal.
-5. Dans Orion, Docker, Compose, Helm, Kubernetes et Terraform sont en place ; Ansible n'est pas utilisé.
+5. Dans Orion, les six sont en place ; Ansible configure la machine virtuelle, pas le cluster Kubernetes.

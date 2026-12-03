@@ -1,6 +1,6 @@
 # Ansible dans Orion
 
-**État (02/12/2026)** : playbooks écrits dans `deploy/ansible/`, contrôlés par la CI (syntaxe et `ansible-lint`, job
+**État (03/12/2026)** : playbooks écrits dans `deploy/ansible/`, contrôlés par la CI (syntaxe et `ansible-lint`, job
 `infra-check`) et **essayés sur une instance AWS** (voir « Essai d'idempotence »). Le serveur AWS d'origine, créé par le
 script de démarrage Terraform, a été détruit après l'essai.
 
@@ -48,6 +48,7 @@ toute écriture, vérifié sur l'instance. Avec le préfixe : second passage `ch
 |---|---|
 | `application.yml` | machine de l'application : `docker`, `aws_cli`, `microcrm`, `sauvegarde`, `durcissement` |
 | `elk.yml` | machine d'ELK : `docker`, `elk` |
+| `inventory.ini` | une seule machine : celle qui exécute le playbook |
 | `group_vars/all.yml` | valeurs communes ; **aucun secret** (dépôt public) |
 | `roles/*` | un rôle par sujet (tâches, gabarits, handlers) |
 | `requirements.txt`, `requirements.yml` | versions des outils de contrôle (fixées) |
@@ -76,5 +77,7 @@ toute écriture, vérifié sur l'instance. Avec le préfixe : second passage `ch
   dans l'outil).
 - Rôle `filebeat` (journaux de l'application vers ELK) : non écrit.
 - Certificats pour un vrai nom de machine : non traités (certificats autosignés d'`elk.sh`).
-- Le serveur existant ne se reconfigure pas sans recréation (`ignore_changes` sur `user_data`).
+- Terraform ne rejoue pas `user_data` sur un serveur existant (`ignore_changes`) : pour le reconfigurer, y lancer
+  `ansible-pull` à la main (essai du 03/12).
+- `vm.max_map_count` n'est pas réglé par le rôle `elk` (`docs/ELK.md`) : à faire avant une machine ELK.
 - Question au mentor : Ansible est-il exigé par la soutenance, et jusqu'où ?
