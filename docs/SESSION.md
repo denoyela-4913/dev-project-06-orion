@@ -3,7 +3,7 @@
 Fichier de passage de relais entre sessions (Claude CLI, Claude dans VS Code). À mettre à jour à la fin de chaque
 lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `docs/BACKLOG.md`.
 
-**Dernière mise à jour: 02/12/2026 (midi)**
+**Dernière mise à jour: 03/12/2026**
 
 ## Suite du 02/12 au matin (mandat étendu jusqu'à 10 h 00)
 
@@ -47,6 +47,9 @@ Staging détruit après. Résultats et captures: [`charge/README.md`](charge/REA
 **Campagne de charge 2 (02/12 au soir):** base remplie (10 000 personnes), paliers complets de 5 min à 60, 75, 90
 utilisateurs et paliers interrompus à 110 et 150 par le garde-fou du poste (jusqu'à 1 454 req/s): 0 % d'échec, p95 ≤ 7 ms,
 application non saturée. La requête CPU du back (250m) est trop basse pour un HPA. Détails: [`charge/README.md`](charge/README.md).
+
+**Chauffe du back mesurée (03/12):** environ 2 cœurs par instance pendant 10 s, palier (300-330m) après environ une
+minute; `scripts/mesurer_chauffe.sh`, résultats dans [`charge/README.md`](charge/README.md).
 
 **Reste:** HPA (relever la requête CPU ou la cible d'abord); point de rupture à chercher avec un injecteur séparé; état Terraform distant et chiffré (le mot de passe de la base y est); essai
 d'Ansible `elk.yml`; `deploy.yml`, `restaurer.yml`, `filebeat`; redémarrage de l'instance AWS non
