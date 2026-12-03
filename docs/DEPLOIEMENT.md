@@ -254,6 +254,27 @@ Les étiquettes `candidate-*` restent sur GHCR, publiques comme les versions : l
 Pour connaître la prochaine version sans rien publier : `python3 scripts/release.py` (écrit `release-notes.md`,
 ignoré par git).
 
+### Montées de version et retours arrière sur une production conservée (03/12/2026)
+
+Production installée sur **minikube** (`microcrm-production` : 2 back, 2 front, PostgreSQL), images désignées par leur
+empreinte. À chaque étape : empreintes en service et donnée témoin vérifiées.
+
+| Étape (03/12, heure de Paris) | Résultat |
+|---|---|
+| installation de `0.9.0` (Terraform), donnée témoin écrite | réussie |
+| montées en `0.10.0`, puis `0.11.0` (`deploy.sh`) | sauvegarde, mise à jour, test réussis |
+| **retour arrière 1**, à la main (`rollback.sh`), vers `0.10.0` | réussi en 26 s, vérification comprise |
+| montées en `0.11.0`, `0.12.0`, `0.12.1` | réussies |
+| **retour arrière 2**, automatique : image du back inexistante | version refusée après 125 s (sauvegarde et attente comprises), `0.12.1` conservée |
+| montée en `0.12.2` | réussie |
+
+Les deux versions échangées ont le même schéma de base : un retour arrière après un changement de schéma reste non
+essayé. La disponibilité pendant les mises à jour n'a pas été mesurée dans cet essai. L'état Terraform de cette
+installation décrit toujours `0.9.0` : un `terraform apply` sans nouvelles valeurs reviendrait à cette version.
+
+Le même jour, `v0.9.0` à `v0.12.2` (six versions) ont été passées en release : six `promote.yml` réussis, chacun sur un
+cluster neuf.
+
 ## 7. Déploiement de démonstration
 
 Les jobs `staging` (dev puis staging) et le workflow de production créent chacun un cluster **kind** dans le runner
