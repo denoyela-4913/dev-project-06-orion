@@ -5,6 +5,17 @@ lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `
 
 **Dernière mise à jour: 03/12/2026**
 
+## 03/12 au soir : organisations d'une personne en une seule sauvegarde (#123)
+
+Signalé par l'utilisateur : impossible d'ajouter une organisation avant la première sauvegarde. « + » et « X » ne
+changent désormais que l'écran, « Save » enregistre la personne puis les retraits et les ajouts (nouvelle personne ou
+existante ; les champs saisis ne sont plus perdus). 65 tests du front et 6 essais de bout en bout réussis. Publié en
+pré-version **v0.12.3**, **pas encore promue** ni déployée sur la production d'essai (v0.12.2).
+
+**Poste :** pendant ces essais (charge élevée), les conteneurs `microcrm-*` et minikube se sont arrêtés, probablement
+par un redémarrage de Docker (non vérifié) ; non relancés. Éviter de lancer des constructions lourdes depuis deux
+sessions à la fois, et utiliser un dossier de travail (`git worktree`) par session.
+
 ## 03/12 : Ansible, commentaires, renommage et ménage
 
 Playbooks et rôles commentés, `site.yml` renommé `application.yml` (#124). Puis retrait de ce qui ne servait pas
