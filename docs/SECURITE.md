@@ -59,6 +59,10 @@ hebdomadaire. Référence de départ (`v0.0.1`) : 90 vulnérabilités npm, dont 
 | Journaux : adresses IP gardées pour les analyses, en clair sur le disque, sans rotation réglée | données d'essai seulement jusqu'au chiffrement, à la conservation et aux droits prévus (cf. `ELK.md`) |
 | `main` sans protection : une PR en échec reste fusionnable | en attente de décision (réglage du dépôt) |
 | Quality Gates Sonar non bloquants | décision du 26/11 |
+| AWS : instance avec adresse publique (Sonar S6329) | accepté : sorties seulement, aucune règle entrante ; une passerelle NAT coûterait plus que l'instance |
+| AWS : pas de journal des accès au compartiment des sauvegardes (S6258) | accepté pour des données d'essai ; à activer avant toute donnée réelle |
+| AWS : sujet SNS des alertes non chiffré (S6327) | accepté : noms d'alarme et mesures seulement ; chiffrer demande une clé KMS payante |
+| Machine : unités systemd et réglage d'APT lisibles par tous (S2612) | accepté : droits usuels du système, aucun secret ; les fichiers de l'application sont réservés à root |
 | Image de Trivy non suivie par Dependabot (référence dans un script) | mise à jour manuelle (backlog) |
 | Images publiées sur GHCR lisibles sans authentification | attendu pour un dépôt public ; aucune donnée ni secret dans les images (scan de secrets) |
 | Sauvegardes (données personnelles) en local, non chiffrées, non planifiées | à traiter avec l'hébergement (backlog) |

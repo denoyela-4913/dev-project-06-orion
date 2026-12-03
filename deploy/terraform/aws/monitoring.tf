@@ -1,6 +1,8 @@
 # Alertes par courriel et budget. La mémoire et le disque ne sont pas mesurés par EC2 : il faudrait l'agent CloudWatch
 # (non installé, cf. docs/AWS.md).
-resource "aws_sns_topic" "alerts" {
+# Sujet non chiffré (S6327) : les alertes ne portent que des noms d'alarme et des mesures. CloudWatch ne peut pas
+# publier avec la clé gérée `alias/aws/sns` ; il faudrait une clé KMS à nous, payante.
+resource "aws_sns_topic" "alerts" { # NOSONAR : choix expliqué ci-dessus
   name = "${var.name}-alertes"
 }
 

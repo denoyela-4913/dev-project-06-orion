@@ -1,7 +1,9 @@
 # Sauvegardes de la base, hors de l'instance : chiffrées, versionnées, jamais publiques.
 data "aws_caller_identity" "current" {}
 
-resource "aws_s3_bucket" "backups" {
+# Pas de journal des accès (S6258) : il faudrait un second compartiment, pour un accès réservé à l'instance et au
+# compte. À revoir si les sauvegardes contiennent de vraies données personnelles (docs/SECURITE.md).
+resource "aws_s3_bucket" "backups" { # NOSONAR : choix expliqué ci-dessus
   # Les noms de compartiments sont uniques au monde : le numéro de compte évite les collisions.
   bucket = "${var.name}-sauvegardes-${data.aws_caller_identity.current.account_id}-${var.region}"
 }
