@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Dev, staging, production dans Orion</title>
+<!-- Fiche A4 : le HTML est la source (cf. learning/build.sh). Reprend docs/DEPLOIEMENT.md et docs/AWS.md. -->
+<style>
+  @page { size: A4; margin: 9mm 10mm; }
+  * { box-sizing: border-box; }
+  body { width: 190mm; margin: 0 auto; color: #1f1b18; font: 8.5pt/1.28 "Liberation Sans", "DejaVu Sans", sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1 { font-size: 16pt; margin: 0; line-height: 1.15; }
+  h2 { font-size: 10.2pt; margin: 2mm 0 1mm; border-bottom: 1.5px solid #1f1b18; padding-bottom: .6mm; }
+  p { margin: .8mm 0; }
+  .sub { color: #6a5f57; margin: .6mm 0 0; }
+  .warn { background: #fdeaea; border: 1.5px solid #b3261e; border-radius: 2.5mm; padding: 1.2mm 3mm; margin-top: 1.6mm; }
+  .key { background: #fff3dc; border: 1.5px solid #8f4a12; border-radius: 2.5mm; padding: 1.6mm 3mm; margin-top: 1.6mm; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: "Liberation Sans", "DejaVu Sans", sans-serif; font-size: 12px; fill: #1f1b18; }
+  svg .t { font-weight: bold; font-size: 12.5px; }
+  svg .s { font-size: 11px; fill: #4d443d; }
+  svg .lane { font-weight: bold; font-size: 12.5px; }
+  svg .bad { font-size: 11px; fill: #9c1f17; }
+  svg .good { font-size: 11px; fill: #1f6b38; }
+  .app { fill: #e8f0fb; stroke: #2f5d99; }
+  .db { fill: #e6f4ea; stroke: #1f6b38; }
+  .web { fill: #f1eeea; stroke: #6a5f57; }
+  .plan { fill: #fff; stroke: #8f4a12; stroke-dasharray: 5 3; }
+  .box { stroke-width: 1.5; }
+  .flow { stroke: #1f1b18; stroke-width: 1.5; fill: none; marker-end: url(#fleche); }
+  table { border-collapse: collapse; width: 100%; font-size: 8.1pt; }
+  th, td { text-align: left; vertical-align: top; padding: .5mm 1.4mm; border-bottom: 1px solid #d9d2cb; }
+  th { border-bottom: 1px solid #1f1b18; color: #6a5f57; }
+  code { font: 7.8pt "Liberation Mono", "DejaVu Sans Mono", monospace; background: #f1ece7; padding: 0 .6mm; }
+  .cols { display: flex; gap: 4mm; }
+  .cols > div { flex: 1; }
+  ul { margin: .8mm 0; padding-left: 4.5mm; }
+  li { margin: .3mm 0; }
+  .foot { margin-top: 2mm; color: #6a5f57; font-size: 7.6pt; border-top: 1px solid #d9d2cb; padding-top: 1mm; }
+  .prod { fill: #fdeaea; stroke: #9c1f17; }
+</style>
+</head>
+<body>
+
+<h1>Dev, staging, production : comment lire le déploiement d'Orion</h1>
+<p class="sub">Fiche du 03/12/2026. Détail des commandes : <code>docs/DEPLOIEMENT.md</code> et <code>docs/AWS.md</code>.</p>
+
+<div class="key"><b>L'essentiel :</b> ne pas mélanger trois choses indépendantes : <b>l'environnement</b> (le rôle : dev, staging, prod),
+<b>la cible</b> (où ça tourne : poste, machine virtuelle, cluster) et <b>l'outil</b> (Compose, Helm, Terraform, Ansible).
+Et une règle : <b>on construit une seule fois</b>.</div>
+
+<h2>1. Les trois rôles</h2>
+<table>
+<tr><th>Environnement</th><th>Question posée</th><th>Données</th><th>Une panne gêne</th></tr>
+<tr><td><b>dev</b></td><td>Mon code fonctionne-t-il ?</td><td>fictives, jetables</td><td>le développeur seul</td></tr>
+<tr><td><b>staging</b> (recette)</td><td>La version se déploie-t-elle comme en production ?</td><td>fictives mais réalistes</td><td>l'équipe</td></tr>
+<tr><td><b>production</b></td><td>Les utilisateurs sont-ils servis ?</td><td>réelles, sauvegardées</td><td>les utilisateurs</td></tr>
+</table>
+
+<h2>2. Le chemin d'une version dans Orion</h2>
+<svg viewBox="0 0 720 284" role="img" aria-label="Poste de développement, puis CI qui construit une image unique, staging jetable, pré-version, geste humain, puis trois démonstrations de la production">
+  <defs>
+    <marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f1b18"/></marker>
+  </defs>
+  <text class="lane" x="2" y="13">DEV</text><text class="lane" x="142" y="13">CI (GitHub Actions)</text><text class="lane" x="430" y="13">STAGING</text><text class="lane" x="580" y="13">VERSION</text>
+  <rect class="box web" x="2" y="22" width="112" height="70" rx="6"/>
+  <text class="t" x="58" y="40" text-anchor="middle">Votre poste</text>
+  <text class="s" x="58" y="56" text-anchor="middle">bootRun, npm</text>
+  <text class="s" x="58" y="69" text-anchor="middle">Compose, minikube</text>
+  <rect class="box app" x="142" y="22" width="120" height="70" rx="6"/>
+  <text class="t" x="202" y="40" text-anchor="middle">Tests, analyses</text>
+  <text class="s" x="202" y="56" text-anchor="middle">PR puis main</text>
+  <text class="s" x="202" y="69" text-anchor="middle">scan de sécurité</text>
+  <rect class="box app" x="286" y="22" width="120" height="70" rx="6"/>
+  <text class="t" x="346" y="40" text-anchor="middle">Image unique</text>
+  <text class="s" x="346" y="56" text-anchor="middle">front et back</text>
+  <text class="s" x="346" y="69" text-anchor="middle">désignée par empreinte</text>
+  <rect class="box db" x="430" y="22" width="122" height="70" rx="6"/>
+  <text class="t" x="491" y="40" text-anchor="middle">Cluster kind</text>
+  <text class="s" x="491" y="56" text-anchor="middle">créé puis détruit</text>
+  <text class="s" x="491" y="69" text-anchor="middle">même chart qu'en prod</text>
+  <rect class="box app" x="580" y="22" width="138" height="70" rx="6"/>
+  <text class="t" x="649" y="40" text-anchor="middle">Pré-version</text>
+  <text class="s" x="649" y="56" text-anchor="middle">vX.Y.Z publiée</text>
+  <text class="s" x="649" y="69" text-anchor="middle">après feat/fix/build</text>
+  <path class="flow" d="M114 57H140"/><path class="flow" d="M262 57H284"/><path class="flow" d="M406 57H428"/><path class="flow" d="M552 57H578"/>
+  <path class="flow" d="M649 92V119"/>
+  <rect x="1" y="121" width="718" height="128" rx="8" fill="none" stroke="#9c1f17" stroke-dasharray="5 3"/>
+  <text class="s" x="640" y="111" text-anchor="end">geste humain : la pré-version devient « release » (rien n'est reconstruit)</text>
+  <text class="lane" x="10" y="140">PRODUCTION : trois démonstrations, aucune hébergée en permanence</text>
+  <rect class="box prod" x="9" y="152" width="222" height="88" rx="6"/>
+  <text class="t" x="120" y="170" text-anchor="middle">1. Officielle (promote.yml)</text>
+  <text class="s" x="120" y="186" text-anchor="middle">cluster kind neuf, puis détruit</text>
+  <text class="s" x="120" y="199" text-anchor="middle">prouve : la version s'installe</text>
+  <text class="s" x="120" y="212" text-anchor="middle">ne met rien à niveau</text>
+  <rect class="box prod" x="247" y="152" width="222" height="88" rx="6"/>
+  <text class="t" x="360" y="170" text-anchor="middle">2. D'essai (minikube)</text>
+  <text class="s" x="360" y="186" text-anchor="middle">persistante, scripts/deploy.sh</text>
+  <text class="s" x="360" y="199" text-anchor="middle">prouve : mise à niveau,</text>
+  <text class="s" x="360" y="212" text-anchor="middle">retour arrière, données gardées</text>
+  <rect class="box prod" x="489" y="152" width="222" height="88" rx="6"/>
+  <text class="t" x="600" y="170" text-anchor="middle">3. Cloud (AWS)</text>
+  <text class="s" x="600" y="186" text-anchor="middle">une machine, Compose, Ansible</text>
+  <text class="s" x="600" y="199" text-anchor="middle">prouve : cloud, sauvegarde,</text>
+  <text class="s" x="600" y="212" text-anchor="middle">charge ; détruite après l'essai</text>
+  <text class="s" x="2" y="265">La même image (même empreinte) passe de la CI au staging puis en production : seuls les réglages changent.</text>
+  <text class="s" x="2" y="279">Les productions 2 et 3 sont lancées à la main avec les images publiées.</text>
+</svg>
+
+<h2>3. Quatre façons d'envisager la production</h2>
+<table>
+<tr><th>Lecture</th><th>Principe</th><th>Pour</th><th>Contre</th></tr>
+<tr><td><b>A. Démonstration</b></td><td>un cluster jetable prouve que la version s'installe</td><td>gratuit, reproductible</td><td>ce n'est pas une production</td></tr>
+<tr><td><b>B. Une machine cloud</b></td><td>AWS, Compose</td><td>simple ; environ 22 USD par mois (estimation)</td><td>point de panne unique, courte coupure</td></tr>
+<tr><td><b>C. Kubernetes managé</b></td><td>le chart Helm, base gérée</td><td>sans coupure, mise à l'échelle</td><td>plus cher, plus lourd, jamais essayé</td></tr>
+<tr><td><b>D. Services gérés</b></td><td>le fournisseur exécute conteneurs et base</td><td>peu d'exploitation</td><td>Helm et Ansible inutiles, or le sujet les demande</td></tr>
+</table>
+
+<h2>4. Pratiques courantes selon l'application <span class="sub">(repères généraux, non sourcés)</span></h2>
+<table>
+<tr><th>Type</th><th>Hébergement habituel</th><th>Mise en production</th></tr>
+<tr><td>site statique</td><td>hébergement statique et réseau de diffusion (CDN)</td><td>à chaque fusion</td></tr>
+<tr><td><b>petite application de gestion (Orion)</b></td><td>plateforme gérée (PaaS) ou une machine avec Compose, base gérée</td><td>à la demande, retour arrière simple</td></tr>
+<tr><td>service avec du trafic</td><td>conteneurs gérés ou Kubernetes, base répliquée</td><td>progressive (canary, blue-green)</td></tr>
+<tr><td>nombreux microservices</td><td>Kubernetes et GitOps (Argo CD, Flux)</td><td>continue, automatisée</td></tr>
+<tr><td>application critique ou réglementée</td><td>redondance sur plusieurs zones</td><td>avec approbation et traçabilité</td></tr>
+</table>
+
+<h2>5. Où se situe Orion</h2>
+<div class="cols">
+<div><b>Au niveau des bonnes pratiques</b><ul>
+<li>tests, analyses, versions automatiques</li>
+<li>image unique désignée par empreinte</li>
+<li>infrastructure en code, staging comme la production</li></ul></div>
+<div><b>Absent (avant une mise en ligne)</b><ul>
+<li><b>authentification de l'API</b> : le principal bloquant</li>
+<li>hébergement permanent, domaine, certificat public</li>
+<li>base redondante, état Terraform distant, alertes reçues</li></ul></div>
+</div>
+<p>L'outillage (Kubernetes, ELK, Ansible) est plus lourd que ne l'exige l'application : c'est voulu par le sujet.</p>
+
+<div class="warn"><b>À dire en soutenance :</b> « La chaîne construit une image, la valide en staging sur un cluster jetable, puis la promeut
+sans la reconstruire. Faute d'hébergement permanent, la production est démontrée sur Kubernetes (mise à jour et retour arrière)
+et sur AWS (cloud, sauvegarde, charge). »</div>
+
+<p class="foot">Dans Orion : <code>.github/workflows/ci.yml</code> et <code>promote.yml</code>, <code>deploy/</code>, <code>scripts/deploy.sh</code>.</p>
+</body>
+</html>

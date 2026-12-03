@@ -18,6 +18,7 @@ projets DataShare (P3) et OlympicTracker (P4).
 | Sujet | Fiche | Flashcards |
 |---|---|---|
 | **Le processus CI/CD d'Orion** (à lire en premier) | [fiche](fiches/processus-ci-cd.md) · [PDF](build/fiches/processus-ci-cd.pdf) | [cartes](flashcards/processus-ci-cd.md) · [CSV Anki](build/flashcards/processus-ci-cd.csv) |
+| **Dev, staging, production** : rôles, chemin d'une version, choix d'hébergement (fiche à schéma) | [fiche](fiches/environnements-orion.html) · [PDF](build/fiches/environnements-orion.pdf) | — |
 | Les conteneurs : images et Compose | [fiche](fiches/conteneurs-orion.md) · [PDF](build/fiches/conteneurs-orion.pdf) | [cartes](flashcards/conteneurs-orion.md) · [CSV Anki](build/flashcards/conteneurs-orion.csv) |
 | Kubernetes, Helm et Terraform | [fiche](fiches/kubernetes-helm-terraform-orion.md) · [PDF](build/fiches/kubernetes-helm-terraform-orion.pdf) | [cartes](flashcards/kubernetes-helm-terraform-orion.md) · [CSV Anki](build/flashcards/kubernetes-helm-terraform-orion.csv) |
 | Qualité et sécurité dans le pipeline | [fiche](fiches/securite-qualite-orion.md) · [PDF](build/fiches/securite-qualite-orion.pdf) | [cartes](flashcards/securite-qualite-orion.md) · [CSV Anki](build/flashcards/securite-qualite-orion.csv) |
