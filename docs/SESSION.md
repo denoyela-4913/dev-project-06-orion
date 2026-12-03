@@ -67,6 +67,16 @@ plan de CD, schéma cloud). PDF: `python3 docs/livrables/documentation/generer_p
 `dessiner_schema_cloud.py`. Dependabot #98 et #99 repris dans une seule branche (Gradle 9.9.2, scan Sonar 8.5.1).
 Mandat de fusion de l'utilisateur (03/12): Dependabot, documentation, essai AWS.
 
+**Mises en production (03/12):** v0.9.0 à v0.12.2 passées en release (6 `promote.yml` réussis; DORA production: 7
+déploiements). Production d'essai **conservée sur minikube** (`microcrm-production`, v0.12.2): 2 retours arrière
+essayés (`DEPLOIEMENT.md`, §6). Son état Terraform (local, `environments/production/terraform.tfstate`) décrit
+toujours 0.9.0: ne pas lancer `apply` sans mettre les valeurs à jour. Sauvegardes dans
+`~/microcrm-production-sauvegardes/`. 
+**Essai AWS (03/12):** premier démarrage, droits, Ansible (défaut du préfixe corrigé, #119), sauvegarde, versions,
+retours arrière, restauration, redémarrage, charge (saturation vers 380 req/s), alarme forcée; **25 ressources
+détruites**, plus rien dans le compte. Résultats: [`AWS.md`](AWS.md), [`charge/README.md`](charge/README.md). Reste:
+confirmer l'abonnement aux alertes pour en vérifier la réception.
+
 ## Bilan du mandat de nuit du 02/12 (jusqu'à 6 h 00 le 03/12)
 
 Mandat: fusionner en automatique, ordre db, elk, ansible puis le reste; en cas d'attente de décision, laisser la branche
