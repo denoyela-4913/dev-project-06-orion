@@ -55,7 +55,9 @@ locals {
   })
 }
 
-resource "aws_instance" "app" {
+# Adresse publique voulue (S6329) : elle sert aux seules connexions SORTANTES (GHCR, paquets, services AWS), une
+# passerelle NAT coûterait plus que l'instance. Aucune règle entrante (network.tf, contrôlé par tests/aws.tftest.hcl).
+resource "aws_instance" "app" { # NOSONAR : choix expliqué ci-dessus
   ami                    = data.aws_ssm_parameter.ubuntu.value
   instance_type          = var.instance_type
   subnet_id              = aws_subnet.public.id
