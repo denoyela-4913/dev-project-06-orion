@@ -1,9 +1,0 @@
----
-# ATTENTION : aucune tâche ne lit les trois variables de ce fichier (les reprises utilisent `download_retries` et
-# `download_delay` de group_vars/all.yml). Les modifier n'a aucun effet.
-# false : Docker est déjà là (poste du développeur, runner de la CI), rien à installer.
-docker_manage: true
-# Essais d'un téléchargement (index apt, paquets) avant d'abandonner : le premier déploiement AWS a échoué sur une
-# coupure passagère du magasin snap (docs/AWS.md).
-docker_retries: 8
-docker_retry_delay: 20
