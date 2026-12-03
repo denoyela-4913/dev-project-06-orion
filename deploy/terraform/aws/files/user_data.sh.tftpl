@@ -20,7 +20,8 @@ retry apt-get update
 retry apt-get install -y docker.io docker-compose-v2
 retry snap install aws-cli --classic
 
-install -d -m 755 /opt/microcrm/deploy/compose/env /etc/microcrm
+# Seul root lit les fichiers de l'application : mêmes droits que le rôle Ansible `microcrm`.
+install -d -m 750 /opt/microcrm/deploy/compose/env /etc/microcrm
 
 # Mot de passe de la base (secret Compose, jamais dans Git ni dans Terraform): créé une fois sur l'instance. Le régénérer
 # alors que le volume `db-data` existe empêcherait le back de se connecter. Fichier en 644 dans un dossier en 700: les
@@ -32,7 +33,7 @@ fi
 echo '${compose_base}' | base64 -d >/opt/microcrm/deploy/compose/compose.yaml
 echo '${compose_hardened}' | base64 -d >/opt/microcrm/deploy/compose/compose.hardened.yaml
 echo '${tool}' | base64 -d | gunzip >/usr/local/bin/microcrm
-chmod 755 /usr/local/bin/microcrm
+chmod 750 /usr/local/bin/microcrm
 
 # L'application n'écoute que sur l'interface locale de l'instance : le tunnel Session Manager y aboutit.
 cat >/opt/microcrm/deploy/compose/env/production.env <<'ENV'
@@ -54,6 +55,9 @@ cat >/etc/microcrm/images.env <<'IMAGES'
 FRONT_IMAGE=${image_prefix}microcrm-front@${front_digest}
 BACK_IMAGE=${image_prefix}microcrm-back@${back_digest}
 IMAGES
+
+chmod 640 /opt/microcrm/deploy/compose/compose.yaml /opt/microcrm/deploy/compose/compose.hardened.yaml \
+  /opt/microcrm/deploy/compose/env/production.env /etc/microcrm/config /etc/microcrm/images.env
 
 cat >/etc/systemd/system/microcrm-backup.service <<'UNIT'
 [Unit]
