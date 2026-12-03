@@ -47,7 +47,8 @@ vide). Reste non essayé: `elk.yml` (machine de 8 Gio) et le pare-feu.
 
 - **`ansible-pull`, sans SSH** : le serveur AWS n'a aucun port entrant (`docs/AWS.md`). La machine récupère le dépôt à un
   commit fixé et se configure elle-même : `ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini deploy/ansible/site.yml
-  -e microcrm_front_digest=… -e microcrm_back_digest=… -e microcrm_bucket=…`.
+  -e microcrm_front_digest=… -e microcrm_back_digest=… -e microcrm_bucket=… -e microcrm_image_prefix=ghcr.io/<propriétaire>/<dépôt>/`.
+  Avec des empreintes, le préfixe est obligatoire : le rôle s'arrête sans lui, avant d'écrire quoi que ce soit.
 - **Reprises bornées** (`download_retries`, `download_delay`) sur `apt` et `snap` : le magasin snap a échoué au premier
   déploiement. Une panne durable reste un échec.
 - **Rôle `microcrm` passif sans empreintes** : sans `microcrm_front_digest` et `microcrm_back_digest`, l'application n'est
