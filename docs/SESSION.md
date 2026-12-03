@@ -77,6 +77,10 @@ retours arrière, restauration, redémarrage, charge (saturation vers 380 req/s)
 détruites**, plus rien dans le compte. Résultats: [`AWS.md`](AWS.md), [`charge/README.md`](charge/README.md). Reste:
 confirmer l'abonnement aux alertes pour en vérifier la réception.
 
+**Scripts AWS (03/12, #120):** `scripts/aws/` (`source scripts/aws/env_credentials.sh [login]`, `diag_env.sh`, listes).
+Les originaux de l'utilisateur (`env_aws/`, `aws-diag-env.sh`) restent non suivis: ne pas les commiter. Une explication
+dev / staging / prod a été donnée à l'utilisateur; fiche `learning/` proposée, en attente de réponse.
+
 ## Bilan du mandat de nuit du 02/12 (jusqu'à 6 h 00 le 03/12)
 
 Mandat: fusionner en automatique, ordre db, elk, ansible puis le reste; en cas d'attente de décision, laisser la branche
