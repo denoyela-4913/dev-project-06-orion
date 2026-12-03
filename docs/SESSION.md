@@ -5,6 +5,13 @@ lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `
 
 **Dernière mise à jour: 03/12/2026**
 
+## Nuit du 03 au 04/12 : préparation de la soutenance
+
+Demande de l'utilisateur, avec fusion autorisée pour ces travaux (point avec le mentor le 04/12 à 10 h 30) : suivi
+(#127), audit ([`soutenance/AUDIT.md`](soutenance/AUDIT.md)), captures de la chaîne, quatre fiches et deux jeux de
+cartes `soutenance-*` (essentiel, questions, scénarios, évolutions). **Les scénarios n'ont pas été répétés cette
+nuit** ; les corrections proposées par l'audit ne sont **pas** faites (à décider par l'utilisateur).
+
 ## 03/12 au soir : organisations d'une personne en une seule sauvegarde (#123)
 
 Signalé par l'utilisateur : impossible d'ajouter une organisation avant la première sauvegarde. « + » et « X » ne
