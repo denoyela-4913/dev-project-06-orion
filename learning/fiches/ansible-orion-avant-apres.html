@@ -44,7 +44,7 @@
 <h1>Ansible dans Orion : ce qui change dans l'installation</h1>
 <p class="sub">Fiche du 01/12/2026, mise à jour le 03/12. Suite : « Ansible : vocabulaire, playbooks et tests ».</p>
 
-<div class="warn"><b>État au 03/12 :</b> les playbooks existent et <code>application.yml</code> a été essayé sur AWS. Le <b>script de démarrage</b> (<code>user_data.sh.tftpl</code>) configure toujours le serveur : Ansible se lance <b>à la main</b>. L'« amorce courte » du schéma « après » <b>n'est pas réalisée</b>, ni le rôle <code>filebeat</code>.</div>
+<div class="warn"><b>État au 03/12 :</b> les playbooks existent et <code>application.yml</code> a été essayé sur AWS. Le <b>script de démarrage</b> (<code>user_data.sh.tftpl</code>) configure toujours le serveur : Ansible se lance <b>à la main</b>. L'« amorce courte » du schéma « cible » <b>n'est pas réalisée</b>, ni le rôle <code>filebeat</code>.</div>
 
 <div class="key"><b>L'essentiel :</b> <b>Terraform construit</b> la machine (réseau, serveur, droits) ; <b>Ansible l'aménage</b> (installe, copie, règle,
 démarre). Ansible décrit un <b>état voulu</b> et n'agit que sur l'écart : relancé sur une machine déjà conforme, il ne change rien
@@ -66,7 +66,7 @@ démarre). Ansible décrit un <b>état voulu</b> et n'agit que sur l'écart : re
   <rect class="box app" x="572" y="22" width="140" height="62" rx="6"/>
   <text class="t" x="642" y="46" text-anchor="middle">Application</text><text class="s" x="642" y="63" text-anchor="middle">en marche</text>
   <path class="flow" d="M142 53H190"/><path class="flow" d="M332 53H380"/><path class="flow" d="M522 53H570"/>
-  <text class="bad" x="2" y="102">✗ Un téléchargement échoue : le script s'arrête et rien n'est repris (premier essai sur AWS, 01/12).</text>
+  <text class="bad" x="2" y="102">✗ Au premier essai (01/12), un téléchargement a échoué et tout s'est arrêté ; le script réessaie depuis.</text>
   <text class="bad" x="2" y="117">✗ Terraform ignore ensuite ce script : toute mise à jour des fichiers se copie à la main sur le serveur.</text>
 
   <path d="M0 131H720" stroke="#d9d2cb" stroke-width="1" stroke-dasharray="4 3"/>
@@ -91,7 +91,7 @@ démarre). Ansible décrit un <b>état voulu</b> et n'agit que sur l'écart : re
 <table>
   <tr><th style="width:38mm">Sujet</th><th style="width:70mm">Avant (script de démarrage)</th><th>Après (Ansible)</th></tr>
   <tr><td><b>Qui configure</b></td><td>un script Bash, exécuté une fois au premier démarrage</td><td>des rôles Ansible, rejouables</td></tr>
-  <tr><td><b>Un téléchargement échoue</b></td><td>le script s'arrête</td><td>la tâche est retentée (<code>retries</code>, <code>until</code>), puis l'erreur nomme la tâche</td></tr>
+  <tr><td><b>Un téléchargement échoue</b></td><td>réessais écrits à la main (8 au plus), puis arrêt du script</td><td>la tâche est retentée (<code>retries</code>, <code>until</code>), puis l'erreur nomme la tâche</td></tr>
   <tr><td><b>Nouveaux fichiers Compose</b></td><td>copiés à la main sur le serveur</td><td>on modifie le dépôt, on relance <code>ansible-pull</code></td></tr>
   <tr><td><b>Relancer la configuration</b></td><td>non prévu</td><td>à tout moment ; le second passage affiche <code>changed=0</code></td></tr>
   <tr><td><b>Contrôle avant AWS</b></td><td>ShellCheck, répétition manuelle sur le poste</td><td><code>ansible-lint</code>, <code>--syntax-check</code>, essai joué deux fois</td></tr>
