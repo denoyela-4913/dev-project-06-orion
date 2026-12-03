@@ -62,6 +62,11 @@ OK sur `main`. Droits resserrés **non essayés sur une machine**.
 **Rapport de performance et de sécurité (03/12):** version finale dans `docs/livrables/rapport_performance/`
 (`python3 docs/livrables/rapport_performance/generer_pdf.py`). Reste pour M2-6: documentation d'infrastructure.
 
+**Documentation (03/12):** `docs/livrables/documentation/` (documentation d'infrastructure et CI/CD au plan du modèle,
+plan de CD, schéma cloud). PDF: `python3 docs/livrables/documentation/generer_pdf.py`; schéma cloud:
+`dessiner_schema_cloud.py`. Dependabot #98 et #99 repris dans une seule branche (Gradle 9.9.2, scan Sonar 8.5.1).
+Mandat de fusion de l'utilisateur (03/12): Dependabot, documentation, essai AWS.
+
 ## Bilan du mandat de nuit du 02/12 (jusqu'à 6 h 00 le 03/12)
 
 Mandat: fusionner en automatique, ordre db, elk, ansible puis le reste; en cas d'attente de décision, laisser la branche
