@@ -1,9 +1,10 @@
 ---
+# Fichiers de l'application : seul root les lit (Compose, `sudo microcrm`, service de sauvegarde). Rien pour les autres.
 - name: Dossiers
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
-    mode: "0755"
+    mode: "0750"
   loop:
     - "{{ microcrm_home }}/deploy/compose/env"
     - /etc/microcrm
@@ -27,7 +28,7 @@
   ansible.builtin.copy:
     src: "{{ playbook_dir }}/../compose/{{ item }}"
     dest: "{{ microcrm_home }}/deploy/compose/{{ item }}"
-    mode: "0644"
+    mode: "0640"
   loop: [compose.yaml, compose.hardened.yaml]
   notify: Redémarrer l'application
 
@@ -35,20 +36,20 @@
   ansible.builtin.copy:
     src: "{{ playbook_dir }}/../terraform/aws/files/microcrm.sh"
     dest: /usr/local/bin/microcrm
-    mode: "0755"
+    mode: "0750"
 
 - name: Réglages de l'environnement (l'application n'écoute qu'en local)
   ansible.builtin.template:
     src: production.env.j2
     dest: "{{ microcrm_home }}/deploy/compose/env/production.env"
-    mode: "0644"
+    mode: "0640"
   notify: Redémarrer l'application
 
 - name: Réglages de l'outil et empreintes des images
   ansible.builtin.template:
     src: "{{ item }}.j2"
     dest: "/etc/microcrm/{{ item }}"
-    mode: "0644"
+    mode: "0640"
   loop: [config, images.env]
   notify: Redémarrer l'application
 
