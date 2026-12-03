@@ -1,4 +1,6 @@
 ---
+# Rôle durcissement : active les mises à jour de sécurité automatiques d'Ubuntu (unattended-upgrades).
+# Il ne configure pas de pare-feu : sur AWS, aucun port entrant n'est ouvert (docs/AWS.md).
 - name: Mises à jour de sécurité automatiques
   ansible.builtin.apt:
     name: unattended-upgrades

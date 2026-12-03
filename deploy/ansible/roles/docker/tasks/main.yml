@@ -1,4 +1,6 @@
 ---
+# Rôle docker : installe le moteur de conteneurs et Compose (paquets Ubuntu), puis démarre le service.
+# `register` garde le résultat de la tâche ; avec `until`, `retries` et `delay`, elle est retentée jusqu'au succès.
 - name: Paquets Docker et Compose
   ansible.builtin.apt:
     name: [docker.io, docker-compose-v2]

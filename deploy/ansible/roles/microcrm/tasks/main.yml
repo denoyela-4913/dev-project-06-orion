@@ -1,4 +1,7 @@
 ---
+# Rôle microcrm : installe et démarre l'application. Étapes : contrôle des paramètres, dossiers, secret de la base,
+# fichiers Compose, outil d'exploitation, réglages, démarrage.
+# `playbook_dir` est le dossier deploy/ansible du dépôt récupéré : les fichiers copiés viennent donc du même commit.
 # En premier, avant toute écriture : sans le registre, images.env désignerait des images introuvables et le prochain
 # démarrage échouerait (essai AWS du 03/12/2026). Pas de valeur par défaut : elle contiendrait un nom de compte.
 - name: Préfixe du registre donné avec les empreintes
@@ -41,12 +44,14 @@
   loop: [compose.yaml, compose.hardened.yaml]
   notify: Redémarrer l'application
 
+# Commande d'exploitation (status, backup, restore, deploy), la même que celle du serveur créé par Terraform.
 - name: Outil microcrm
   ansible.builtin.copy:
     src: "{{ playbook_dir }}/../terraform/aws/files/microcrm.sh"
     dest: /usr/local/bin/microcrm
     mode: "0750"
 
+# `template` remplace les {{ variables }} du fichier de templates/ avant de le copier.
 - name: Réglages de l'environnement (l'application n'écoute qu'en local)
   ansible.builtin.template:
     src: production.env.j2
@@ -62,6 +67,8 @@
   loop: [config, images.env]
   notify: Redémarrer l'application
 
+# Passe par la commande `docker compose` ; `argv` liste les arguments un par un, sans interprétation par un shell.
+# Sautée sans les deux empreintes : la machine est alors préparée, mais rien n'est démarré.
 - name: Application démarrée
   ansible.builtin.command:
     argv:
