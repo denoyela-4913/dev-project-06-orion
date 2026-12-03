@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ansible : vocabulaire, playbooks et tests</title>
-<!-- Fiche A4 recto : le HTML est la source (cf. learning/build.sh). Les commandes sont indicatives : à vérifier à l'écriture des playbooks. -->
+<!-- Fiche A4 recto : le HTML est la source (cf. learning/build.sh). Décrit l'état de deploy/ansible/ au 03/12. -->
 <style>
   @page { size: A4; margin: 9mm 10mm; }
   * { box-sizing: border-box; }
@@ -41,35 +41,33 @@
 <body>
 
 <h1>Ansible : vocabulaire, playbooks d'Orion et tests</h1>
-<p class="sub">Fiche du 01/12/2026. Précédente : « Ansible dans Orion : ce qui change dans l'installation ».</p>
+<p class="sub">Fiche du 01/12/2026, mise à jour le 03/12. Précédente : « Ansible dans Orion : ce qui change dans l'installation ».</p>
 
-<div class="warn"><b>État au 02/12 :</b> <code>application.yml</code>, <code>elk.yml</code> et les rôles <code>docker</code>, <code>aws_cli</code>, <code>microcrm</code>, <code>sauvegarde</code>, <code>durcissement</code>, <code>elk</code> existent dans <code>deploy/ansible/</code> (voir <code>docs/ANSIBLE.md</code>). Pas encore essayés sur une machine ; <code>deploy.yml</code>, <code>restaurer.yml</code> et le rôle <code>filebeat</code> restent à écrire.</div>
+<div class="warn"><b>État au 03/12 :</b> <code>application.yml</code> <b>essayé sur AWS</b>, y compris sur machine vierge (second passage <code>changed=0</code>) ; <code>elk.yml</code> pas encore essayé ; <code>deploy.yml</code>, <code>restaurer.yml</code> et le rôle <code>filebeat</code> ne sont pas écrits (voir <code>docs/ANSIBLE.md</code>).</div>
 
 <div class="key"><b>L'essentiel :</b> un <b>playbook</b> est un fichier YAML (<i>YAML Ain't Markup Language</i>) qui liste des <b>tâches</b>. Chaque tâche
 appelle un <b>module</b> (installer un paquet, copier un fichier, démarrer un service) qui <b>compare</b> l'état réel à l'état voulu et
 ne modifie que s'il y a un écart. Pas d'agent à installer : Ansible est un programme qui s'exécute là où on le lance.</div>
 
 <h2>1. Le dépôt, et ce qui se passe à chaque passage</h2>
-<svg viewBox="0 0 720 282" role="img" aria-label="À gauche l'arborescence proposée deploy/ansible ; à droite le déroulement d'un passage : récupérer le dépôt, lire application.yml, comparer chaque tâche, bilan ok ou changed">
+<svg viewBox="0 0 720 282" role="img" aria-label="À gauche l'arborescence de deploy/ansible ; à droite le déroulement d'un passage : récupérer le dépôt, lire application.yml, comparer chaque tâche, bilan ok ou changed">
   <defs>
     <marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f1b18"/></marker>
   </defs>
   <rect class="box vm" x="2" y="6" width="300" height="270" rx="6"/>
-  <text class="t" x="12" y="24">deploy/ansible/  (proposé)</text>
-  <text class="m" x="12" y="44">application.yml</text><text class="s" x="120" y="44">joue tous les rôles, dans l'ordre</text>
-  <text class="m" x="12" y="60">deploy.yml</text><text class="s" x="120" y="60">mise à jour, avec retour arrière</text>
-  <text class="m" x="12" y="76">restaurer.yml</text><text class="s" x="120" y="76">restauration, avec confirmation</text>
-  <text class="m" x="12" y="92">elk.yml</text><text class="s" x="120" y="92">la machine ELK (rôles docker, elk)</text>
-  <text class="m" x="12" y="108">group_vars/all.yml</text><text class="s" x="148" y="108">empreintes, région</text>
-  <text class="m" x="12" y="128">roles/</text>
-  <text class="m" x="28" y="144">docker/</text><text class="s" x="120" y="144">Docker et Compose, journaux</text>
-  <text class="m" x="28" y="160">aws_cli/</text><text class="s" x="120" y="160">outil AWS, avec reprises</text>
+  <text class="t" x="12" y="24">deploy/ansible/</text>
+  <text class="m" x="12" y="44">application.yml</text><text class="s" x="120" y="44">la machine de l'application</text>
+  <text class="m" x="12" y="62">elk.yml</text><text class="s" x="120" y="62">la machine ELK (docker, elk)</text>
+  <text class="m" x="12" y="80">inventory.ini</text><text class="s" x="120" y="80">la machine locale seulement</text>
+  <text class="m" x="12" y="98">group_vars/all.yml</text><text class="s" x="148" y="98">variables communes</text>
+  <text class="m" x="12" y="122">roles/</text>
+  <text class="m" x="28" y="140">docker/</text><text class="s" x="120" y="140">Docker et Compose</text>
+  <text class="m" x="28" y="158">aws_cli/</text><text class="s" x="120" y="158">outil AWS, avec reprises</text>
   <text class="m" x="28" y="176">microcrm/</text><text class="s" x="120" y="176">Compose, réglages, outil</text>
-  <text class="m" x="28" y="192">sauvegarde/</text><text class="s" x="120" y="192">service et minuterie systemd</text>
-  <text class="m" x="28" y="208">durcissement/</text><text class="s" x="120" y="208">mises à jour auto, SSH coupé</text>
-  <text class="m" x="28" y="224">filebeat/</text><text class="s" x="120" y="224">envoie les journaux vers ELK</text>
-  <text class="m" x="28" y="240">elk/</text><text class="s" x="120" y="240">Elasticsearch, Logstash, Kibana</text>
-  <text class="s" x="12" y="264">Dans un rôle : tasks/, templates/, handlers/, defaults/</text>
+  <text class="m" x="28" y="194">sauvegarde/</text><text class="s" x="120" y="194">service et minuterie systemd</text>
+  <text class="m" x="28" y="212">durcissement/</text><text class="s" x="120" y="212">mises à jour automatiques</text>
+  <text class="m" x="28" y="230">elk/</text><text class="s" x="120" y="230">Elasticsearch, Logstash, Kibana</text>
+  <text class="s" x="12" y="264">Dans un rôle : tasks/, templates/, handlers/</text>
 
   <rect class="box an" x="342" y="6" width="376" height="38" rx="6"/>
   <text class="t" x="530" y="22" text-anchor="middle">① ansible-pull récupère le dépôt (git)</text><text class="s" x="530" y="37" text-anchor="middle">à un commit précis, sur le serveur lui-même</text>
@@ -101,13 +99,12 @@ ne modifie que s'il y a un écart. Pas d'agent à installer : Ansible est un pro
 
 <div class="cols">
 <div>
-<h2>3. Commandes (indicatives)</h2>
+<h2>3. Commandes</h2>
 <table>
-  <tr><td><code>ansible-pull -U &lt;dépôt&gt; -C &lt;commit&gt; -i deploy/ansible/inventory.ini deploy/ansible/application.yml</code></td></tr>
+  <tr><td><code>ansible-pull -U &lt;dépôt&gt; -C &lt;commit&gt; -i deploy/ansible/inventory.ini deploy/ansible/application.yml</code>, complétée par les <code>-e</code> (empreintes, préfixe, seau : <code>docs/ANSIBLE.md</code>)</td></tr>
   <tr><td><code>ansible-playbook --syntax-check application.yml</code> : syntaxe</td></tr>
   <tr><td><code>ansible-lint</code> : bonnes pratiques</td></tr>
   <tr><td><code>ansible-playbook --check --diff application.yml</code> : montre sans appliquer</td></tr>
-  <tr><td><code>-e confirmer=oui</code> : variable exigée par <code>restaurer.yml</code></td></tr>
 </table>
 </div>
 <div>
@@ -129,7 +126,7 @@ ne modifie que s'il y a un écart. Pas d'agent à installer : Ansible est un pro
   <li><code>ansible-pull</code> applique en administrateur ce que contient le dépôt : <b>commit fixé</b>, relu comme du code de production.</li>
 </ul>
 
-<p class="foot">Sources : <code>docs/AWS.md</code>, <code>deploy/terraform/aws/</code>, <code>learning/fiches/pense-bete-devops-outils.md</code> (rôle d'Ansible parmi les outils).</p>
+<p class="foot">Sources : <code>docs/ANSIBLE.md</code>, <code>docs/AWS.md</code>, <code>deploy/ansible/</code>, <code>learning/fiches/pense-bete-devops-outils.md</code> (rôle d'Ansible parmi les outils).</p>
 
 </body>
 </html>

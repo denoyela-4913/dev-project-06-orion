@@ -9,4 +9,4 @@
 7. `cd deploy/ansible && ansible-playbook --syntax-check application.yml` (ou `scripts/ci_local.sh infra-check`, qui prépare ses outils).
 8. Rejouer donne le même état sans rien modifier : `changed=0` au second passage.
 9. `command` est toujours « changed » sinon ; `changed_when` le rattache à un signe réel de modification.
-10. Pas d'essai sur machine (idempotence non démontrée) ; `deploy.yml`, `restaurer.yml` et `filebeat` non écrits ; secrets d'ELK perdus avec la machine.
+10. `elk.yml` jamais essayé sur une machine ; `deploy.yml`, `restaurer.yml` et `filebeat` non écrits ; secrets d'ELK perdus avec la machine.

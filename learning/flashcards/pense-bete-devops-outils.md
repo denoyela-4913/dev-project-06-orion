@@ -83,7 +83,7 @@ R: Le fichier d'état qui mémorise ce que Terraform a déjà créé. Il lui per
 ---
 
 Q: Que veut dire qu'un playbook Ansible est idempotent ?
-R: Le relancer ne change rien si la machine est déjà dans l'état décrit. Ansible agit par SSH, sans agent installé sur les machines.
+R: Le relancer ne change rien si la machine est déjà dans l'état décrit. Ansible agit sans agent installé, le plus souvent par SSH, ou sur la machine elle-même (`ansible-pull`).
 
 ---
 
@@ -97,8 +97,8 @@ R: Terraform, Compose, Kubernetes et Helm. Ansible décrit aussi un état, avec 
 
 ---
 
-Q: Lequel de ces outils Orion utilise-t-il déjà, et où ?
-R: Docker (`Dockerfile`), Compose (`deploy/compose/`), Helm (`deploy/helm/microcrm/`), Kubernetes (cluster kind jetable dans la CI) et Terraform (`deploy/terraform/`). Ansible n'est pas utilisé : aucune machine à configurer.
+Q: Lesquels de ces outils Orion utilise-t-il, et où ?
+R: Docker (`Dockerfile`), Compose (`deploy/compose/`), Helm (`deploy/helm/microcrm/`), Kubernetes (cluster kind jetable dans la CI), Terraform (`deploy/terraform/`) et Ansible (`deploy/ansible/`, pour configurer une machine virtuelle).
 
 ---
 

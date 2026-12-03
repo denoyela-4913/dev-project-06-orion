@@ -125,13 +125,11 @@ Objectif: toutes les cases du schéma « faites », ou une entrée « en attente
   - Décision du 01/12: l'utilisateur valide **PostgreSQL** et la mise en place. Cible de production: **2 réplicas du
     back et 2 du front**, pour la charge et la mise à jour progressive (c'est la PR 4). Hypothèse retenue, à confirmer:
     base vide au départ (seules des données fictives existent, y compris sur l'instance AWS d'essai).
-- [ ] iac (02/12, fusionné #91: playbooks `application.yml` (ex-`site.yml`) et `elk.yml`, rôles `docker`, `aws_cli`, `microcrm`, `sauvegarde`, `durcissement`, `elk` écrits et contrôlés par `infra-check`, voir [`ANSIBLE.md`](ANSIBLE.md); reste: essai d'idempotence sur machine, `deploy.yml`, `restaurer.yml`, `filebeat`; secrets d'ELK: créés sur la machine par `elk.sh`) Ansible, proposé le 01/12 (fiches `learning/fiches/ansible-orion-*`). Rôles `docker`, `aws_cli` (avec
-  reprises: le téléchargement snap a échoué au premier déploiement AWS), `microcrm`, `sauvegarde`, `durcissement`,
-  `filebeat` et `elk`; playbooks `deploy.yml` et `restaurer.yml`. Le serveur n'a aucun port entrant: `ansible-pull`
-  à un commit fixé, sans SSH. Décision de l'utilisateur le 01/12: gérer la configuration d'ELK avec Ansible. À décider:
-  où mettre les secrets d'ELK (le dépôt est public; `ansible-vault` ou service de secrets), certificats pour un vrai
-  nom de machine, essais d'idempotence dans `infra-check`. Le serveur AWS existant s'y configure à la main
-  (`ignore_changes` sur le script de démarrage). Question au mentor: Ansible est-il exigé, et jusqu'où?
+- [ ] iac Ansible (`deploy/ansible/`, voir [`ANSIBLE.md`](ANSIBLE.md)). Fait: playbooks `application.yml` et `elk.yml`, rôles
+  `docker`, `aws_cli`, `microcrm`, `sauvegarde`, `durcissement`, `elk`, contrôlés par `infra-check`; `application.yml`
+  essayé sur AWS (second passage `changed=0`). Reste: essai d'`elk.yml` (8 Gio), réglage `vm.max_map_count`, rôle
+  `filebeat`, playbooks `deploy.yml` et `restaurer.yml`, certificats pour un vrai nom de machine, amorce courte dans le
+  script de démarrage Terraform. Question au mentor: Ansible est-il exigé, et jusqu'où?
 - [ ] aws: **piste d'évolution, non réalisée** (proposée le 02/12, à la demande de l'utilisateur: la documenter sans la faire).
   Conserver les données de l'instance AWS lors d'un `terraform destroy`, sur un volume EBS distinct.
   - Situation actuelle: la base est sur le disque racine de l'instance (`root_block_device` de `deploy/terraform/aws/instance.tf`,

@@ -1,4 +1,4 @@
-# Flashcards — Ansible dans Orion (proposition du 01/12/2026)
+# Flashcards — Ansible dans Orion (état au 03/12/2026)
 
 Fiches associées : [avant et après](../fiches/ansible-orion-avant-apres.html), [vocabulaire et tests](../fiches/ansible-orion-playbooks.html)
 
@@ -7,8 +7,8 @@ R: Terraform construit l'infrastructure (réseau, serveur, droits). Ansible conf
 
 ---
 
-Q: Où en est Ansible dans Orion au 01/12/2026 ?
-R: Rien n'existe encore : aucun playbook. Le serveur AWS est configuré par un script de démarrage Terraform (`user_data.sh.tftpl`). Ansible est une proposition.
+Q: Où en est Ansible dans Orion au 03/12/2026 ?
+R: `application.yml` et `elk.yml` sont écrits. `application.yml` a été essayé sur AWS (second passage `changed=0`), `elk.yml` non. Le script de démarrage Terraform configure toujours le serveur : Ansible se lance à la main.
 
 ---
 
@@ -62,8 +62,8 @@ R: Le serveur n'a aucun port entrant, donc pas de SSH. Avec `ansible-pull`, il r
 
 ---
 
-Q: Que garde Terraform dans ce montage ?
-R: Réseau, serveur, droits, S3, alarmes et budget. Il ne fait plus qu'une amorce courte qui installe Ansible et le lance.
+Q: Que garde Terraform à côté d'Ansible ?
+R: Réseau, serveur, droits, S3, alarmes et budget, et pour l'instant le script de démarrage complet (la cible d'une amorce courte qui lance Ansible n'est pas réalisée).
 
 ---
 
@@ -102,28 +102,28 @@ R: Non : le dépôt est public. Si un secret devient nécessaire, `ansible-vault
 
 ---
 
-Q: Quels rôles propose-t-on ?
-R: `docker`, `aws_cli`, `microcrm`, `sauvegarde` et `durcissement`, plus les playbooks `deploy.yml` et `restaurer.yml`.
+Q: Quels rôles existent dans `deploy/ansible/` ?
+R: `docker`, `aws_cli`, `microcrm`, `sauvegarde`, `durcissement` et `elk`. Le rôle `filebeat` et les playbooks `deploy.yml` et `restaurer.yml` ne sont pas écrits.
 
 ---
 
-Q: Que remplacerait `deploy.yml` ?
+Q: Que remplacerait `deploy.yml`, non écrit à ce jour ?
 R: La commande `microcrm deploy` : sauvegarde, changement des images, retour arrière si la nouvelle version échoue (`block` / `rescue`).
 
 ---
 
-Q: Quelle question reste ouverte pour le mentor ?
-R: Ansible est-il exigé par la mission, et jusqu'où ? Le suivi marque l'étape M2-3 « en cours » faute de playbook.
+Q: Quelle question reste ouverte pour le mentor sur Ansible ?
+R: Ansible est-il exigé par la mission, et jusqu'où ?
 
 ---
 
-Q: Où est déployé ELK aujourd'hui, et pourquoi Ansible y serait-il utile ?
-R: ELK (`deploy/elk/`) est une pile Docker Compose lancée sur le poste par `scripts/elk.sh`, pas sur AWS. Sur une machine cloud, Ansible installerait Docker, le réglage noyau, le disque de données, les fichiers d'ELK et Filebeat.
+Q: Où est déployé ELK aujourd'hui, et que ferait Ansible sur une machine dédiée ?
+R: ELK (`deploy/elk/`) est une pile Docker Compose lancée sur le poste par `scripts/elk.sh`. `elk.yml` (non essayé) installe Docker, crée les secrets et démarre la pile ; il ne règle ni le noyau ni le disque, et n'installe pas Filebeat sur la machine de l'application.
 
 ---
 
-Q: Quel réglage du noyau demande Elasticsearch ?
-R: `vm.max_map_count` à au moins 262144 (la documentation Docker actuelle cite 1048576). Un rôle Ansible peut le fixer avec le module `sysctl`.
+Q: Quel réglage du noyau demande Elasticsearch, et Ansible le fait-il ?
+R: `vm.max_map_count` à au moins 262144 (la documentation Docker actuelle cite 1048576). Le rôle `elk` ne le fait pas ; le module `sysctl` le permettrait.
 
 ---
 
@@ -133,7 +133,7 @@ R: La pile utilise environ 3,6 à 3,9 Gio de mémoire (plafonds de 5,25 Gio), co
 ---
 
 Q: Quel rôle Ansible installerait Filebeat, et où ?
-R: Le rôle `filebeat`, sur la machine de l'application : il envoie les journaux du front (Caddy) et du back vers Logstash sur la machine ELK.
+R: Un rôle `filebeat`, non écrit, sur la machine de l'application : il enverrait les journaux du front (Caddy) et du back vers Logstash sur la machine ELK.
 
 ---
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ansible dans Orion : avant et après</title>
-<!-- Fiche A4 recto : le HTML est la source (cf. learning/build.sh). Reprend docs/AWS.md ; Ansible est une PROPOSITION. -->
+<!-- Fiche A4 recto : le HTML est la source (cf. learning/build.sh). Reprend docs/AWS.md et docs/ANSIBLE.md (état au 03/12). -->
 <style>
   @page { size: A4; margin: 9mm 10mm; }
   * { box-sizing: border-box; }
@@ -42,10 +42,9 @@
 <body>
 
 <h1>Ansible dans Orion : ce qui change dans l'installation</h1>
-<p class="sub">Fiche du 01/12/2026. Suite : « Ansible : vocabulaire, playbooks et tests ».</p>
+<p class="sub">Fiche du 01/12/2026, mise à jour le 03/12. Suite : « Ansible : vocabulaire, playbooks et tests ».</p>
 
-<div class="warn"><b>Mise à jour 02/12 :</b> des playbooks existent maintenant (<code>deploy/ansible/</code>), non essayés sur une machine. <b>Texte d'origine (01/12) :</b> le dépôt ne contenait <b>aucun playbook</b>. Aujourd'hui, le serveur AWS est
-configuré par un <b>script de démarrage</b> (<code>user_data.sh.tftpl</code>). Le schéma « après » est la cible envisagée.</div>
+<div class="warn"><b>État au 03/12 :</b> les playbooks existent et <code>application.yml</code> a été essayé sur AWS. Le <b>script de démarrage</b> (<code>user_data.sh.tftpl</code>) configure toujours le serveur : Ansible se lance <b>à la main</b>. L'« amorce courte » du schéma « après » <b>n'est pas réalisée</b>, ni le rôle <code>filebeat</code>.</div>
 
 <div class="key"><b>L'essentiel :</b> <b>Terraform construit</b> la machine (réseau, serveur, droits) ; <b>Ansible l'aménage</b> (installe, copie, règle,
 démarre). Ansible décrit un <b>état voulu</b> et n'agit que sur l'écart : relancé sur une machine déjà conforme, il ne change rien
@@ -72,7 +71,7 @@ démarre). Ansible décrit un <b>état voulu</b> et n'agit que sur l'écart : re
 
   <path d="M0 131H720" stroke="#d9d2cb" stroke-width="1" stroke-dasharray="4 3"/>
 
-  <text class="lane" x="2" y="152">APRÈS : une amorce courte, puis Ansible configure, et peut le refaire à tout moment</text>
+  <text class="lane" x="2" y="152">CIBLE : une amorce courte, puis Ansible configure, et peut le refaire à tout moment</text>
   <rect class="box tf" x="2" y="161" width="96" height="62" rx="6"/>
   <text class="t" x="50" y="185" text-anchor="middle">Terraform</text><text class="s" x="50" y="202" text-anchor="middle">apply</text>
   <rect class="box vm" x="128" y="161" width="124" height="62" rx="6"/>
@@ -80,12 +79,12 @@ démarre). Ansible décrit un <b>état voulu</b> et n'agit que sur l'écart : re
   <rect class="box an" x="282" y="161" width="130" height="62" rx="6"/>
   <text class="t" x="347" y="185" text-anchor="middle">ansible-pull</text><text class="s" x="347" y="202" text-anchor="middle">lit le dépôt à un</text><text class="s" x="347" y="215" text-anchor="middle">commit précis</text>
   <rect class="box an" x="442" y="161" width="150" height="62" rx="6"/>
-  <text class="t" x="517" y="185" text-anchor="middle">Rôles Ansible</text><text class="s" x="517" y="202" text-anchor="middle">docker, aws_cli,</text><text class="s" x="517" y="215" text-anchor="middle">microcrm, sauvegarde</text>
+  <text class="t" x="517" y="185" text-anchor="middle">Rôles Ansible</text><text class="s" x="517" y="202" text-anchor="middle">docker, aws_cli,</text><text class="s" x="517" y="215" text-anchor="middle">microcrm, sauvegarde…</text>
   <rect class="box app" x="622" y="161" width="98" height="62" rx="6"/>
   <text class="t" x="671" y="185" text-anchor="middle">Application</text><text class="s" x="671" y="202" text-anchor="middle">en marche</text>
   <path class="flow" d="M98 192H126"/><path class="flow" d="M252 192H280"/><path class="flow" d="M412 192H440"/><path class="flow" d="M592 192H620"/>
   <text class="good" x="2" y="241">✓ Chaque tâche peut être retentée ; si la panne dure, l'erreur dit laquelle. ✓ Relançable quand on veut : machine conforme = rien ne change.</text>
-  <text class="good" x="2" y="256">✓ Le changement se fait dans le dépôt (commit), puis on relance. ✓ Les rôles sont essayés sur le poste avant d'aller sur AWS.</text>
+  <text class="good" x="2" y="256">✓ Le changement se fait dans le dépôt (commit), puis on relance. ✓ Les rôles s'essaient sur une machine jetable.</text>
 </svg>
 
 <h2>2. Point par point</h2>
@@ -96,7 +95,7 @@ démarre). Ansible décrit un <b>état voulu</b> et n'agit que sur l'écart : re
   <tr><td><b>Nouveaux fichiers Compose</b></td><td>copiés à la main sur le serveur</td><td>on modifie le dépôt, on relance <code>ansible-pull</code></td></tr>
   <tr><td><b>Relancer la configuration</b></td><td>non prévu</td><td>à tout moment ; le second passage affiche <code>changed=0</code></td></tr>
   <tr><td><b>Contrôle avant AWS</b></td><td>ShellCheck, répétition manuelle sur le poste</td><td><code>ansible-lint</code>, <code>--syntax-check</code>, essai joué deux fois</td></tr>
-  <tr><td><b>Autres machines</b></td><td>pas de machine ELK sur AWS : pile lancée à la main sur le poste</td><td>mêmes rôles pour une machine ELK (<code>docker</code>, <code>elk</code>) et <code>filebeat</code> sur celle de l'application</td></tr>
+  <tr><td><b>Autres machines</b></td><td>pas de machine ELK sur AWS : pile lancée à la main sur le poste</td><td><code>elk.yml</code> pour une machine ELK (non essayé) ; <code>filebeat</code> sur celle de l'application reste à écrire</td></tr>
   <tr><td><b>Accès au serveur</b></td><td>Session Manager, aucun port entrant</td><td><b>inchangé</b> : le serveur se configure lui-même, sans SSH</td></tr>
 </table>
 
@@ -120,7 +119,7 @@ démarre). Ansible décrit un <b>état voulu</b> et n'agit que sur l'écart : re
 </div>
 
 <p class="foot">Sources : <code>docs/AWS.md</code> (déploiement actuel), <code>deploy/terraform/aws/files/user_data.sh.tftpl</code> (le script « avant »),
-<code>docs/suivi/</code> (étape M2-3, « aucun playbook Ansible »). Fiche suivante : <code>ansible-orion-playbooks</code>.</p>
+<code>docs/ANSIBLE.md</code> (essais). Fiche suivante : <code>ansible-orion-playbooks</code>.</p>
 
 </body>
 </html>
