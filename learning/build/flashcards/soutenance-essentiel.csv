@@ -1,0 +1,32 @@
+#separator:comma
+#html:true
+#notetype:Basic
+#deck:Orion::soutenance-essentiel
+Présente le projet en trois phrases.,"Une petite application de contacts livrée à la main. Une chaîne teste, analyse, construit une seule fois, essaie en staging puis publie une version. Infrastructure en code, supervisée, sauvegardée, essayée sur AWS ; restent l'hébergement durable et la sécurité de l'API."
+Quelle est la règle d'or de la livraison ?,"Construire une seule fois : la même image, désignée par son empreinte, passe de la CI au staging puis en production."
+"Les étapes du pipeline, dans l'ordre ?","contrôles rapides, tests, qualité, images (Compose, bout en bout, scan), staging, version, production par un geste humain."
+"Quelle différence entre dev, staging et production ?","Le rôle : dev vérifie mon code, staging vérifie le déploiement, production sert les utilisateurs."
+Quels types de commits publient une version ?,"<code>feat</code> (numéro mineur) ; <code>fix</code>, <code>perf</code>, <code>build</code> (correctif). Les autres ne publient rien."
+Que signifie SemVer ?,"Semantic Versioning : majeur.mineur.correctif, selon la nature des changements."
+Pourquoi GitHub Actions et non GitLab CI ?,"Dépôt déjà sur GitHub, environnement cohérent ; accord du mentor (01/12), bien que le sujet cite GitLab."
+"Que signifie GHCR, et pourquoi lui ?","GitHub Container Registry : jeton du pipeline, rien à exploiter."
+"Pourquoi pas Harbor, que les Ops pourraient vouloir ?","Les runners hébergés devraient l'atteindre : l'exposer ou héberger des runners, soit un service de plus. Le besoin réel (images scannées, tracées) est couvert."
+Pourquoi Vitest au lieu de Karma ?,Karma est déprécié.
+Pourquoi PostgreSQL et Flyway ?,"Base séparée : le back ne garde plus d'état, plusieurs instances possibles ; Flyway crée et versionne le schéma."
+Terraform et Ansible : qui fait quoi ?,Terraform crée les ressources et garde un état ; Ansible configure la machine par des tâches.
+Que signifie IaC ?,Infrastructure as Code : l'infrastructure est décrite dans des fichiers versionnés.
+Pourquoi une machine EC2 avec Compose plutôt que Kubernetes managé ?,"Beaucoup moins cher (environ 22 USD par mois, estimation) et suffisant pour la démonstration."
+Comment accède-t-on à l'instance AWS ?,"Par Session Manager (SSM, Systems Manager) : tunnel, aucun port entrant, ni SSH ni clé."
+"Que signifie ELK, et le rôle de chacun ?","Elasticsearch indexe, Logstash transforme, Kibana affiche ; Filebeat collecte."
+Que signifie DORA ?,DevOps Research and Assessment.
+Les quatre métriques DORA ?,"Fréquence de déploiement, délai de livraison, taux d'échec des changements, temps de rétablissement."
+Nos valeurs DORA en production ?,"1,22 déploiement par jour (7), délai médian 48,66 h, échec 0 %, rétablissement non mesurable."
+Couverture au 03/12 ?,"Front 96,3 %, back 91,9 % (SonarQube) ; seuil bloquant du projet : 80 %."
+Combien de tests ?,"Front 65, back 48, scripts 98, bout en bout 6."
+Résultat de charge sur AWS ?,"t3.small : saturation vers 380 à 390 requêtes par seconde, 0 % d'échec."
+Temps mesurés sur AWS ?,"Premier démarrage 94 s, sauvegarde 3 s, restauration 19 s, retour arrière d'une image inexistante 5 s."
+"Que signifie HPA, et pourquoi pas encore ?",Horizontal Pod Autoscaler. La requête CPU du back (250m) est trop basse : il doublerait les instances sans besoin.
+RPO et RTO ?,RPO : données qu'on accepte de perdre. RTO : durée d'interruption acceptée.
+Que signifie CI et CD ?,Intégration continue ; livraison ou déploiement continu.
+"SAST, qu'est-ce ?",Static Application Security Testing : analyse du code sans l'exécuter (SonarQube).
+"S3, SNS, EC2 ?",S3 : stockage d'objets ; SNS : Simple Notification Service ; EC2 : machines virtuelles.
