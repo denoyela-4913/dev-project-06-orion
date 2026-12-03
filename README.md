@@ -213,6 +213,10 @@ les outils qu'ils appellent. Autres commandes de test : [`docs/TESTS.md`](./docs
 
 ## Pipeline CI/CD
 
+Documents complets : [documentation de l'infrastructure et de la CI/CD](./docs/livrables/documentation/documentation_infrastructure.pdf),
+[plan de déploiement continu](./docs/livrables/documentation/plan_cd.pdf),
+[rapport de performance et de sécurité](./docs/livrables/rapport_performance/rapport_performance.pdf).
+
 ![Pipeline CI/CD](./docs/livrables/schema_pipeline_ci_cd.png)
 
 À chaque push qui touche autre chose que la documentation (`**.md`, `docs/`, `learning/`) : lint, tests, couverture, analyses, construction et test des images, scan de sécurité. Sur les PR et

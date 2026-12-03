@@ -55,4 +55,4 @@ vrai environnement partagé, il faut un état distant, chiffré et verrouillé :
 ## AWS
 
 [`aws/`](aws) : instance EC2 sans port entrant, sauvegardes S3, alarmes et budget. Procédure, coûts et limites :
-[`docs/AWS.md`](../../docs/AWS.md). Préparé, pas encore déployé.
+[`docs/AWS.md`](../../docs/AWS.md). Déployé pour des essais, puis détruit.

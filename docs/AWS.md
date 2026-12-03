@@ -1,8 +1,8 @@
 # Déploiement sur AWS
 
-État au 01/12/2026 au soir : **déployé et essayé une fois à Stockholm, puis instance arrêtée.** Les 25 ressources
-existent toujours ([comment redémarrer](#arrêter-et-redémarrer)). Code :
-[`deploy/terraform/aws/`](../deploy/terraform/aws).
+État au 03/12/2026 : **essayé les 01/12 et 02/12, puis entièrement détruit** (`terraform destroy`) : aucune ressource AWS
+ne tourne. Code : [`deploy/terraform/aws/`](../deploy/terraform/aws). Les essais du 02/12 (PostgreSQL, sauvegarde et
+restauration `pg_dump`, Ansible sur machine vierge) sont dans [`ANSIBLE.md`](ANSIBLE.md).
 
 ## Architecture
 
@@ -163,11 +163,11 @@ pas.
 | Demande | État |
 |---|---|
 | choisir AWS ou Azure | AWS (compte de l'utilisateur) |
-| services tels qu'EC2, S3 ou Lambda | EC2 et S3 déployés ; pas de Lambda : l'application garde un état (base sur fichier) |
+| services tels qu'EC2, S3 ou Lambda | EC2 et S3 déployés ; pas de Lambda : l'application est un service permanent avec sa base |
 | sauvegarde et récupération | essayé sur AWS le 01/12 avec des données fictives |
 | résilience | récupération et redémarrage automatiques de l'instance ; **un seul serveur** : coupure en cas de panne ou de mise à jour |
-| scalabilité | **non assurée** : le back n'accepte qu'une instance. Il faudrait d'abord sortir la base (backlog : PostgreSQL) |
-| tests de charge | **à faire** |
+| scalabilité | **non assurée sur AWS** : une seule instance EC2, base comprise. En Kubernetes, deux instances du back |
+| tests de charge | faits sur minikube ([`charge/`](charge/README.md)), **pas sur AWS** |
 | coûts | estimation ci-dessus, budget avec alerte |
 | infrastructure en code | Terraform |
 
