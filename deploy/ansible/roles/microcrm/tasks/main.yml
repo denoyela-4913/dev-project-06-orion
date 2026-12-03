@@ -1,4 +1,13 @@
 ---
+# En premier, avant toute écriture : sans le registre, images.env désignerait des images introuvables et le prochain
+# démarrage échouerait (essai AWS du 03/12/2026). Pas de valeur par défaut : elle contiendrait un nom de compte.
+- name: Préfixe du registre donné avec les empreintes
+  ansible.builtin.assert:
+    that: microcrm_image_prefix | length > 0
+    fail_msg: "Ajouter -e microcrm_image_prefix=ghcr.io/<propriétaire>/<dépôt>/"
+    quiet: true
+  when: microcrm_front_digest | length > 0 or microcrm_back_digest | length > 0
+
 # Fichiers de l'application : seul root les lit (Compose, `sudo microcrm`, service de sauvegarde). Rien pour les autres.
 - name: Dossiers
   ansible.builtin.file:
