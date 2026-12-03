@@ -18,6 +18,10 @@ projets DataShare (P3) et OlympicTracker (P4).
 | Sujet | Fiche | Flashcards |
 |---|---|---|
 | **Le processus CI/CD d'Orion** (à lire en premier) | [fiche](fiches/processus-ci-cd.md) · [PDF](build/fiches/processus-ci-cd.pdf) | [cartes](flashcards/processus-ci-cd.md) · [CSV Anki](build/flashcards/processus-ci-cd.csv) |
+| **Soutenance 1** : l'essentiel, les choix techniques et les chiffres | [fiche](fiches/soutenance-essentiel.md) · [PDF](build/fiches/soutenance-essentiel.pdf) | [cartes](flashcards/soutenance-essentiel.md) · [CSV Anki](build/flashcards/soutenance-essentiel.csv) |
+| **Soutenance 2** : questions probables et réponses | [fiche](fiches/soutenance-questions.md) · [PDF](build/fiches/soutenance-questions.pdf) | [cartes](flashcards/soutenance-questions.md) · [CSV Anki](build/flashcards/soutenance-questions.csv) |
+| **Soutenance 3** : scénarios de démonstration et plans B | [fiche](fiches/soutenance-scenarios.md) · [PDF](build/fiches/soutenance-scenarios.pdf) | — |
+| **Soutenance 4** : évolutions recommandées ([audit](../docs/soutenance/AUDIT.md)) | [fiche](fiches/soutenance-evolutions.md) · [PDF](build/fiches/soutenance-evolutions.pdf) | — |
 | **Dev, staging, production** : rôles, chemin d'une version, choix d'hébergement (fiche à schéma) | [fiche](fiches/environnements-orion.html) · [PDF](build/fiches/environnements-orion.pdf) | — |
 | Les conteneurs : images et Compose | [fiche](fiches/conteneurs-orion.md) · [PDF](build/fiches/conteneurs-orion.pdf) | [cartes](flashcards/conteneurs-orion.md) · [CSV Anki](build/flashcards/conteneurs-orion.csv) |
 | Kubernetes, Helm et Terraform | [fiche](fiches/kubernetes-helm-terraform-orion.md) · [PDF](build/fiches/kubernetes-helm-terraform-orion.pdf) | [cartes](flashcards/kubernetes-helm-terraform-orion.md) · [CSV Anki](build/flashcards/kubernetes-helm-terraform-orion.csv) |
