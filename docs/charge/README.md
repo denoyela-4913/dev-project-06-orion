@@ -1,5 +1,49 @@
 # Tests de charge
 
+## Mesure de la chauffe du back (03/12/2026, minikube)
+
+**Conditions.** Staging de la campagne 2 (v0.12.0, 2 back à 250m de requête CPU sans limite, 10 000 personnes). À chaque
+essai : redémarrage des pods du back, 30 s sans trafic, puis **75 utilisateurs pendant 4 min** (environ 720 requêtes par
+seconde). CPU lu toutes les 5 s dans le cgroup de chaque pod (`cpu.stat`), bien plus fin que `kubectl top` (environ une
+minute). Trois essais, **aucun échec** ; staging détruit après.
+
+Rejouer : `BASE=<URL du front> PERSONNES=10000 ORGANISATIONS=1000 scripts/mesurer_chauffe.sh microcrm-staging`
+(les essais 1 et 2 ont été faits avec une version préliminaire du script, même méthode).
+
+| Temps depuis le début de la charge | CPU par instance, essais 1 / 2 / 3 | p95 des réponses, essais 1 / 2 / 3 |
+|---|---|---|
+| au repos | environ 5m | pas de trafic |
+| 0 à 10 s | **1 994m / 2 046m / 2 003m** | 51 / 67 / 61 ms |
+| 10 à 20 s | 969m / 927m / 916m | 6 / 7 / 6 ms |
+| 20 à 30 s | 686m / 833m / 803m | 4 / 5 / 5 ms |
+| 30 à 40 s | 379m / 403m / 389m | 4 / 6 / 7 ms |
+| 60 à 70 s | 333m / 344m / 327m | 7 ms |
+| ensuite, jusqu'à 4 min | environ 300 à 330m | environ 7 ms |
+
+- **La chauffe dure environ une minute**, l'essentiel en 30 secondes : environ 2 cœurs par instance pendant les 10
+  premières secondes, puis un palier à 300-330m à partir de 60 à 80 s.
+- **Effet sur l'utilisateur bref** : les toutes premières requêtes prennent jusqu'à près d'une seconde (essai 3 : maximum
+  975 ms), le p95 revient sous 10 ms dès la deuxième tranche de 10 s.
+- **Un pod sans trafic ne chauffe pas** (environ 5m) : la chauffe commence avec les premières requêtes. Le démarrage de
+  la JVM avant que le pod soit prêt n'est pas mesuré. L'attribution du pic à la compilation à la volée reste une
+  interprétation.
+- La toute première tranche de requêtes peut apparaître à « -10 s » : les horodatages de k6 sont à la seconde.
+- **Pour l'HPA** : avec 500m de requête et une cible à 70 % (350m), seule la chauffe dépasse la cible, pendant 40 à 60 s.
+  Une marge de une à deux minutes suffit sur ce poste. Un pod ajouté par l'HPA chauffe à son tour.
+  `behavior.scaleUp.stabilizationWindowSeconds` retarde **toute** montée en charge : le garder court. Rien n'est mis en place.
+- **Limite** : poste à 8 cœurs, sans limite de CPU. Avec une limite (par exemple 1 cœur), le pic serait écrêté, la chauffe
+  plus longue et les réponses plus lentes pendant ce temps : non essayé.
+
+### Captures
+
+Sources (résumés k6, relevés CPU) : [`2026-12-03-chauffe/`](2026-12-03-chauffe/). Les graphiques n'ont été exportés qu'à
+l'essai 3.
+
+![Résumé k6, essai 1](2026-12-03-chauffe/resume-essai-1.png)
+![Résumé k6, essai 2](2026-12-03-chauffe/resume-essai-2.png)
+![Résumé k6, essai 3](2026-12-03-chauffe/resume-essai-3.png)
+![Graphiques k6, essai 3](2026-12-03-chauffe/rapport-essai-3.png)
+
 ## Campagne 2 du 02/12/2026 : base remplie, paliers de 5 minutes (minikube)
 
 **Conditions.** Mêmes images (v0.12.0) et même staging que la campagne 1 (2 back à 250m de requête CPU, 2 front,
@@ -35,7 +79,7 @@ Le palier à 300 utilisateurs, prévu d'abord, n'a pas été lancé. Ordre d'ex�
 - Avec une requête de 250m et une cible à 70 % (175m), un HPA **ajouterait des instances dès 75 utilisateurs**, alors que
   la latence reste excellente. La requête CPU est sous-estimée pour le dimensionnement : la relever (par exemple à 500m,
   à vérifier contre le quota), ou viser une cible plus haute, avant d'activer l'HPA.
-- Le pic du démarrage à froid dépasse largement toute cible : prévoir `behavior.scaleUp.stabilizationWindowSeconds`.
+- Le pic du démarrage à froid dépasse largement toute cible : voir la mesure de la chauffe, plus haut.
 - Le plafond d'instances reste borné par `(instances + 1) × pool ≤ max_connections`.
 
 ### Limites
