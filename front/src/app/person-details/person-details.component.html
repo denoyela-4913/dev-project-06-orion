@@ -206,6 +206,9 @@
                       </button>
                       </p>
                     </div>
+                    @if (organizationsChanged) {
+                      <p class="help">Organization changes are applied when you save.</p>
+                    }
                     <table class="table is-fullwidth">
                       <thead>
                         <tr>
@@ -226,6 +229,7 @@
                               <td>
                                 <button
                                   class="button is-danger ml-5 is-pulled-right"
+                                  type="button"
                                   (click)="removeOrganization(org)"
                                   >
                                   <span class="has-text-weight-bold">X</span>

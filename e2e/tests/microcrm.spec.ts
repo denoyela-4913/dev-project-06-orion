@@ -70,6 +70,8 @@ test('an organization is added to a person with the keyboard, then removed', asy
   await page.keyboard.press('Enter');
   const row = page.getByRole('row').filter({ hasText: organization });
   await expect(row).toBeVisible();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Organization changes are applied when you save.')).toHaveCount(0);
 
   // Le lien se voit aussi depuis l'organisation.
   await page.goto(organizationUrl);
@@ -78,9 +80,30 @@ test('an organization is added to a person with the keyboard, then removed', asy
   await page.goto(personUrl);
   await row.getByRole('button').click();
   await expect(row).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Organization changes are applied when you save.')).toHaveCount(0);
   await page.goto(organizationUrl);
   await expect(page.getByRole('heading', { name: `Organization "${organization}"` })).toBeVisible();
   await expect(page.getByRole('link', { name: `${firstName} E2E` })).toHaveCount(0);
+});
+
+test('a person and its organization are created with a single save', async ({ page }) => {
+  const organization = `Solo-${run}`;
+  await createOrganization(page, organization);
+
+  await page.goto('/persons/new');
+  await page.getByLabel('First name').fill('Grace');
+  await page.getByLabel('Last name').fill('E2E');
+  await page.getByLabel('Email').fill(`grace-${run}@example.net`);
+  await page.getByLabel('Organization to add').selectOption({ label: organization });
+  await page.getByRole('button', { name: 'Add organization' }).click();
+  await expect(page.getByText('Organization changes are applied when you save.')).toBeVisible();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page).toHaveURL(/\/persons\/\d+$/);
+
+  // Après rechargement : le lien vient bien de l'API.
+  await page.reload();
+  await expect(page.getByRole('row').filter({ hasText: organization })).toBeVisible();
 });
 
 test('an invalid email address cannot be saved', async ({ page }) => {
