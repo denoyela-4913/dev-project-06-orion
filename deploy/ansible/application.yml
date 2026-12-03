@@ -1,6 +1,6 @@
 ---
 # Configure la machine de l'application. Rejouable : un second passage ne doit rien changer (changed=0).
-# Lancement sur la machine : ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini deploy/ansible/site.yml
+# Lancement sur la machine : ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini deploy/ansible/application.yml
 #
 # Vocabulaire : un « playbook » (ce fichier) dit sur quelles machines appliquer quels « rôles » ; un rôle (roles/<nom>/)
 # regroupe les tâches d'un sujet ; une tâche décrit un état voulu, qu'Ansible n'applique que s'il manque.

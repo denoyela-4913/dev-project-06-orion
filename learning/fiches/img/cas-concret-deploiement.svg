@@ -18,7 +18,7 @@ text { font-family: "Liberation Sans", "DejaVu Sans", Arial, sans-serif; }
 <g class="te"><rect x="60" y="410" width="340" height="70" rx="8"/><text class="t" x="230" y="434" text-anchor="middle" dominant-baseline="central">L'appli tourne</text><text class="s" x="230" y="456" text-anchor="middle" dominant-baseline="central">Pods, Service, Ingress</text></g>
 <g class="n"><circle cx="28" cy="45" r="13"/><text x="28" y="45">1</text><circle cx="28" cy="145" r="13"/><text x="28" y="145">2</text><circle cx="28" cy="245" r="13"/><text x="28" y="245">3</text><circle cx="28" cy="345" r="13"/><text x="28" y="345">4</text><circle cx="28" cy="445" r="13"/><text x="28" y="445">5</text></g>
 <g class="m"><text x="425" y="38">Terraform</text><text x="425" y="56" font-weight="700">terraform apply</text>
-<text x="425" y="138">Ansible</text><text x="425" y="156" font-weight="700">ansible-playbook site.yml</text>
+<text x="425" y="138">Ansible</text><text x="425" y="156" font-weight="700">ansible-playbook application.yml</text>
 <text x="425" y="238">Docker</text><text x="425" y="256" font-weight="700">docker build, docker push</text>
 <text x="425" y="338">Helm</text><text x="425" y="356" font-weight="700">helm upgrade --install</text>
 <text x="425" y="438">Kubernetes</text><text x="425" y="456" font-weight="700">kubectl get pods</text></g>
