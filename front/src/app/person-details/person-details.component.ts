@@ -34,6 +34,9 @@ export class PersonDetailsComponent implements OnInit {
   selectedOrganization: Organization | null = null;
   isNew: boolean = false;
   errors: string[] = [];
+  // « + » et « X » ne changent que l'écran ; l'API n'est appelée qu'à l'enregistrement.
+  organizationsChanged: boolean = false;
+  private removed: Organization[] = [];
 
   ngOnInit(): void {
     // Chargement ici et non dans le constructeur (Sonar S7059): un constructeur ne doit pas lancer d'appel
@@ -61,18 +64,62 @@ export class PersonDetailsComponent implements OnInit {
 
   // L'action et la suite (navigation, rechargement) sont traitées séparément: si seule la suite échoue, le
   // message ne doit pas annoncer l'échec d'une action qui a réussi.
+  // Un seul « Save » enregistre la personne et les changements de ses organisations, y compris celle sélectionnée
+  // dans la liste sans avoir cliqué sur « + ».
+  // L'action et la suite (liens, navigation) sont traitées séparément: si seule la suite échoue, le message ne doit
+  // pas annoncer l'échec d'une action qui a réussi.
   async savePerson() {
     this.errors = []
+    const wasNew = this.isNew
+    if (this.selectedOrganization) this.addSelectedOrganization()
+    const wanted = [...this.person.organizations]
     try {
       this.person = await this.personService.save({ ...this.person })
     } catch (error) {
       this.reportError('Could not save the person.', error)
+      // L'écran garde la liste telle que choisie: un nouvel essai l'appliquera.
       return
     }
-    if (this.isNew) {
+    // La route « persons/new » et « persons/:id » partagent le composant : ngOnInit ne repasse pas.
+    this.isNew = false
+    await this.unlinkOrganizations(this.removed)
+    await this.linkOrganizations(wanted)
+    this.removed = []
+    this.organizationsChanged = false
+    if (wasNew) {
       await this.router.navigate(["persons", this.person.id])
         .catch(error => this.reportError('The person is saved, but its page could not be opened.', error))
     }
+  }
+
+  // `this.person.organizations` est ici la liste que l'API vient de rendre.
+  private async unlinkOrganizations(unwanted: Organization[]) {
+    for (const org of unwanted) {
+      if (org.id === undefined || !this.hasOrganization(org)) continue
+      try {
+        await this.organizationService.removePerson(org.id, this.person.id as number)
+        this.person.organizations = this.person.organizations.filter(linked => linked.id !== org.id)
+      } catch (error) {
+        this.reportError(`The person is saved, but could not be removed from "${org.name}".`, error)
+      }
+    }
+  }
+
+  // Un lien après l'autre, et jamais deux fois : l'API ajoute à la liste sans écarter les doublons.
+  private async linkOrganizations(wanted: Organization[]) {
+    for (const org of wanted) {
+      if (org.id === undefined || this.hasOrganization(org)) continue
+      try {
+        await this.organizationService.addPerson(org.id, this.person.id as number)
+        this.person.organizations = [...this.person.organizations, org]
+      } catch (error) {
+        this.reportError(`The person is saved, but could not be added to "${org.name}".`, error)
+      }
+    }
+  }
+
+  private hasOrganization(org: Organization) {
+    return this.person.organizations.some(linked => linked.id === org.id)
   }
 
   async deletePerson() {
@@ -88,41 +135,21 @@ export class PersonDetailsComponent implements OnInit {
       .catch(error => this.reportError('The person is deleted, but the home page could not be opened.', error))
   }
 
-  // On attend la fin de l'appel avant de recharger: sinon le rechargement peut partir avant que l'API ait
-  // enregistré le lien, et l'écran affiche l'ancien état.
-  // Appelées par le template: personne n'attend leur promesse, elles doivent donc traiter leurs échecs.
-  async addSelectedOrganization() {
-    if (this.selectedOrganization?.id === undefined || this.person.id === undefined) return
-    this.errors = []
-    try {
-      await this.organizationService.addPerson(this.selectedOrganization.id, this.person.id)
-    } catch (error) {
-      this.reportError('Could not add the organization.', error)
-      return
-    }
-    await this.reload()
+  addSelectedOrganization() {
+    const org = this.selectedOrganization
+    if (org?.id === undefined) return
+    this.selectedOrganization = null
+    this.removed = this.removed.filter(dropped => dropped.id !== org.id)
+    if (this.hasOrganization(org)) return
+    this.person.organizations = [...this.person.organizations, org]
+    this.organizationsChanged = true
   }
 
-  async removeOrganization(org: Organization) {
-    if (org?.id === undefined || this.person.id === undefined) return
-    this.errors = []
-    try {
-      await this.organizationService.removePerson(org.id, this.person.id)
-    } catch (error) {
-      this.reportError('Could not remove the organization.', error)
-      return
-    }
-    await this.reload()
-  }
-
-  async refresh() {
-    if (this.person.id === undefined) return
-    this.person = await this.personService.fetchById(this.person.id)
-    this.isNew = false
-  }
-
-  private async reload() {
-    await this.refresh().catch(error => this.reportError('Could not reload the person.', error))
+  removeOrganization(org: Organization) {
+    if (org?.id === undefined) return
+    this.person.organizations = this.person.organizations.filter(linked => linked.id !== org.id)
+    this.removed.push(org)
+    this.organizationsChanged = true
   }
 
   private reportError(message: string, error: unknown) {

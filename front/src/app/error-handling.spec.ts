@@ -239,51 +239,29 @@ describe('error handling', () => {
       expectReported('The person is deleted, but the home page could not be opened.');
     });
 
-    it('should report that the organization cannot be added, without reloading the person', async () => {
+    // La personne est enregistrée : le message ne doit parler que du lien.
+    it('should report that the organization cannot be added once the person is saved', async () => {
       organizations.addPerson.mockImplementation(fail);
       const component = await create(PersonDetailsComponent, { personId: '2' });
-      persons.fetchById.mockClear();
+      persons.save.mockResolvedValue({ ...component.person, id: 2, organizations: [] });
       component.selectedOrganization = org;
 
-      await component.addSelectedOrganization();
+      await component.savePerson();
       await settle();
 
-      expectReported('Could not add the organization.');
-      expect(persons.fetchById).not.toHaveBeenCalled();
+      expectReported(`The person is saved, but could not be added to "${org.name}".`);
     });
 
-    it('should report that the organization cannot be removed, without reloading the person', async () => {
+    it('should report that the organization cannot be removed once the person is saved', async () => {
       organizations.removePerson.mockImplementation(fail);
       const component = await create(PersonDetailsComponent, { personId: '2' });
-      persons.fetchById.mockClear();
+      persons.save.mockResolvedValue({ ...component.person, id: 2, organizations: [org] });
+      component.removeOrganization(org);
 
-      await component.removeOrganization(org);
+      await component.savePerson();
       await settle();
 
-      expectReported('Could not remove the organization.');
-      expect(persons.fetchById).not.toHaveBeenCalled();
-    });
-
-    // L'ajout a réussi: le message ne doit pas dire le contraire.
-    it('should report a failed reload as such after an organization has been added', async () => {
-      const component = await create(PersonDetailsComponent, { personId: '2' });
-      persons.fetchById.mockImplementation(fail);
-      component.selectedOrganization = org;
-
-      await component.addSelectedOrganization();
-      await settle();
-
-      expectReported('Could not reload the person.');
-    });
-
-    it('should report a failed reload as such after an organization has been removed', async () => {
-      const component = await create(PersonDetailsComponent, { personId: '2' });
-      persons.fetchById.mockImplementation(fail);
-
-      await component.removeOrganization(org);
-      await settle();
-
-      expectReported('Could not reload the person.');
+      expectReported(`The person is saved, but could not be removed from "${org.name}".`);
     });
   });
 });

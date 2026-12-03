@@ -6,6 +6,7 @@ import { RouterTestingModule } from "@angular/router/testing";
 import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { OrganizationService } from '../organization.service';
 import { PersonService } from '../person.service';
+import { Router } from '@angular/router';
 
 
 describe('IndividualDetailsComponent', () => {
@@ -64,20 +65,6 @@ describe('IndividualDetailsComponent', () => {
 
   describe('organization links', () => {
     const org = { id: 1, name: 'Orion', createdAt: new Date(), persons: [] };
-    let finishLink: () => void;
-    let organizationService: OrganizationService;
-    let personService: PersonService;
-
-    beforeEach(() => {
-      organizationService = TestBed.inject(OrganizationService);
-      personService = TestBed.inject(PersonService);
-      // Appel d'API qui ne se termine que quand le test le décide.
-      const pending = new Promise<void>(resolve => (finishLink = resolve));
-      vi.spyOn(organizationService, 'addPerson').mockReturnValue(pending);
-      vi.spyOn(organizationService, 'removePerson').mockReturnValue(pending);
-      vi.spyOn(personService, 'fetchById').mockResolvedValue({ ...component.person, id: 2, organizations: [org] });
-      component.person.id = 2;
-    });
 
     it('should list only the organizations of the person, not all of them', async () => {
       const other = { id: 3, name: 'Other', createdAt: new Date(), persons: [] };
@@ -89,29 +76,147 @@ describe('IndividualDetailsComponent', () => {
       expect(rows.length).toBe(1);
       expect(rows[0].textContent).toContain('Orion');
     });
+  });
 
-    it('should reload the person only once the organization has been added', async () => {
+  describe('organizations of an existing person, applied by the save', () => {
+    const org = { id: 1, name: 'Orion', createdAt: new Date(), persons: [] };
+    const other = { id: 3, name: 'Other', createdAt: new Date(), persons: [] };
+    let organizationService: OrganizationService;
+    // Ce que l'API connaît : la fiche enregistrée est reliée à « Orion ».
+    const stored = () => ({ ...component.person, id: 2, organizations: [org] });
+
+    beforeEach(() => {
+      organizationService = TestBed.inject(OrganizationService);
+      vi.spyOn(organizationService, 'addPerson').mockResolvedValue(undefined);
+      vi.spyOn(organizationService, 'removePerson').mockResolvedValue(undefined);
+      vi.spyOn(TestBed.inject(PersonService), 'save').mockImplementation(async person => ({ ...person, id: 2, organizations: [org] }));
+      component.person = stored();
+      component.isNew = false;
+    });
+
+    it('should keep the unsaved fields and call nothing when the list changes', () => {
+      component.person.bio = 'not saved yet';
+      component.selectedOrganization = other;
+      component.addSelectedOrganization();
+      component.removeOrganization(org);
+      fixture.detectChanges();
+
+      expect(component.person.bio).toBe('not saved yet');
+      expect(component.person.organizations).toEqual([other]);
+      expect(organizationService.addPerson).not.toHaveBeenCalled();
+      expect(organizationService.removePerson).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.textContent).toContain('Organization changes are applied when you save.');
+    });
+
+    it('should apply the additions and the removals on save', async () => {
+      component.selectedOrganization = other;
+      component.addSelectedOrganization();
+      component.removeOrganization(org);
+      await component.savePerson();
+      fixture.detectChanges();
+
+      expect(organizationService.removePerson).toHaveBeenCalledExactlyOnceWith(1, 2);
+      expect(organizationService.addPerson).toHaveBeenCalledExactlyOnceWith(3, 2);
+      expect(component.person.organizations).toEqual([other]);
+      expect(fixture.nativeElement.textContent).not.toContain('Organization changes are applied when you save.');
+    });
+
+    it('should change nothing for an organization removed then added back', async () => {
+      component.removeOrganization(org);
       component.selectedOrganization = org;
-      const done = component.addSelectedOrganization();
+      component.addSelectedOrganization();
+      await component.savePerson();
 
-      expect(organizationService.addPerson).toHaveBeenCalledWith(1, 2);
-      expect(personService.fetchById).not.toHaveBeenCalled();
-
-      finishLink();
-      await done;
-      expect(personService.fetchById).toHaveBeenCalledWith(2);
+      expect(organizationService.removePerson).not.toHaveBeenCalled();
+      expect(organizationService.addPerson).not.toHaveBeenCalled();
       expect(component.person.organizations).toEqual([org]);
     });
 
-    it('should reload the person only once the organization has been removed', async () => {
-      const done = component.removeOrganization(org);
+    it('should keep showing an organization that could not be removed', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.mocked(organizationService.removePerson).mockRejectedValue(new Error('refused'));
+      component.removeOrganization(org);
+      await component.savePerson();
 
-      expect(organizationService.removePerson).toHaveBeenCalledWith(1, 2);
-      expect(personService.fetchById).not.toHaveBeenCalled();
+      expect(component.errors).toEqual(['The person is saved, but could not be removed from "Orion".']);
+      expect(component.person.organizations).toEqual([org]);
+    });
+  });
 
-      finishLink();
-      await done;
-      expect(personService.fetchById).toHaveBeenCalledWith(2);
+  describe('a new person and its organizations, in a single save', () => {
+    const org = { id: 1, name: 'Orion', createdAt: new Date(), persons: [] };
+    let organizationService: OrganizationService;
+    let personService: PersonService;
+
+    beforeEach(() => {
+      organizationService = TestBed.inject(OrganizationService);
+      personService = TestBed.inject(PersonService);
+      vi.spyOn(organizationService, 'addPerson').mockResolvedValue(undefined);
+      vi.spyOn(organizationService, 'removePerson').mockResolvedValue(undefined);
+      vi.spyOn(personService, 'save').mockImplementation(async person => ({ ...person, id: 7, organizations: [] }));
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      component.isNew = true;
+    });
+
+    const choose = () => {
+      component.selectedOrganization = org;
+      component.addSelectedOrganization();
+    };
+
+    it('should list an organization chosen before the first save, without calling the API', async () => {
+      choose();
+      choose();
+
+      expect(component.person.organizations).toEqual([org]);
+      expect(organizationService.addPerson).not.toHaveBeenCalled();
+    });
+
+    it('should drop a chosen organization before the first save, without calling the API', async () => {
+      choose();
+      component.removeOrganization(org);
+
+      expect(component.person.organizations).toEqual([]);
+      expect(organizationService.removePerson).not.toHaveBeenCalled();
+    });
+
+    it('should create the person then link the chosen organizations', async () => {
+      choose();
+      await component.savePerson();
+
+      expect(organizationService.addPerson).toHaveBeenCalledExactlyOnceWith(1, 7);
+      expect(component.person.organizations).toEqual([org]);
+      expect(component.isNew).toBe(false);
+      expect(component.errors).toEqual([]);
+    });
+
+    it('should also link an organization selected in the list but not yet added', async () => {
+      component.selectedOrganization = org;
+      await component.savePerson();
+
+      expect(organizationService.addPerson).toHaveBeenCalledExactlyOnceWith(1, 7);
+      expect(component.selectedOrganization).toBeNull();
+    });
+
+    it('should not link twice an organization the person already has', async () => {
+      vi.mocked(personService.save).mockResolvedValue({ ...component.person, id: 7, organizations: [org] });
+      component.isNew = false;
+      component.person.id = 7;
+      component.selectedOrganization = { ...org };
+      await component.savePerson();
+
+      expect(organizationService.addPerson).not.toHaveBeenCalled();
+    });
+
+    it('should say which organization could not be linked once the person is saved', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.mocked(organizationService.addPerson).mockRejectedValue(new Error('refused'));
+      choose();
+      await component.savePerson();
+
+      expect(component.errors).toEqual(['The person is saved, but could not be added to "Orion".']);
+      expect(component.person.id).toBe(7);
+      expect(component.person.organizations).toEqual([]);
+      expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['persons', 7]);
     });
   });
 
@@ -131,7 +236,7 @@ describe('IndividualDetailsComponent', () => {
   // Le clic doit être porté par le bouton: sur le texte seul, un clic au bord du bouton ou son activation au
   // clavier ne faisait rien.
   it('should add the selected organization when the add button itself is activated', () => {
-    const add = vi.spyOn(component, 'addSelectedOrganization').mockResolvedValue(undefined);
+    const add = vi.spyOn(component, 'addSelectedOrganization').mockImplementation(() => undefined);
     const button: HTMLButtonElement = fixture.nativeElement
       .querySelector('#organization-to-add').closest('.has-addons').querySelector('button');
 
