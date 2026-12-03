@@ -1,5 +1,39 @@
 # Tests de charge
 
+## Charge sur AWS (03/12/2026, une instance t3.small, eu-north-1)
+
+Images v0.12.2, Compose de production, 10 000 personnes, mêmes requêtes que sur minikube (`scripts/charge/lecture.js`),
+k6 2.3.0.
+
+| Injecteur | Utilisateurs | Durée | Débit | Échecs | p95 | p99 |
+|---|---|---|---|---|---|---|
+| sur l'instance | 10 | 5 min | 93 req/s | 0 % | 16 ms | 43 ms |
+| sur l'instance | 30 | 5 min | 272 req/s | 0 % | 25 ms | 45 ms |
+| sur l'instance | 60 | 5 min | 387 req/s | 0 % | 129 ms | 190 ms |
+| sur l'instance | 90 | 2 min | 378 req/s | 0 % | 346 ms | 468 ms |
+| poste, par le tunnel | 10 | 2 min | 33 req/s | 0 % | 480 ms | 680 ms |
+| poste, par le tunnel | 30 | 2 min | 37 req/s | 0 % | 1,8 s | 2,4 s |
+| poste, par le tunnel | 60 | 2 min | 38 req/s | 0 % | 3,6 s | 4,4 s |
+
+**Lecture.** La machine sature vers **380 à 390 requêtes par seconde** : de 60 à 90 utilisateurs, le débit ne monte plus
+et la latence triple. Aucun échec. À 60 utilisateurs, en part d'un processeur (la machine en a deux) : back 77 %, front
+40 %, base 36 %, **injecteur 26 %** (CPU moyen, `docker stats`) ; la capacité sans l'injecteur sur la machine serait donc
+supérieure. Mémoire : 878 Mio encore disponibles sur 1 905 à 90 utilisateurs.
+
+Par le tunnel Session Manager, le débit plafonne vers 38 requêtes par seconde quel que soit le nombre d'utilisateurs :
+c'est **le tunnel** qui limite, pas l'application. Les seuils de k6 (p95 sous 1 s) y sont franchis à 30 et 60.
+
+**Limites.** Un essai par palier ; lecture seule ; instance à crédits (`unlimited` : un usage prolongé au-delà des
+crédits est facturé) ; pas d'injecteur séparé dans le même réseau.
+
+Résumés et copies d'écran : [`2026-12-03-aws/`](2026-12-03-aws/).
+
+![k6 sur l'instance, 60 utilisateurs](2026-12-03-aws/captures/instance-60.png)
+
+![k6 sur l'instance, 90 utilisateurs](2026-12-03-aws/captures/instance-90.png)
+
+![k6 par le tunnel, 30 utilisateurs](2026-12-03-aws/captures/tunnel-30.png)
+
 ## Mesure de la chauffe du back (03/12/2026, minikube)
 
 **Conditions.** Staging de la campagne 2 (v0.12.0, 2 back à 250m de requête CPU sans limite, 10 000 personnes). À chaque
