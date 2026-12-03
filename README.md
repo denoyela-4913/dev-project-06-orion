@@ -179,6 +179,10 @@ les outils qu'ils appellent. Autres commandes de test : [`docs/TESTS.md`](./docs
 |---|---|---|
 | `app.sh` | application complète (Compose) | `start\|stop\|status\|logs [dev\|staging]` |
 | `run_all.sh`, `run_back.sh`, `run_front.sh` | conteneurs avec réglages (`lib_run.sh`) | voir ci-dessus |
+| `aws/env_credentials.sh` | identifiants AWS temporaires dans le terminal | **à sourcer** ; `login` |
+| `aws/diag_env.sh` | diagnostic de l'accès AWS avant Terraform | aucun ; `AWS_TF_DIR`, `AWS_REGION` |
+| `aws/list_instances.sh` | instances EC2 d'une région | `running\|stopped\|all` ; `AWS_REGION` |
+| `aws/get_ubuntu_ami.sh`, `aws/list_free_tier_types.sh`, `aws/show_region.sh` | image Ubuntu, types gratuits, région en service | aucun ; `AWS_REGION` |
 | `compose.sh` | Compose par environnement | `<env> <commande compose>` |
 | `helm-deploy.sh` | Helm sur minikube (`lib_minikube.sh`) | `install\|upgrade\|status\|open\|uninstall <dev\|staging>` ; `SKIP_BUILD`, `LOCAL_PORT` |
 | `install-*.sh`, `upgrade-*.sh` | raccourcis de `helm-deploy.sh` | aucun |
