@@ -170,3 +170,14 @@ mémoire.
 Tests de charge k6 rejouables (`scripts/test_charge.sh`, `scripts/mesurer_chauffe.sh`), temps de réponse lus dans ELK,
 métriques DORA. Résultats : rapport de performance. Prévu : point de rupture avec un injecteur séparé, charge en
 écriture.
+
+## 5. Preuves d'exécution de la chaîne de CD
+
+Captures du dépôt public, prises le 03/12/2026. À lire dans l'ordre : la chaîne s'exécute, publie une version, puis
+une personne la passe en production.
+
+![**1. La chaîne complète sur `main`** : 17 jobs réussis, du contrôle du code au staging puis à la version.](../../soutenance/captures/ci-main.png){.schema}
+
+![**2. Les versions publiées** : une pré-version attend, la précédente est en production (« Latest »).](../../soutenance/captures/releases.png){.schema}
+
+![**3. Le passage en production** de la `v0.12.2`, déclenché par une personne, sans reconstruire les images.](../../soutenance/captures/mise-en-production.png){.schema}
