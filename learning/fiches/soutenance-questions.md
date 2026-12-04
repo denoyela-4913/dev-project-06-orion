@@ -28,6 +28,40 @@ Règle : **répondre court, donner la preuve, dire la limite.** Ne jamais annonc
 > Choisir l'hébergement plus tôt ; protéger l'API avant d'empiler la supervision ; protéger `main` et rendre le
 > contrôle qualité bloquant dès qu'il passe.
 
+## Les quatre sujets annoncés pour la discussion
+
+**L'analyse du pipeline d'Orion.** Au départ : 4 jobs, tests et builds seulement, images `latest`, couverture 37 %,
+39 défauts Sonar, déploiements à la main, composants en fin de vie. Cause commune : rien ne vérifiait le **déploiement**.
+
+**Les préconisations.** Authentifier l'API ; protéger `main` ; héberger durablement ; état Terraform distant ; alertes.
+
+**Les choix.** GitHub Actions, GHCR, AWS, kind en staging, Compose sur AWS : voir la fiche « l'essentiel ».
+
+**Les difficultés et leurs solutions** (toutes vécues et documentées dans le dépôt) :
+
+| Difficulté | Comment elle a été vue | Solution |
+|---|---|---|
+| Adresses électroniques recopiées dans les erreurs du back | essais de la pile ELK | masquage dans les journaux, contrôlé à chaque test |
+| Une requête perdue pendant une mise à jour | essai sans coupure | arrêt en douceur (`preStop`) |
+| Événements du front datés de 1970 | tableaux de bord | traitement de la date corrigé |
+| Premier déploiement AWS en échec (magasin snap) | essai du 01/12 | reprises bornées |
+| Ansible réécrivait la liste des images sans registre | essai du 03/12 | arrêt avant toute écriture |
+| Chaîne de publication de Trivy compromise | veille de sécurité | image officielle épinglée par empreinte |
+| Ajouter une organisation demandait deux sauvegardes | usage de l'application | une seule sauvegarde, test ajouté |
+
+## AWS, Azure et environnements
+
+**Pourquoi AWS et pas Azure ?** Compte déjà ouvert, et la machine gratuite d'AWS que j'utilise (`t3.small`, 2 Gio)
+suffit ; les machines gratuites d'Azure ont 1 Gio, alors que le back seul est plafonné à 1 Gio.
+
+**Avez-vous essayé Azure ?** Non. Il conviendrait avec une machine payante ou pendant le crédit de 30 jours.
+
+**Que lance un développeur ?** L'application directement, avec rechargement à chaud ; Compose avant de pousser ;
+minikube seulement s'il touche au chart.
+
+**Votre staging est sur Kubernetes et votre production AWS sur Compose : est-ce cohérent ?** C'est un écart assumé :
+mêmes images par empreinte, fichiers Compose vérifiés par `compose-test` ; à terme un seul chemin.
+
 ## CI/CD
 
 **Pourquoi construire une seule fois ?** Ce qui est testé est ce qui est livré. L'empreinte désigne un contenu exact ;

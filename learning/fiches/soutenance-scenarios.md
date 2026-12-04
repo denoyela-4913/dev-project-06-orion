@@ -1,21 +1,29 @@
 # Soutenance : scénarios de démonstration
 
-La durée de la soutenance n'est pas connue : **les durées ci-dessous sont des estimations à chronométrer.**
+**30 minutes** : 15 de présentation, 10 de discussion, 5 de retour. L'évaluateur joue **Maria**, votre CTO.
+La présentation doit durer **15 minutes** ; sous 10 ou au-delà de 20, elle peut être refusée. On présente les
+**3 livrables** et la méthode. **Aucune démonstration en direct n'est demandée.**
 
-## Quel parcours ?
+## Le déroulé conseillé (à chronométrer)
 
-| Temps de démonstration | Enchaînement conseillé |
-|---|---|
-| 5 à 8 min | S1 |
-| 15 min | S1, S2, puis captures d'AWS et d'ELK |
-| 25 min | S1, S2, S3 (ELK), S4 (AWS préparé avant) |
+| Minutes | Partie | Contenu | Message à Maria |
+|---|---|---|---|
+| 0 à 1 | Ouverture | la question et le plan | « Pouvons-nous livrer plus sûrement ? » |
+| 1 à 3 | Méthode | audit, veille, plan, puis essais avant d'affirmer | « Chaque choix a été vérifié » |
+| 3 à 7 | **Livrable 1** : le dépôt | structure, Dockerfile, pipeline, scripts, **une démonstration courte** | « Construit une fois, promu » |
+| 7 à 11 | **Livrable 2** : la documentation | tests, schémas, sécurité, releases et retour arrière | « Voici comment c'est maîtrisé » |
+| 11 à 14 | **Livrable 3** : le rapport | DORA, couverture, ELK, gains | « Voici ce que cela donne, et ses limites » |
+| 14 à 15 | Clôture | trois recommandations | « Voici la suite » |
+
+**La démonstration courte** : S2 (retour arrière, 2 à 3 minutes) si minikube est prêt, sinon S1 en captures.
+Les autres scénarios servent de **réserve pour la discussion**.
 
 | | Scénario | Réseau | Coût | Risque | Dernier essai réel |
 |---|---|---|---|---|---|
 | S1 | Un changement jusqu'à la production | oui | aucun | faible | 03/12 |
 | S2 | Mise à jour et retour arrière (minikube) | oui, pour les images | aucun | moyen | 03/12 |
 | S3 | ELK et ses résultats | non, une fois les images présentes | aucun | **élevé : mémoire** | essais du 01/12 |
-| S4 | Déploiement sur AWS | oui | faible | moyen | 03/12, avant les derniers changements d'Ansible |
+| S4 | Déploiement sur AWS | oui | faible | moyen | 04/12 (instance vierge, Ansible, sauvegarde, restauration) |
 | S5 | Qualité et sécurité | oui | aucun | faible | — |
 
 **Règles.** Ne jamais lancer ELK et minikube ensemble (7,8 Gio). Ouvrir les onglets avant. Avoir les captures sous la

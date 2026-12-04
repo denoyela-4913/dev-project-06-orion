@@ -5,16 +5,29 @@
 ## Verdict
 
 **Le projet est défendable.** La chaîne CI/CD, l'infrastructure en code, la base, la supervision et les mesures
-existent et ont été essayées. 10 étapes sur 13 sont terminées ([suivi](../suivi/README.md)).
+existent et ont été essayées. 11 étapes sur 13 sont terminées ([suivi](../suivi/README.md)).
 
-**Les risques sont surtout dans la présentation** : quelques pièces attendues manquent, des chiffres ne sont plus
-alignés d'un document à l'autre, et aucune démonstration n'a été répétée depuis les derniers changements.
+**Le risque principal est la présentation elle-même** : 15 minutes à préparer et à répéter.
 
-## Limite de cet audit
+## Mise à jour du 04/12 au matin : ce qui était faux ou manquant
 
-Le descriptif présent dans le dépôt s'arrête à l'étape M2-6. **Les pages « Livrables et soutenance » n'y sont pas** :
-la durée, le format, la grille d'évaluation et la liste officielle des pièces à déposer sont inconnus.
-**À vérifier sur la plateforme avant tout le reste.** L'audit se fonde sur les « résultats attendus » de chaque étape.
+La liste des livrables de l'option B, absente du dépôt cette nuit, a été ajoutée
+([`PROJET_6-Livrables-Option B.pdf`](../inputs/PROJET_6-Livrables-Option%20B.pdf)).
+
+| Ce qui n'allait pas | Correction |
+|---|---|
+| Format de la soutenance « inconnu » | 30 min : 15 de présentation des 3 livrables, 10 de discussion, 5 de retour ; l'évaluateur joue Maria |
+| Scénarios jusqu'à 25 min de démonstration | déroulé de 15 min ; une démonstration courte, facultative |
+| « Option B » absent des titres des livrables 2 et 3 et du README | ajouté |
+| Aucune préparation sur les « difficultés rencontrées » | tableau dans la fiche des questions |
+| Aucune pièce nommée comme demandé pour le dépôt | `docs/livrables/preparer_depot.py` |
+| Documentation en deux PDF, alors qu'un livrable est attendu | réunis dans l'archive |
+| Aucun document de choix (M2-0), AWS non justifié face à Azure | [`CHOIX_TECHNIQUES.md`](../CHOIX_TECHNIQUES.md) et § 5.5 de la documentation |
+| Conteneurisation non justifiée dans le README | section ajoutée |
+| Pas de captures de la chaîne de CD dans les documents | § 5 du plan de CD |
+| Ansible non réessayé depuis son renommage | réussi le 04/12 sur une instance neuve, puis détruite |
+| Chiffres des tests périmés dans le rapport | alignés sur la CI du 03/12 |
+| Lecteur non guidé (conseils sur l'attention) | encadré « En bref » au rapport, « Où trouver quoi » à la documentation |
 
 ## État mesuré
 
@@ -26,56 +39,45 @@ la durée, le format, la grille d'évaluation et la liste officielle des pièces
 | CI complète sur `main` | 12 à 13 min, 17 jobs | [capture](captures/ci-main.png) |
 | Versions | `v0.12.2` en production (« latest »), `v0.12.3` en pré-version | [capture](captures/releases.png) |
 | Mise en production | workflow `promote.yml` réussi, 2 min | [capture](captures/mise-en-production.png) |
-| AWS | **aucune ressource en service** (détruites après essai) | `docs/AWS.md` |
+| AWS | **aucune ressource en service** (dernier essai le 04/12, détruit) | `docs/ANSIBLE.md` |
 
-## Résultats attendus, étape par étape
+## Les livrables demandés (option B)
 
-| Étape | Attendu principal | État | Point faible à anticiper |
-|---|---|---|---|
-| M1-1 audit | SWOT, recommandations, début du plan de sécurité | fait | — |
-| M1-2 veille | document de veille | fait | — |
-| M1-3 structure | plan normalisé, schéma | fait | le calendrier prévisionnel allait jusqu'au 25/12 : expliquer l'avance prise |
-| M1-4 pipeline | pipeline sur **GitLab CI** | fait sur GitHub Actions | accord du mentor (01/12) : **en obtenir une trace écrite** |
-| M1-5 scripts | scripts documentés (but, fonctionnement, paramètres) | fait | — |
-| M1-6 tests, Sonar | tests, plan de sécurité | fait | Quality Gate **non bloquant**, `main` non protégée |
-| M2-0 choix | justifier local ou cloud | **partiel** | aucun document de décision |
-| M2-1 Docker | Dockerfile ; **choix justifiés dans le README** | fait en partie | les justifications sont dans le `Dockerfile` et `DEPLOIEMENT.md`, **pas dans le README** |
-| M2-2 Kubernetes | orchestration, README | fait | pas d'autoscaling, une seule base |
-| M2-3 IaC | Terraform, Ansible, tests de déploiement, **captures de la chaîne de CD** | **partiel** | `elk.yml` jamais essayé ; Ansible **non réessayé depuis son renommage** ; captures prises cette nuit, à insérer dans le plan de CD |
-| M2-4 supervision | ELK opérationnelle, DORA | fait | « GlossaLearn » non expliqué ; volume de journaux supposé |
-| M2-5 cloud | infrastructure « stable, performante, disponibilité continue » | **partiel** | **une seule machine** : la disponibilité continue n'est pas atteinte |
-| M2-6 rapports | rapport PDF, documentation PDF, schémas cloud | fait | à relire ; chiffres figés avant le dernier correctif |
-
-## À traiter, par priorité
-
-### Aujourd'hui, avec le mentor (10 h 30)
-
-1. Format, durée et grille de la soutenance ; liste des pièces à déposer.
-2. GitHub à la place de GitLab : confirmation écrite.
-3. Que désigne « GlossaLearn » dans l'étape M2-4 ?
-4. Quel volume de journaux retenir pour le dimensionnement ?
-5. Ansible est-il exigé, et jusqu'où ?
-6. AWS détruit : une capture ou une démonstration enregistrée suffit-elle ?
-7. Le **journal de l'IA** annoncé dans le sujet (note du 27/05/2026) est-il attendu ?
-
-### Avant la soutenance
-
-| Priorité | Action | Effort (estimation) |
+| Livrable | Contenu demandé | État |
 |---|---|---|
-| 1 | **Répéter les démonstrations** choisies, de bout en bout, chronométrées | 2 à 3 h |
-| 1 | **Journal de l'IA** : aucune trace dans le dépôt. Il doit refléter votre usage réel : le rédiger vous-même | 1 à 2 h |
-| 1 | Document des choix techniques (M2-0), à partir de la fiche [`soutenance-essentiel`](../../learning/fiches/soutenance-essentiel.md) | 30 min |
-| 1 | Section « Choix de conteneurisation » dans le README | 30 min |
-| 2 | Rejouer Ansible sur une machine neuve depuis le renommage (`application.yml`) | 1 h, coût AWS faible |
-| 2 | Insérer les captures de la chaîne de CD dans le plan de CD | 20 min |
-| 2 | Aligner les chiffres : rapport (front 59, bout en bout 5) ; `docs/DORA.md` (1 mise en production) contre le rapport (7) | 30 min |
-| 2 | Relire les deux PDF et les livrables de la partie 1 | 1 à 2 h |
-| 3 | `docs/BACKLOG.md`, section ELK : elle dit encore « Rien n'est mis en place » | 5 min |
-| 3 | Titre du README : « P5 », alors que les modèles du sujet disent « P6 » (vérifier le bon numéro) | 5 min |
-| 3 | Écrire la justification de Caddy face à nginx (demandée le 27/11) | 30 min |
-| 3 | Dépôt public : vérifier que le sujet et les modèles de `docs/inputs/` peuvent y rester | 10 min |
+| 1. Lien public du dépôt (« GitLab ») | Dockerfile, images au registre, IaC sans identifiants, pipeline, scripts, README avec déploiement | complet ; images lisibles sans identifiant (vérifié) ; GitHub, acté avec le mentor |
+| 2. Documentation CI/CD complète | stratégie de tests, schémas IaC et Cloud, plan de sécurité dans la CI, releases et retour arrière et sauvegarde | complet (§ 4, 5, 6, 7) |
+| 3. Rapport de performance | synthèse, DORA « si disponible », tests et couverture, captures de supervision, gains et recommandations | complet ; temps de rétablissement non mesurable |
+
+**Nommage** : « Option B » doit figurer **dans le titre du projet**. Archive `Titre_nom_prenom`, fichiers
+`Nom_Prenom_numéro_option B_nom_mmaaaa`. Le texte n'exige pas la mention à l'intérieur des documents : elle y a été
+ajoutée par prudence.
+
+## Ce qui reste
+
+| Priorité | Action | Qui |
+|---|---|---|
+| 1 | Confirmer la **date de démarrage** (`mmaaaa`) et générer l'archive | vous |
+| 1 | **Relire les deux PDF** | vous |
+| 1 | Préparer le support de présentation (15 min) et **le répéter** | vous |
+| 2 | Captures de la console AWS (aucune dans le dépôt) | au prochain essai |
+| 2 | Journal de l'IA, si le mentor le confirme | vous |
+| 3 | `elk.yml` jamais essayé ; réception des alertes jamais vérifiée | facultatif |
+| 3 | Justification de Caddy face à nginx plus développée | facultatif |
+
+## Questions pour le mentor
+
+1. Quelle date de démarrage porter dans le nom des fichiers ?
+2. Les documents de la partie 1 (audit, plan de CI) sont-ils à joindre, ou intégrés par la documentation ?
+3. Que désigne « GlossaLearn » (M2-4) ; quel volume de journaux ?
+4. Une capture d'AWS suffit-elle, les ressources étant détruites ?
+5. Le journal de l'IA est-il attendu ?
+6. Un support de présentation particulier est-il attendu ?
+
+GitHub à la place de GitLab est déjà acté avec le mentor.
 
 ## Questions qui peuvent mettre en difficulté
+
 
 Réponses préparées dans la fiche [`soutenance-questions`](../../learning/fiches/soutenance-questions.md).
 
