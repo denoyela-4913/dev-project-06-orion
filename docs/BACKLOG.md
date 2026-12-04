@@ -20,9 +20,7 @@
 
 ### ELK et métriques DORA (étape 4 du sujet)
 
-Étude du 29/11 : [`ELK.md`](ELK.md). Rien n'est mis en place : **accord de l'utilisateur nécessaire** avant de
-commencer, avec les décisions listées dans l'étude (lieu d'exécution, alertes et licence, source des incidents,
-conservation).
+Étude du 29/11 : [`ELK.md`](ELK.md). La pile a été mise en place ensuite ; état et limites dans le même document.
 
 - [x] journaux JSON du front et du back, adresses électroniques écartées, adresses IP gardées, `check_logs.sh` dans
       `compose-test` (lot 1, 29/11)
