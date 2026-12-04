@@ -1,7 +1,7 @@
 # Ansible dans Orion
 
-**État (03/12/2026)** : playbooks écrits dans `deploy/ansible/`, contrôlés par la CI (syntaxe et `ansible-lint`, job
-`infra-check`) et **essayés sur une instance AWS** (voir « Essai d'idempotence »). Le serveur AWS d'origine, créé par le
+**État (04/12/2026)** : playbooks écrits dans `deploy/ansible/`, contrôlés par la CI (syntaxe et `ansible-lint`, job
+`infra-check`) et **essayés sur une instance AWS** (dernier essai le 04/12, depuis le renommage). Le serveur AWS d'origine, créé par le
 script de démarrage Terraform, a été détruit après l'essai.
 
 Le playbook de l'application, `site.yml` pendant les essais ci-dessous, s'appelle `application.yml` depuis le 03/12 :
@@ -41,6 +41,23 @@ vide). Reste non essayé: `elk.yml` (machine de 8 Gio) et le pare-feu.
 Instance AWS démarrée par le script de Terraform, puis `ansible-pull` : sans `microcrm_image_prefix`, `images.env` était
 réécrit sans registre et la recréation du back échouait (application restée en service). Corrigé (#119) : arrêt avant
 toute écriture, vérifié sur l'instance. Avec le préfixe : second passage `changed=0`.
+
+## Essai du 04/12 : machine vierge, depuis le renommage (images v0.12.3)
+
+Même méthode que le 02/12 (instance `t3.small` Ubuntu 24.04, script de démarrage vide, ansible-core 2.16.3), au commit
+`42d079d` de `main`, avec `deploy/ansible/application.yml`.
+
+| Étape | Résultat |
+|---|---|
+| au départ | ni Docker, ni Ansible, ni AWS CLI, ni outil `microcrm` |
+| passage 1 | `ok=20 changed=13 failed=0`, 88 s |
+| passage 2 | `ok=18 changed=0 failed=0`, 21 s : **idempotent** |
+| application | front, back et base `healthy` ; `/healthz` et `/api/organizations` : 200 ; création : 201 |
+| sauvegarde puis restauration | archive déposée sur S3, restaurée, organisation témoin retrouvée, `/healthz` 200 |
+| minuterie de sauvegarde | présente |
+| nettoyage | compartiment vidé, `terraform destroy` : 25 ressources détruites ; plus d'instance, de volume, d'adresse ni de compartiment |
+
+Avertissements d'`ansible-pull` sans effet : nom de la machine absent de l'inventaire, profondeur de clonage ignorée.
 
 ## Contenu
 
