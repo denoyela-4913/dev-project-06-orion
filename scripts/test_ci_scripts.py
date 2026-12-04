@@ -42,6 +42,16 @@ def calls_of(text):
     return re.findall(r"scripts/ci/([A-Za-z0-9_-]+)\.sh", code)
 
 
+class QualityGateTests(unittest.TestCase):
+    def test_each_sonar_scan_waits_for_its_quality_gate(self):
+        # Sans ce réglage, le scan réussit quel que soit le résultat du gate. `images` attend les trois jobs : un
+        # gate en échec arrête donc la chaîne. Les commentaires ne comptent pas.
+        for name in ("sonar-front", "sonar-back", "sonar-infra"):
+            with self.subTest(job=name):
+                code = [line.strip() for line in jobs()[name].splitlines() if not line.lstrip().startswith("#")]
+                self.assertIn("-Dsonar.qualitygate.wait=true", code)
+
+
 class CorrespondenceTests(unittest.TestCase):
     def test_every_job_is_either_replayable_or_listed_as_github_only(self):
         self.assertEqual(set(jobs()) - GITHUB_ONLY, job_scripts())

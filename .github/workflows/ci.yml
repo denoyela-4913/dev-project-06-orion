@@ -188,8 +188,9 @@ jobs:
   # La compilation a lieu dans les jobs de tests ; ce stage assemble les images.
   # Ordre des stages : tests, puis analyse Sonar (jobs `sonar-front`, `sonar-back` et `sonar-infra`, plus bas), puis
   # images. GitHub n'a pas de stages : "needs" reproduit ces dépendances (GitLab : "stages: test, build").
-  # - Le Quality Gate Sonar n'est PAS bloquant pour l'instant : le scan n'attend pas son résultat
-  #   (pas de `sonar.qualitygate.wait=true`) ; le rendre bloquant n'est pas encore décidé.
+  # - Les Quality Gates Sonar sont bloquants (décision du 04/12) : chaque scan attend le résultat de son gate
+  #   (`sonar.qualitygate.wait=true`) et échoue avec lui, ce qui arrête les images, sur une PR comme sur `main`.
+  #   `main` n'étant pas protégée, cela n'empêche pas à lui seul la fusion d'une PR.
   # - Les images attendent aussi `coverage`, qui échoue si un taux de couverture est sous le seuil.
   # - Un scan en échec technique (SonarCloud indisponible, jeton invalide) bloque en revanche les images :
   #   choix assumé pour garder une règle simple.
@@ -591,6 +592,7 @@ jobs:
           args: >
             -Dsonar.organization=${{ github.repository_owner }}
             -Dsonar.projectKey=${{ github.repository_owner }}_${{ github.event.repository.name }}_front
+            -Dsonar.qualitygate.wait=true
 
   sonar-back:
     # Après le test du back, même en échec : Sonar importe alors les écarts de Checkstyle et de SpotBugs, qui sont
@@ -647,6 +649,7 @@ jobs:
           args: >
             -Dsonar.organization=${{ github.repository_owner }}
             -Dsonar.projectKey=${{ github.repository_owner }}_${{ github.event.repository.name }}_back
+            -Dsonar.qualitygate.wait=true
 
   sonar-infra:
     # Pas de `needs` : ce périmètre n'a ni test ni compilation à attendre, il part dès le début du run.
@@ -669,3 +672,4 @@ jobs:
           args: >
             -Dsonar.organization=${{ github.repository_owner }}
             -Dsonar.projectKey=${{ github.repository_owner }}_${{ github.event.repository.name }}_infra
+            -Dsonar.qualitygate.wait=true
