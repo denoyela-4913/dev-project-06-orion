@@ -137,6 +137,9 @@ s'écrit donc dans le fichier partagé.
 | Ingress et TLS (coupé sur le cluster de démonstration) | non | oui (domaine à fixer) | oui (domaine à fixer) |
 | NetworkPolicy (back joignable du front seul) | non | oui | oui |
 
+Exception : `scripts/helm-deploy.sh` (minikube, sans Terraform) n'a pas de PostgreSQL. En dev comme en staging, il
+ajoute `values-sans-terraform.yaml` : une seule instance du back, HSQLDB sur un volume de 5 Gi.
+
 Tous les pods tournent sans root, système de fichiers en lecture seule, sans aucune capacité Linux, avec un
 stockage temporaire borné. Le chart est compatible avec le niveau `restricted` des normes de sécurité des pods.
 
