@@ -5,11 +5,18 @@ lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `
 
 **Dernière mise à jour: 04/12/2026**
 
-## 04/12 : Quality Gates Sonar bloquants (branche `ci/quality-gate-bloquant`)
+## 04/12 : `helm-deploy.sh install staging` réparé (branche `ci/helm-sans-terraform`)
+
+Le chart refusait le rendu depuis le passage à 2 instances du back (base désactivée par le script). Réglages réunis dans
+`values-sans-terraform.yaml` (une instance), contrôlés par `infra-check` ; textes périmés sur HSQLDB corrigés.
+`infra-check` et tests Python réussis sur le poste ; CI de la branche et workflow « Scripts développeur » verts, dont
+`dev-helm` (installation, mise à niveau et désinstallation en dev et en staging).
+
+## 04/12 : Quality Gates Sonar bloquants (PR #130, fusionnée)
 
 Décision de l'utilisateur. Les trois scans attendent leur gate ; un échec arrête les images, sur PR comme sur `main`
 (donc aussi la publication). Documentation, schéma, fiches et suivi alignés. `main` reste **non protégée**. Non vérifié :
-le comportement sur un gate réellement en échec. Dossier de travail : `../orion-quality-gate` (`git worktree`).
+le comportement sur un gate réellement en échec.
 
 ## 04/12 au matin : livrables de l'option B (branche `docs/option-b`)
 
