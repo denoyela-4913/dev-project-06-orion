@@ -2,9 +2,9 @@
    <img src="./front/src/favicon.png" width="192px" />
 </p>
 
-# MicroCRM (P5 - Expert DevOps - Gérez le cycle de vie de développement logiciel)
+# MicroCRM : projet Orion, Option B (mettre en œuvre une démarche DevOps)
 
-MicroCRM est une application de démonstration basique ayant pour être objectif de servir de socle pour le module "P5 - Expert DevOps".
+MicroCRM est une application de démonstration, socle de la mission d'intégration et de déploiement continus.
 
 L'application MicroCRM est une implémentation simplifiée d'un ["CRM" (Customer Relationship Management)](https://fr.wikipedia.org/wiki/Gestion_de_la_relation_client). Les fonctionnalités sont limitées à la création, édition et la visualisations des individus liés à des organisations.
 
@@ -109,6 +109,18 @@ déploiement et retour arrière en cas d'échec. Secours à la main : `scripts/r
 
 **Terraform** (dev puis staging créés, vérifiés et détruits, secours compris) :
 `scripts/ci_local.sh test-front test-back images staging` (ou `images staging` : le Dockerfile compile). Autres clusters et détails : [`docs/DEPLOIEMENT.md`](./docs/DEPLOIEMENT.md).
+
+## Quel outil pour quel environnement
+
+| Environnement | À utiliser | Commande |
+|---|---|---|
+| dev, au quotidien | lancement direct (rechargement à chaud) | `./gradlew bootRun`, `npm start` |
+| dev, avant de pousser | Compose | `scripts/app.sh start` |
+| staging | CI (cluster jetable) ; sur le poste : Compose | `scripts/app.sh start staging` |
+| production | AWS (essai, puis détruite) | [`docs/AWS.md`](./docs/AWS.md) |
+
+minikube sert quand le chart change ou pour montrer un retour arrière. Justification, et choix d'AWS plutôt qu'Azure :
+[`docs/CHOIX_TECHNIQUES.md`](./docs/CHOIX_TECHNIQUES.md).
 
 ## Tester la CI à la main
 
@@ -233,3 +245,19 @@ niveau (pour cela : `scripts/deploy.sh`). Détail : [`docs/DEPLOIEMENT.md`](./do
 
 `docker build --target front -t microcrm-front:local .` (de même avec `back`). À la main, le Dockerfile compile
 lui-même ; en CI, les images reprennent les produits des jobs de tests.
+
+### Choix de conteneurisation
+
+| Choix | Raison |
+|---|---|
+| Un `Dockerfile`, **une image par rôle** (`front`, `back`) | déployer, corriger et multiplier chaque service séparément |
+| **Plusieurs étapes** (compilation, produit, exécution) | l'image finale n'a ni Node, ni Gradle, ni sources |
+| **Alpine 3.24** à l'exécution | petite, peu de paquets à corriger |
+| Images de base **épinglées par version et empreinte** | construction reproductible ; une étiquette peut être déplacée |
+| **Utilisateur 10001**, numérique | limite une intrusion ; Kubernetes peut vérifier qu'il n'est pas root |
+| `npm ci --ignore-scripts` | aucun script d'une dépendance exécuté à l'installation |
+| **Caddy** pour le front | HTTPS automatique, un seul fichier de réglages, journaux JSON |
+| En CI, l'image reprend **le produit testé** | ce qui est livré est ce qui a été vérifié |
+| Journaux JSON, adresses électroniques masquées, réglés **dans l'image** | vrai partout : Compose, Helm, `docker run` |
+
+Détail : commentaires du [`Dockerfile`](./Dockerfile).
