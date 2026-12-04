@@ -5,6 +5,15 @@ lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `
 
 **Dernière mise à jour: 03/12/2026**
 
+## 04/12 au matin : livrables de l'option B (branche `docs/option-b`)
+
+Deux pièces ajoutées à `docs/inputs/` (livrables et soutenance ; conseils de lecture). Fait : « Option B » dans les
+titres, `docs/CHOIX_TECHNIQUES.md` (AWS contre Azure, environnements), section conteneurisation du README, captures dans
+le plan de CD, rapport et documentation alignés, `docs/livrables/preparer_depot.py` (archive dans `~/orion-depot`),
+fiches et audit corrigés. **Ansible réessayé sur une instance AWS vierge** (changed=0), puis tout détruit
+(`terraform destroy`, 25 ressources). Commit, PR et fusion demandés par l'utilisateur, qui confirme que GitHub
+est acté avec le mentor. Date de démarrage supposée dans l'archive : 112026, **à confirmer**.
+
 ## Nuit du 03 au 04/12 : préparation de la soutenance
 
 Demande de l'utilisateur, avec fusion autorisée pour ces travaux (point avec le mentor le 04/12 à 10 h 30) : suivi
