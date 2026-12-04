@@ -56,10 +56,10 @@ case $action in
     fi
     tag=$(local_image_tag local)
     load_into_minikube local "$tag"
-    # Sans Terraform, pas de base PostgreSQL (module `database`): le back garde HSQLDB sur un volume, une instance.
-    # La base séparée vient avec les environnements Terraform (scripts/deploy_demo.sh).
+    # Sans Terraform : réglages de values-sans-terraform.yaml (HSQLDB sur un volume). La base séparée vient avec les
+    # environnements Terraform (scripts/deploy_demo.sh).
     "$here/deploy.sh" "$env_name" "$tag" --set ingress.enabled=false \
-      --set database.enabled=false --set back.persistence.enabled=true --set back.persistence.size=5Gi
+      --values "$here/../deploy/helm/microcrm/values-sans-terraform.yaml"
     echo "Pour ouvrir l'application : scripts/helm-deploy.sh open $env_name"
     ;;
 esac

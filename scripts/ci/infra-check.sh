@@ -25,6 +25,17 @@ title "Staging identique à la production, hors valeurs d'installation"
 scripts/check_parity.sh
 end
 
+# helm-deploy.sh ne sert que dans le workflow « Scripts développeur » : son rendu est contrôlé ici sur chaque branche.
+title "Chart Helm, installation sans Terraform (helm-deploy.sh)"
+for environment in dev staging; do
+  values=()
+  if [[ "$environment" != dev ]]; then values+=(--values "$chart/values-prodlike.yaml"); fi
+  values+=(--values "$chart/values-$environment.yaml" --values "$chart/values-sans-terraform.yaml")
+  helm template microcrm "$chart" "${values[@]}" >/dev/null ||
+    fail "helm-deploy.sh ne pourrait pas installer $environment"
+done
+end
+
 # Le déploiement par empreinte ne sert que sur `main` : il est contrôlé ici sur chaque branche.
 title "Le chart désigne les images par leur empreinte"
 digest="sha256:$(printf '0%.0s' {1..64})"
