@@ -3,7 +3,13 @@
 Fichier de passage de relais entre sessions (Claude CLI, Claude dans VS Code). À mettre à jour à la fin de chaque
 lot de travail. Les règles de travail sont dans `CLAUDE.md`, les tâches dans `docs/BACKLOG.md`.
 
-**Dernière mise à jour: 03/12/2026**
+**Dernière mise à jour: 04/12/2026**
+
+## 04/12 : Quality Gates Sonar bloquants (branche `ci/quality-gate-bloquant`)
+
+Décision de l'utilisateur. Les trois scans attendent leur gate ; un échec arrête les images, sur PR comme sur `main`
+(donc aussi la publication). Documentation, schéma, fiches et suivi alignés. `main` reste **non protégée**. Non vérifié :
+le comportement sur un gate réellement en échec. Dossier de travail : `../orion-quality-gate` (`git worktree`).
 
 ## 04/12 au matin : livrables de l'option B (branche `docs/option-b`)
 
@@ -283,13 +289,13 @@ valait pour ce lot: **la redemander**.
 ## En attente d'une décision de l'utilisateur
 
 Détail dans le backlog: hébergement (environnement permanent, état Terraform distant, sauvegardes); protection de
-l'API; protection de `main`; Quality Gates Sonar bloquants; séparation de la base (détails); canal de notification;
+l'API; protection de `main`; séparation de la base (détails); canal de notification;
 format de téléphone; ordre ou parallélisme du job `lint`; sort de `.gitlab-ci.yml`.
 
 ## Où on en est
 
 - Fin de la nuit du 26 au 27/11: PR #43 à #56 ([`docs/AUDIT-2026-11-27.md`](AUDIT-2026-11-27.md)).
-- Dernière release au 28/11: `v0.2.4` (promue). Les trois Quality Gates Sonar ne sont pas bloquants.
+- Dernière release au 28/11: `v0.2.4` (promue). Les trois Quality Gates Sonar n'étaient pas bloquants.
 - **Une fusion sur `main` contenant `feat`, `fix`, `perf`, `build` ou un changement cassant publie des images
   candidates, puis une pré-version après le staging.**
 - Historique détaillé (mesures, incidents, branches supprimées): [`docs/HISTORIQUE-SESSIONS.md`](HISTORIQUE-SESSIONS.md),

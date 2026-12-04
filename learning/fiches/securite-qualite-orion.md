@@ -47,7 +47,7 @@ le code **et** sur le code nouveau : quatre taux, pour qu'une partie n'en masque
 
 - L'API n'a **pas d'authentification** : quiconque l'atteint lit et modifie des données personnelles.
 - `main` n'est pas protégée.
-- Les Quality Gates Sonar ne bloquent pas.
+- Un Quality Gate Sonar en échec arrête la CI, mais n'empêche pas la fusion (`main` non protégée).
 
 ## Dans Orion
 

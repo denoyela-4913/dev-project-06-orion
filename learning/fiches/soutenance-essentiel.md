@@ -35,7 +35,7 @@ Journaux ──> Filebeat ──> Logstash ──> Elasticsearch ──> Kibana
 
 1. **Contrôles rapides** : ESLint, hadolint, vérification de l'infrastructure.
 2. **Tests** : front (Vitest), back (JUnit, Checkstyle, SpotBugs), back sur un vrai PostgreSQL.
-3. **Qualité** : seuils de couverture à 80 % (bloquants), SonarQube Cloud sur les PR et `main`.
+3. **Qualité** : seuils de couverture à 80 % (bloquants), SonarQube Cloud (Quality Gates bloquants) sur les PR et `main`.
 4. **Images**, puis test de la pile Compose, bout en bout (Playwright) et scan (Trivy).
 5. **Staging** sur un cluster jetable : installation, sauvegarde, restauration, retour arrière, panne d'un pod.
 6. **Version** : numéro calculé d'après les messages de commit, publiée en pré-version.

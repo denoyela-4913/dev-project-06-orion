@@ -19,7 +19,7 @@ Message : **« avant d'ajouter des fonctions à la chaîne, je rendrais le servi
 | **Sécuriser l'API** | quiconque atteint le back lit et supprime des données personnelles | Spring Security avec session : désactivé par défaut, sessions partagées en base, écran de connexion, secrets, scripts adaptés, HTTPS (`docs/BACKLOG.md`) | 2 à 4 jours |
 | Limiter les débits et les tentatives | forcer un mot de passe devient coûteux | au proxy | 1 jour |
 | Nom de domaine et certificat public | plus d'avertissement ; condition du cookie sécurisé | Caddy le fait avec un domaine | 1 jour |
-| Protéger `main`, rendre le Quality Gate bloquant | aujourd'hui une PR en échec reste fusionnable | réglages du dépôt et de Sonar | 1 h |
+| Protéger `main` | aujourd'hui une PR en échec reste fusionnable | réglages du dépôt | 1 h |
 | Répondre 400 ou 404, et non 500 | une erreur du client est comptée comme une panne | gestion d'erreur dans le back | 0,5 jour |
 
 ## Vague 2 : ne rien perdre, être prévenu

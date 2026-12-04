@@ -145,7 +145,7 @@ branches).
   (un `sonar-project.properties` par dossier de base), et son propre scan en parallèle. L'infra ne mesure pas de
   couverture : ce sont des outils, pas l'application. Les gates restent ceux par défaut de Sonar, sur le code
   nouveau (approche « Clean as You Code », [documentation
-  Sonar](https://docs.sonarsource.com/sonarcloud/improving/clean-as-you-code)), et **non bloquants**. Le job
+  Sonar](https://docs.sonarsource.com/sonarcloud/improving/clean-as-you-code)), et **bloquants** depuis le 04/12/2026. Le job
   `coverage` reste en plus : il contrôle les 80 % sur tout le code et sur le code nouveau, ce que le gate par
   défaut de Sonar ne fait pas (il ne porte que sur le code nouveau).
 
@@ -211,14 +211,14 @@ l'automatisation.
 
 ### 3.2.2 Étape 2 : Contrôles qualité et sécurité
 
-- **Description** : SonarQube avec couverture (un projet et un gate par partie, non bloquants) et seuils de couverture par partie (job `coverage`, bloquant), Trivy (dépendances, Dockerfile, images), lint
+- **Description** : SonarQube avec couverture (un projet et un gate par partie, bloquants) et seuils de couverture par partie (job `coverage`, bloquant), Trivy (dépendances, Dockerfile, images), lint
   (ESLint, hadolint), Checkstyle et SpotBugs dans les tests du back.
 - **Responsables** : Dev, avec Ops pour les seuils Trivy.
 - **Livrables** : jobs `lint`, `trivy`, `sonar-front`, `sonar-back`, `sonar-infra` ; rapport des résultats ; seuils documentés.
 - **État** : SonarQube **fait**, en trois projets (front, back, infra) depuis le 26/11/2026, gates non
   bloquants ; seuils de couverture
   par partie **faits** (bloquants depuis le 26/11/2026) ; lint (ESLint, hadolint), Checkstyle, SpotBugs et Trivy
-  **faits**, bloquants. Passage des Quality Gates en bloquant : en attente de décision.
+  **faits**, bloquants. Quality Gates Sonar bloquants **depuis le 04/12/2026**.
 
 ### 3.2.3 Étape 3 : Scripts d'automatisation
 
@@ -276,7 +276,7 @@ Dans un fonctionnement normal (ressources disponibles, sans blocage).
 | S2 : 30/11–04/12/2026 | Étape 3 (scripts), Étape 4 (registre, image livrée) | image publiée à chaque fusion |
 | S3 : 07–11/12/2026 | Étape 4 (versionnement), début Étape 5 | version générée automatiquement |
 | S4–S5 : 14–25/12/2026 | Étape 5 (déploiement, rollback, sauvegarde) | déploiement automatisé, rollback testé |
-| Jalon `v0.1.0` | Quality Gate bloquant | gate vert sur `main` |
+| Jalon `v0.1.0` | Quality Gate bloquant | gate vert sur `main` ; **fait le 04/12/2026** |
 
 ## 3.5 Gestion des risques
 
@@ -303,7 +303,6 @@ processus automatisé, répétable et mesurable.
 - Décider l'hébergement, puis créer un environnement permanent (cluster, domaine, certificat, état Terraform
   distant, sauvegardes planifiées).
 - Protéger l'API (authentification ou restriction réseau) avant toute exposition, et protéger la branche `main`.
-- Décider le passage des Quality Gates en mode bloquant.
 - Aligner la livraison manuelle de secours sur la règle « staging d'abord ».
 - Faire mettre à niveau la production par la promotion, avec sauvegarde et retour arrière.
 - Séparer la base de données du back, pour pouvoir lancer plusieurs réplicas.

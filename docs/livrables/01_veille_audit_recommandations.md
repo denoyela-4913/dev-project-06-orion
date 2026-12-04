@@ -411,8 +411,7 @@ Le calendrier part de la semaine du 23/11/2026. La colonne « État » reflète 
 | **S3** (07–11/12) | P5 | Versionnement automatique de la livraison à la fusion d'une PR. | **Fait** (SemVer à partir des conventional commits). |
 
 Cas particulier : le passage du Quality Gate SonarQube en mode **bloquant** était prévu en S3, une fois les
-issues du front traitées. Elles le sont et les gates de `main` sont verts (27/11/2026) ; la décision reste à
-prendre. Les seuils de couverture de 80 %, distincts pour le front et pour le back, sont bloquants (voir Modèle 2,
+issues du front traitées. Elles le sont, et le passage en bloquant est **fait** (04/12/2026). Les seuils de couverture de 80 %, distincts pour le front et pour le back, sont bloquants (voir Modèle 2,
 §2.6).
 
 *Il n'est pas nécessaire d'implémenter toutes les recommandations dans le cadre du projet : la priorité est
