@@ -101,8 +101,8 @@ EXPOSE 8080
 ENV LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs \
     SPRING_MAIN_BANNER_MODE=off
 
-# `/data`: emplacement des données quand la base HSQLDB est configurée sur fichier (Compose et Helm en staging et
-# en production). Par défaut la base reste en mémoire.
+# `/data`: emplacement des données quand la base HSQLDB est configurée sur fichier (`run_back.sh --data`,
+# `helm-deploy.sh`). Par défaut la base reste en mémoire. Staging et production utilisent PostgreSQL, hors de l'image.
 USER 10001
 
 CMD ["java", "-jar", "/app/back/microcrm-0.0.1-SNAPSHOT.jar"]
