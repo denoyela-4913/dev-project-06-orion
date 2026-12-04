@@ -41,7 +41,7 @@ while [[ $# -gt 0 ]]; do
     --cors) need_value "$1" $#; cors=$2; shift 2 ;;
     --data)
       need_value "$1" $#
-      # Mêmes réglages que le staging et la production (deploy/compose/compose.hardened.yaml).
+      # HSQLDB sur fichier, pour un essai local. Le staging et la production utilisent PostgreSQL.
       options+=(--volume "$2:/data"
         --env 'SPRING_DATASOURCE_URL=jdbc:hsqldb:file:/data/microcrm;shutdown=true;hsqldb.write_delay=false'
         --env SPRING_DATASOURCE_USERNAME=sa --env SPRING_JPA_HIBERNATE_DDL_AUTO=update)
