@@ -30,3 +30,7 @@ RPO et RTO ?,RPO : données qu'on accepte de perdre. RTO : durée d'interruption
 Que signifie CI et CD ?,Intégration continue ; livraison ou déploiement continu.
 "SAST, qu'est-ce ?",Static Application Security Testing : analyse du code sans l'exécuter (SonarQube).
 "S3, SNS, EC2 ?",S3 : stockage d'objets ; SNS : Simple Notification Service ; EC2 : machines virtuelles.
+Format de la soutenance ?,"30 minutes : 15 de présentation des 3 livrables (10 à 20 acceptées), 10 de discussion, 5 de retour. L'évaluateur joue Maria."
+Les 3 livrables de l'option B ?,Le lien public du dépôt ; la documentation CI/CD complète ; le rapport de performance.
+Pourquoi AWS plutôt qu'Azure ?,"Compte déjà ouvert ; t3.small (2 Gio) dans l'offre gratuite, contre 1 Gio pour les machines gratuites d'Azure. Azure non essayé."
+Que lance un développeur ?,Lancement direct avec rechargement à chaud ; Compose avant de pousser ; minikube si le chart change.

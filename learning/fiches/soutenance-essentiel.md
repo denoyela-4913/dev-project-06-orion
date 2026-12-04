@@ -59,6 +59,7 @@ rien.
 | **PostgreSQL** et Flyway | base séparée, donc plusieurs instances du back | HSQLDB dans le processus |
 | **Kubernetes et Helm**, et Compose | mise à jour sans coupure, retour arrière ; Compose pour une machine seule | Compose seul |
 | **Terraform** puis **Ansible** | Terraform crée les ressources, Ansible configure la machine | scripts manuels |
+| **AWS** | compte existant ; `t3.small` (2 Gio) dans l'offre gratuite | Azure : machines gratuites de 1 Gio ; non essayé |
 | **EC2 avec Compose** sur AWS | environ 22 USD par mois (estimation) | Kubernetes managé : bien plus cher |
 | **Session Manager**, aucun port entrant | pas de SSH ni de clé ; l'API n'est pas protégée | exposer l'application |
 | **ELK** | demandé ; journaux et tableaux de bord au même endroit | Grafana et Prometheus |

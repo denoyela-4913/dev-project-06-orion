@@ -139,3 +139,23 @@ R: Static Application Security Testing : analyse du code sans l'exécuter (Sonar
 
 Q: S3, SNS, EC2 ?
 R: S3 : stockage d'objets ; SNS : Simple Notification Service ; EC2 : machines virtuelles.
+
+---
+
+Q: Format de la soutenance ?
+R: 30 minutes : 15 de présentation des 3 livrables (10 à 20 acceptées), 10 de discussion, 5 de retour. L'évaluateur joue Maria.
+
+---
+
+Q: Les 3 livrables de l'option B ?
+R: Le lien public du dépôt ; la documentation CI/CD complète ; le rapport de performance.
+
+---
+
+Q: Pourquoi AWS plutôt qu'Azure ?
+R: Compte déjà ouvert ; t3.small (2 Gio) dans l'offre gratuite, contre 1 Gio pour les machines gratuites d'Azure. Azure non essayé.
+
+---
+
+Q: Que lance un développeur ?
+R: Lancement direct avec rechargement à chaud ; Compose avant de pousser ; minikube si le chart change.

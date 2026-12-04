@@ -25,3 +25,6 @@ Que veut dire idempotent ?,Rejouer ne change rien : Ansible donne changed=0 au s
 « Que feriez-vous autrement ? »,"Choisir l'hébergement tôt, protéger l'API avant la supervision, protéger main."
 « Première évolution ? »,"Authentification de l'API, puis état Terraform distant et alertes."
 « Avez-vous utilisé une IA ? »,"Répondre avec la vérité : demandes, résultats, vérifications, décisions personnelles ; deux exemples vécus, dont une erreur."
+Citez trois difficultés rencontrées et leur solution.,Adresses électroniques dans les erreurs : masquage. Requête perdue à la mise à jour : arrêt en douceur. Premier déploiement AWS en échec (snap) : reprises bornées.
+Comment était le pipeline au départ ?,"4 jobs, images latest, couverture 37 %, 39 défauts Sonar, déploiement manuel, rien ne vérifiait le déploiement."
+"« Staging sur Kubernetes, production sur Compose ? »","Écart assumé : mêmes images par empreinte, Compose vérifié par compose-test ; à terme un seul chemin."

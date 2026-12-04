@@ -114,3 +114,18 @@ R: Authentification de l'API, puis état Terraform distant et alertes.
 
 Q: « Avez-vous utilisé une IA ? »
 R: Répondre avec la vérité : demandes, résultats, vérifications, décisions personnelles ; deux exemples vécus, dont une erreur.
+
+---
+
+Q: Citez trois difficultés rencontrées et leur solution.
+R: Adresses électroniques dans les erreurs : masquage. Requête perdue à la mise à jour : arrêt en douceur. Premier déploiement AWS en échec (snap) : reprises bornées.
+
+---
+
+Q: Comment était le pipeline au départ ?
+R: 4 jobs, images latest, couverture 37 %, 39 défauts Sonar, déploiement manuel, rien ne vérifiait le déploiement.
+
+---
+
+Q: « Staging sur Kubernetes, production sur Compose ? »
+R: Écart assumé : mêmes images par empreinte, Compose vérifié par compose-test ; à terme un seul chemin.
