@@ -31,6 +31,9 @@ Ne rien y inventer : les essais de panne et de retour arrière ne sont pas des i
 
 ## Mesures
 
+> Collecte ancienne, gardée comme exemple. **La plus récente (03/12) est dans le
+> [rapport de performance](livrables/rapport_performance/rapport_performance.pdf).**
+
 Collecte du 2026-12-01T11:21:41+01:00.
 
 | Mesure | Production | Staging |

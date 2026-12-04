@@ -1,6 +1,6 @@
 ---
-title: "MicroCRM (Orion) : documentation de l'infrastructure et de la chaîne CI/CD"
-subtitle: "Version du 03/12/2026"
+title: "MicroCRM (Orion), Option B : documentation de l'infrastructure et de la chaîne CI/CD"
+subtitle: "Version du 04/12/2026"
 lang: fr
 ---
 
@@ -11,6 +11,17 @@ lang: fr
 **Code de l'infrastructure (sans identifiants)** : <https://github.com/denoyela-4913/dev-project-06-orion>
 (dossiers `deploy/`, `.github/workflows/`, `scripts/`, fichier `Dockerfile`). Le sujet demandait GitLab ; GitHub et
 GitHub Actions ont été acceptés par le mentor.
+
+## Où trouver quoi
+
+| Vous cherchez | Paragraphe |
+|---|---|
+| La **stratégie de tests automatisés** | 4 |
+| Les **schémas d'architecture IaC et Cloud** | 5 |
+| Le choix d'**AWS** et des **environnements** | 5.5 |
+| Le **plan de sécurité** intégré à la chaîne | 6 |
+| Les **releases**, le **retour arrière**, les **sauvegardes** | 7 |
+| Le plan de CD et les **preuves d'exécution** | document joint à la suite : « plan de déploiement continu » |
 
 ## 1. Introduction
 
@@ -45,7 +56,7 @@ sont dans `docs/livrables/01_veille_audit_recommandations.md`.
 
 | Objectif | Cible | Au 03/12 |
 |---|---|---|
-| Qualité | couverture d'au moins 80 % (front et back) | front 97,7 %, back 91,8 % (contrôle du projet) |
+| Qualité | couverture d'au moins 80 % (front et back) | front 98,2 %, back 91,8 % (contrôle du projet) |
 | Sécurité | aucune vulnérabilité critique ou haute corrigeable livrée | contrôle `scan` bloquant |
 | Reproductibilité | on déploie les binaires testés, désignés par empreinte | en place |
 | Disponibilité | mise à jour et perte d'un pod sans requête échouée | vérifié en Kubernetes |
@@ -164,6 +175,24 @@ deploy/terraform/aws/       réseau, instance, S3, alarmes, budget ; tests/ (fou
 deploy/ansible/             application.yml (docker, aws_cli, microcrm, sauvegarde, durcissement), elk.yml
 deploy/elk/                 Elasticsearch, Logstash, Kibana, Filebeat
 ```
+
+### 5.5 Choix du fournisseur et des environnements
+
+**AWS plutôt qu'Azure.** Le compte existait déjà, en formule gratuite. Surtout, l'application demande environ 2 Gio
+(back plafonné à 1 Gio, front à 128 Mio, plus PostgreSQL) : l'offre gratuite d'AWS inclut la `t3.small` (2 Gio), alors
+que les machines gratuites d'Azure (`B1s`, `B2ats v2`, `B2pts v2`) ont 1 Gio, la dernière en Arm quand les images sont
+`amd64`. Azure n'a pas été essayé et conviendrait avec une machine payante. Détail et sources :
+`docs/CHOIX_TECHNIQUES.md`.
+
+| Environnement | Outil | Ce qu'il vérifie |
+|---|---|---|
+| dev | lancement direct, puis Compose avant de pousser ; minikube si le chart change | le code, puis les images |
+| staging | cluster kind jetable de la CI ; Compose sur le poste | le déploiement et les secours |
+| production | AWS (EC2, Compose) pour un essai ; minikube pour les montées de version | le service hors du poste, le retour arrière |
+
+La production AWS utilise Compose, le staging de la CI surtout Kubernetes : les images sont les mêmes (empreintes) et
+le job `compose-test` vérifie aussi les trois environnements Compose, mais deux chemins de déploiement restent à
+maintenir.
 
 ## 6. Sécurité et qualité du code
 

@@ -1,12 +1,24 @@
 ---
-title: "MicroCRM (Orion) : rapport de performance et de sécurité"
-subtitle: "Version du 03/12/2026"
+title: "MicroCRM (Orion), Option B : rapport de performance et de sécurité"
+subtitle: "Version du 04/12/2026"
 lang: fr
 ---
 
 > Les mesures viennent de la chaîne CI/CD, de SonarQube Cloud et d'essais sur des environnements **jetables** (poste de
 > développement, clusters de test, instances AWS détruites après essai). Il n'y a **ni utilisateurs réels ni production
 > permanente** : ce rapport montre ce qui a été vérifié, pas la performance d'un service en exploitation.
+
+## En bref
+
+**Orion peut-elle livrer plus sûrement qu'avant ? Oui : chaque version est testée, analysée, essayée puis promue sans
+être reconstruite, et l'on sait revenir en arrière.**
+
+| Défauts Sonar | Couverture | Retour arrière | Charge sur AWS |
+|:---:|:---:|:---:|:---:|
+| **39 → 0** | **37 % → 96 % (front), 92 % (back)** | **26 s** à la main | **~380 req/s**, 0 % d'échec |
+
+À lire selon votre question : **le bénéfice** (§7), **la vitesse et la stabilité de livraison** (§2), **la qualité**
+(§3), **la supervision** (§4), **quoi faire ensuite** (§8), **ce qui n'est pas démontré** (§9).
 
 ## 1. Synthèse du projet
 
@@ -57,21 +69,21 @@ Sur une production conservée (minikube), distincte des mesures DORA ci-dessus :
 
 ## 3. Résultats des tests et couverture
 
-CI de `main` du 03/12 (run 47088620770, réussie) ; tests du back recomptés sur le poste le 03/12.
+Dernière CI complète de `main` (03/12, run 47218730306, réussie).
 
 | Tests | Nombre réussi |
 |---|---|
-| Front (Vitest) | 59 |
+| Front (Vitest) | 65 |
 | Back (JUnit, `./gradlew test`) | 48 |
-| Scripts (Python) | 90 |
-| Bout en bout (Playwright) | 5 |
+| Scripts (Python) | 98 |
+| Bout en bout (Playwright) | 6 |
 
 S'y ajoutent, en CI : tests sur PostgreSQL, test de la pile Compose, tests Terraform, déploiement sur Kubernetes (kind)
 avec sauvegarde, restauration, retour arrière, perte d'un pod et mise à jour sans coupure.
 
 | Couverture | Contrôle du projet (seuil 80 %) | SonarQube Cloud |
 |---|---|---|
-| Front | 97,7 % (261/267) | 95,6 % |
+| Front | 98,2 % (284/289) | 96,3 % |
 | Back | 91,8 % (102/111) | 91,9 % |
 
 **SonarQube Cloud au 03/12.** Front, back et infrastructure : 0 bug, 0 vulnérabilité, **contrôle qualité réussi** sur
@@ -88,7 +100,8 @@ Le contrôle de l'infrastructure était en échec le matin même (11 vulnérabil
 | Sujet SNS des alertes non chiffré | 1 | accepté : noms d'alarme et mesures seulement ; clé KMS payante |
 
 Les six acceptations sont des exceptions écrites dans le code (`# NOSONAR` expliqué) et reprises dans
-`docs/SECURITE.md`. Les nouveaux droits des fichiers n'ont **pas encore été essayés sur une machine**.
+`docs/SECURITE.md`. Le 04/12, Ansible a installé l'application avec ces droits sur une machine neuve : démarrage,
+sauvegarde et restauration réussis.
 
 ### Essais de la pile ELK
 
@@ -202,7 +215,7 @@ Par rapport à l'état initial conservé dans le dépôt.
 | Sujet | Au départ | Aujourd'hui |
 |---|---|---|
 | Bugs / vulnérabilités / défauts de code (Sonar) | 24 / 6 / 9 (un seul projet) | 0 / 0 / 0 sur les trois projets (six exceptions justifiées en infrastructure) |
-| Couverture (Sonar) | 37,1 % | front 95,6 %, back 91,9 % |
+| Couverture (Sonar) | 37,1 % | front 96,3 %, back 91,9 % |
 | Chaîne | 4 jobs (tests, builds), images en `latest` | analyses, images épinglées, déploiement vérifié, versions |
 | Données et disponibilité | base embarquée, une instance | PostgreSQL sauvegardé, deux instances, mise à jour sans coupure |
 | Infrastructure | aucune décrite en code | Compose, Helm, Terraform, Ansible |
