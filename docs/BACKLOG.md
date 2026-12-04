@@ -70,10 +70,8 @@ Objectif: toutes les cases du schéma « faites », ou une entrée « en attente
   (`~/.gradle/caches`, avec `cache: gradle` de `setup-java`) et mesurer
 - [ ] front (en attente de décision: format de téléphone accepté): le message « Phone must be a valid phone number. »
   attend une erreur `tel` qu'aucun validateur ne produit; ajouter un validateur (quel format?) ou retirer le message
-- [ ] sonar (en attente de décision: Quality Gates bloquants): `-Dsonar.qualitygate.wait=true` dans les `args` des
-  trois jobs `sonar-*` de `ci.yml`, et commentaires, `docs/SECURITE.md`, schéma et livrables à jour. Les trois gates
-  de `main` sont verts le 27/11; le schéma annonçait ce passage « à v0.1.0 », publiée le 27/11. Non fait: la
-  décision n'est pas prise (l'autorisation donnée portait sur les seuils de couverture)
+- [x] sonar: Quality Gates bloquants (décision du 04/12): `-Dsonar.qualitygate.wait=true` dans les trois jobs
+  `sonar-*`, contrôlé par `scripts/test_ci_scripts.py`. `main` reste non protégée: une PR en échec reste fusionnable
 - [ ] tests: charge et performance, accessibilité au-delà des règles ESLint, autres navigateurs que Chromium
 - [ ] ci (priorité accélération): raccourcir encore la CI. Mesure du 28/11 sur une PR (run 46081585709, une seule
   mesure): 592 s, dont `staging` 271 s, `test-back` 120 s, `sonar-infra` 66 s, `scan` 65 s, `sonar-back` 63 s,

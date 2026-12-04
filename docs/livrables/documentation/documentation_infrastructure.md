@@ -121,8 +121,10 @@ Un projet par partie (front, back, infrastructure). Conditions, sur le **code no
 | Duplication | ≤ 3 % |
 | Points sensibles de sécurité relus | 100 % |
 
-**En cas d'échec** : le Quality Gate n'est **pas bloquant** dans la CI (décision en attente). La règle suivie est de ne
-pas fusionner une PR qui ajoute un signalement. Les seuils de couverture du job `coverage`, eux, sont bloquants.
+**En cas d'échec** : le Quality Gate est **bloquant** dans la CI (depuis le 04/12/2026). Chaque scan attend son
+résultat et échoue avec lui : les images ne sont pas construites et rien n'est publié. `main` n'étant pas protégée,
+une PR en échec reste fusionnable : la règle suivie est de ne pas la fusionner, ni une PR qui ajoute un signalement.
+Les seuils de couverture du job `coverage` sont bloquants eux aussi.
 
 ## 5. Architecture IaC et Cloud
 

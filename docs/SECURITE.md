@@ -7,7 +7,7 @@
 | Dépendances (verrous npm et Gradle), secrets, configurations | job `scan` (`scripts/trivy.sh repo`) | oui : critique ou haute avec correctif |
 | Images `front`, `back` | job `scan` (`scripts/trivy.sh image …`) | oui : critique ou haute avec correctif |
 | Rescan hebdomadaire (lundi) et à la demande | workflow `Scan de sécurité` | échec notifié par GitHub |
-| Analyse statique (bugs, vulnérabilités, hotspots) | SonarQube Cloud, trois projets | non (Quality Gate non bloquant) |
+| Analyse statique (bugs, vulnérabilités, hotspots) | SonarQube Cloud, trois projets | oui : Quality Gate en échec |
 | Bugs et style du Java | SpotBugs et Checkstyle (`./gradlew check`, job `test-back`), résultats importés dans Sonar | oui |
 | TypeScript, templates, Dockerfile | job `lint` (ESLint, hadolint) | oui |
 | Versions figées | verrous, images et actions épinglées par SHA ou digest, Dependabot | – |
@@ -58,7 +58,6 @@ hebdomadaire. Référence de départ (`v0.0.1`) : 90 vulnérabilités npm, dont 
 | Journaux : noms et numéros de téléphone non masqués ; adresses électroniques masquées par motif, en JSON seulement | à garder en tête avant de les centraliser (cf. `DEPLOIEMENT.md`, « Journaux ») |
 | Journaux : adresses IP gardées pour les analyses, en clair sur le disque, sans rotation réglée | données d'essai seulement jusqu'au chiffrement, à la conservation et aux droits prévus (cf. `ELK.md`) |
 | `main` sans protection : une PR en échec reste fusionnable | en attente de décision (réglage du dépôt) |
-| Quality Gates Sonar non bloquants | décision du 26/11 |
 | AWS : instance avec adresse publique (Sonar S6329) | accepté : sorties seulement, aucune règle entrante ; une passerelle NAT coûterait plus que l'instance |
 | AWS : pas de journal des accès au compartiment des sauvegardes (S6258) | accepté pour des données d'essai ; à activer avant toute donnée réelle |
 | AWS : sujet SNS des alertes non chiffré (S6327) | accepté : noms d'alarme et mesures seulement ; chiffrer demande une clé KMS payante |
