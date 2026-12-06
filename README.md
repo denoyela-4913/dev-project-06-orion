@@ -13,8 +13,6 @@ L'application MicroCRM est une implémentation simplifiée d'un ["CRM" (Customer
 
 > L'API n'a **pas d'authentification** : ne pas l'exposer sur Internet (cf. [`docs/SECURITE.md`](./docs/SECURITE.md)).
 
-> **Où en est la mission ?** Voir le [suivi par étape](./docs/suivi/README.md) : schéma et tableau d'avancement.
-
 ## Code source
 
 ### Organisation
@@ -30,8 +28,7 @@ Ce [monorepo](https://en.wikipedia.org/wiki/Monorepo) contient :
 | `deploy/` | Docker Compose, chart Helm, Terraform |
 | `scripts/` | tests de déploiement, déploiement, secours, release, qualité |
 | `.github/workflows/` | pipeline CI/CD (GitHub Actions) |
-| `docs/` | déploiement, sécurité, tests, livrables, backlog |
-| `learning/` | fiches et flashcards |
+| `docs/` | procédures : déploiement, déploiement sur AWS, sécurité, tests |
 
 Le fichier [`.gitlab-ci.yml`](./.gitlab-ci.yml) d'origine est conservé pour mémoire ; il n'est plus maintenu (ses
 options de test du front datent de Karma). Le pipeline en service est celui de GitHub Actions.
@@ -117,10 +114,9 @@ déploiement et retour arrière en cas d'échec. Secours à la main : `scripts/r
 | dev, au quotidien | lancement direct (rechargement à chaud) | `./gradlew bootRun`, `npm start` |
 | dev, avant de pousser | Compose | `scripts/app.sh start` |
 | staging | CI (cluster jetable) ; sur le poste : Compose | `scripts/app.sh start staging` |
-| production | AWS (essai, puis détruite) | [`docs/AWS.md`](./docs/AWS.md) |
+| production | AWS (essai, puis détruite) | [`docs/DEPLOIEMENT_AWS.md`](./docs/DEPLOIEMENT_AWS.md) |
 
-minikube sert quand le chart change ou pour montrer un retour arrière. Justification, et choix d'AWS plutôt qu'Azure :
-[`docs/CHOIX_TECHNIQUES.md`](./docs/CHOIX_TECHNIQUES.md).
+minikube sert quand le chart change ou pour montrer un retour arrière.
 
 ## Tester la CI à la main
 
@@ -207,10 +203,10 @@ les outils qu'ils appellent. Autres commandes de test : [`docs/TESTS.md`](./docs
 | `check_parity.sh` | staging identique à la production | aucun |
 | `deploy.sh` | déployer une version : sauvegarde, Helm, test, retour arrière | `<env> <version> [options helm]` |
 | `deploy_demo.sh` | démonstration CD avec Terraform | `<version> [préfixe]` ; `KUBE_CONTEXT` |
-| `elk.sh` | pile ELK : démarrer, arrêter, état, journaux (`docs/ELK.md`) | `start\|stop\|destroy\|status\|logs\|init\|dora [--index]` |
+| `elk.sh` | pile ELK : démarrer, arrêter, état, journaux ([`deploy/elk/README.md`](./deploy/elk/README.md)) | `start\|stop\|destroy\|status\|logs\|init\|dora [--index]` |
 | `elk_check.py` | essais et mesures de la pile ELK en marche, dev ou staging ; arrête puis relance Logstash | `<URL du front>` ; `APP_PROJECT` |
-| `dora_collect.py` | métriques DORA depuis l'historique GitHub (`docs/DORA.md`) | `[--index]` ; `elk.sh dora` |
-| `elk_sizing.py` | débit soutenu : pertes, retard, mémoire, disque (`docs/ELK_DIMENSIONNEMENT.md`) | `<URL>` ; `SIZING_STEPS` |
+| `dora_collect.py` | métriques DORA depuis l'historique GitHub | `[--index]` ; `elk.sh dora` |
+| `elk_sizing.py` | débit soutenu : pertes, retard, mémoire, disque | `<URL>` ; `SIZING_STEPS` |
 | `elk_traffic.py` | trafic d'essai de quatre clients, pour les tableaux de bord | `TRAFFIC_SECONDS` |
 | `elk_captures.sh` | tableaux de bord : données affichées et captures | `ELK_PROJECT`, `CAPTURE_SINCE` |
 | `check_logs.sh` | journaux d'une application Compose : JSON, visites et erreurs avec adresse IP, aucune adresse électronique | `<URL> <commande compose…>` |
@@ -224,18 +220,13 @@ les outils qu'ils appellent. Autres commandes de test : [`docs/TESTS.md`](./docs
 | `candidate_images.sh`, `publish_images.sh` | livraison sur GHCR | voir l'en-tête |
 | `release.py`, `coverage_gate.py` | version et notes ; seuils de couverture | `--base <ref>`, `--blocking` |
 | `notify.sh` | notification | `<success\|failure> <message>` |
-| `sonar-export.sh`, `sonar-export-release.sh` | clichés qualité dans `docs/quality/` | `-p front\|back\|infra` ; `<tag>` |
-| `build-livrables.sh` | livrables au format Word | aucun |
+| `sonar-export.sh`, `sonar-export-release.sh` | clichés qualité (JSON de Sonar) | `-p front\|back\|infra` ; `-o <dossier> <tag>` |
 
 ## Pipeline CI/CD
 
-Documents complets : [documentation de l'infrastructure et de la CI/CD](./docs/livrables/documentation/documentation_infrastructure.pdf),
-[plan de déploiement continu](./docs/livrables/documentation/plan_cd.pdf),
-[rapport de performance et de sécurité](./docs/livrables/rapport_performance/rapport_performance.pdf).
+La documentation complète (infrastructure, CI/CD, plan de déploiement continu, rapport de performance et schéma du pipeline) est dans l'archive livrée avec ce dépôt.
 
-![Pipeline CI/CD](./docs/livrables/schema_pipeline_ci_cd.png)
-
-À chaque push qui touche autre chose que la documentation (`**.md`, `docs/`, `learning/`) : lint, tests, couverture, analyses, construction et test des images, scan de sécurité. Sur les PR et
+À chaque push qui touche autre chose que la documentation (`**.md`, `docs/`) : lint, tests, couverture, analyses, construction et test des images, scan de sécurité. Sur les PR et
 `main`, dev et staging sont déployés sur un cluster jetable. Sur `main`, quand les commits le justifient et que le
 staging est validé, une **pré-version** est publiée (images sur GHCR, release GitHub). La passer au statut de
 release déploie en production les mêmes images, désignées par leur empreinte. La promotion sait installer la production, pas encore la mettre à

@@ -58,4 +58,4 @@ Ce que la couverture ne mesure pas : la justesse des assertions. Règle du proje
 ## Non couvert
 
 Tests de charge et de performance, accessibilité complète (au-delà des règles ESLint sur les templates et des
-libellés), compatibilité d'autres navigateurs que Chromium : voir `docs/BACKLOG.md`.
+libellés), compatibilité d'autres navigateurs que Chromium.
