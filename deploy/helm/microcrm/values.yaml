@@ -43,6 +43,8 @@ back:
   # Sans base séparée (database.enabled), une seule instance : la base HSQLDB est interne au processus (en mémoire ou
   # sur fichier) et plusieurs instances auraient des données différentes.
   replicas: 1
+  # true (values-prodlike.yaml) : le back refuse de démarrer sur HSQLDB, quel que soit le profil Spring réglé.
+  requireExternalDatabase: false
   persistence:
     # false : base en mémoire, données de démonstration rechargées à chaque démarrage.
     enabled: false

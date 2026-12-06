@@ -6,6 +6,8 @@ database:
   enabled: false
 back:
   replicas: 1
+  # Cette installation n'a pas de PostgreSQL : HSQLDB y est voulu.
+  requireExternalDatabase: false
   persistence:
     enabled: true
     size: 5Gi

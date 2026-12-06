@@ -36,6 +36,21 @@ for environment in dev staging; do
 done
 end
 
+# Staging et production exigent PostgreSQL au démarrage du back, même si le profil Spring est faux ; les autres non.
+title "Le chart exige une base séparée en staging et en production seulement"
+for environment in dev staging production; do
+  values=()
+  if [[ "$environment" != dev ]]; then values+=(--values "$chart/values-prodlike.yaml"); fi
+  count=$(helm template microcrm "$chart" "${values[@]}" --values "$chart/values-$environment.yaml" |
+    grep -c 'name: APP_REQUIRE_EXTERNAL_DATABASE' || true)
+  if [[ "$environment" == dev ]]; then expected=0; else expected=1; fi
+  [[ "$count" -eq "$expected" ]] || fail "APP_REQUIRE_EXTERNAL_DATABASE: $count en $environment, $expected attendu"
+done
+sans=$(helm template microcrm "$chart" --values "$chart/values-prodlike.yaml" --values "$chart/values-staging.yaml" \
+  --values "$chart/values-sans-terraform.yaml" | grep -c 'name: APP_REQUIRE_EXTERNAL_DATABASE' || true)
+[[ "$sans" -eq 0 ]] || fail "l'installation sans Terraform ne doit pas exiger PostgreSQL"
+end
+
 # Le déploiement par empreinte ne sert que sur `main` : il est contrôlé ici sur chaque branche.
 title "Le chart désigne les images par leur empreinte"
 digest="sha256:$(printf '0%.0s' {1..64})"

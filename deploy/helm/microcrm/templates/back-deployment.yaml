@@ -65,6 +65,11 @@ spec:
             - name: SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE
               value: 20s
             {{- end }}
+            {{- if .Values.back.requireExternalDatabase }}
+            # Réglé à part du profil `postgres` : un profil oublié arrête le démarrage au lieu d'utiliser HSQLDB.
+            - name: APP_REQUIRE_EXTERNAL_DATABASE
+              value: "true"
+            {{- end }}
             {{- if .Values.database.enabled }}
             - name: SPRING_PROFILES_ACTIVE
               value: postgres

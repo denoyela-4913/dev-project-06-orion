@@ -50,6 +50,8 @@ services:
     environment:
       # Profil `postgres` : Flyway crée le schéma, Hibernate le valide (application-postgres.properties).
       SPRING_PROFILES_ACTIVE: postgres
+      # Réglé à part du profil : un profil oublié ou mal écrit arrête le démarrage au lieu d'utiliser HSQLDB en mémoire.
+      APP_REQUIRE_EXTERNAL_DATABASE: "true"
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/microcrm
       SPRING_DATASOURCE_USERNAME: microcrm
       # Le mot de passe est lu dans le secret monté sous /run/secrets (un fichier par propriété) : il ne passe ni par
