@@ -22,16 +22,16 @@ name: CI
 # --ref <branche>`). Il joue les tests, les images, les scans et le staging. Il ne publie rien : `candidate` exige un
 # push sur `main`. Les analyses Sonar restent réservées aux PR et à `main`. GitHub ne propose ce lancement que
 # lorsque ce déclencheur est présent sur la branche par défaut.
-# paths-ignore : un push ou une PR qui ne touche que de la documentation ou les fiches ne lance pas la CI, qui ne lit
+# paths-ignore : un push ou une PR qui ne touche que de la documentation ne lance pas la CI, qui ne lit
 # aucun de ces fichiers. Un seul autre fichier modifié suffit à la lancer (sur une PR, c'est tout son diff qui compte).
 # La liste est écrite deux fois : GitHub la lit séparément pour chaque déclencheur. Le lancement à la main n'est pas
 # filtré. Attention si ces jobs deviennent un jour des contrôles obligatoires : une PR de documentation resterait en
 # attente, faute de run.
 on:
   push:
-    paths-ignore: ['**.md', 'docs/**', 'learning/**']
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
-    paths-ignore: ['**.md', 'docs/**', 'learning/**']
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 
 # Jeton du workflow en lecture seule, écrit ici pour ne pas dépendre du réglage du dépôt. Les jobs qui doivent
@@ -59,11 +59,11 @@ jobs:
   # construite, les tests tournent dans un conteneur de cette étape, et son produit (front compilé, JAR) est transmis
   # au job `images`, qui ne le régénère pas. Les versions de Node, du JDK et de Gradle sont ainsi écrites une seule
   # fois, dans le Dockerfile. Contrepartie : pas de cache des dépendances d'un run à l'autre dans ces deux jobs
-  # (cf. docs/BACKLOG.md, cache des couches Docker).
+  # (cache des couches Docker).
   test-front:
     needs: [lint] # un défaut de lint évite de lancer les tests (ordre du schéma)
-    # Les tests tournent avec Vitest dans Node, avec un DOM simulé (jsdom) : aucun navigateur n'est nécessaire (cf.
-    # docs/KARMA.md ; GitLab utilisait l'image cypress/browsers pour Chrome).
+    # Les tests tournent avec Vitest dans Node, avec un DOM simulé (jsdom) : aucun navigateur n'est nécessaire (GitLab
+    # utilisait l'image cypress/browsers pour Chrome).
     # `ubuntu-26.04` au lieu de `ubuntu-latest` : le label « latest » change de version sans
     # modification du dépôt (GitHub l'a fait migrer vers 26.04). Version fixe = builds reproductibles ;
     # 26.04 est celle sur laquelle la CI a été validée, et c'est une version LTS.
@@ -387,7 +387,7 @@ jobs:
   # test de santé HTTP de chacun, puis épreuve des secours sur staging (sauvegarde et restauration, annulation
   # d'une version qui ne démarre pas, retour arrière d'une version qui échoue au test). Le staging est identique à
   # la production (scripts/check_parity.sh). Le cluster est jetable : aucun hébergement permanent n'est choisi
-  # (cf. docs/BACKLOG.md). C'est la validation exigée avant la release.
+  #. C'est la validation exigée avant la release.
   # Quand une version est prévue (`main`), le cluster lit les images candidates sur GHCR par leur empreinte : ce
   # sont celles que la release désignera et que la production déploiera. Sinon (PR, ou `main` sans nouvelle
   # version), les images du run sont chargées telles quelles dans le cluster.
