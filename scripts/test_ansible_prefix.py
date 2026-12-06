@@ -19,7 +19,7 @@ class ImagePrefixRequired(unittest.TestCase):
         self.assertIn("microcrm_image_prefix | length > 0", first_task)
 
     def test_the_documented_command_gives_the_prefix(self):
-        self.assertIn("-e microcrm_image_prefix=", (ROOT / "docs" / "ANSIBLE.md").read_text())
+        self.assertIn("-e microcrm_image_prefix=", (ROOT / "deploy" / "ansible" / "README.md").read_text())
 
 
 if __name__ == "__main__":
