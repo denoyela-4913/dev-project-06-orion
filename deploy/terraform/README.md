@@ -1,7 +1,7 @@
 # Terraform
 
 Déploie MicroCRM sur un cluster Kubernetes existant. Terraform ne crée pas le cluster ni de ressource payante :
-aucun hébergement n'est choisi (cf. `docs/BACKLOG.md`).
+aucun hébergement n'est choisi.
 
 ```
 deploy/terraform/
@@ -55,4 +55,4 @@ vrai environnement partagé, il faut un état distant, chiffré et verrouillé :
 ## AWS
 
 [`aws/`](aws) : instance EC2 sans port entrant, sauvegardes S3, alarmes et budget. Procédure, coûts et limites :
-[`docs/AWS.md`](../../docs/AWS.md). Déployé pour des essais, puis détruit.
+[`docs/DEPLOIEMENT_AWS.md`](../../docs/DEPLOIEMENT_AWS.md). Déployé pour des essais, puis détruit.

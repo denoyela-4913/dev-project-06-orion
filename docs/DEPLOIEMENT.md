@@ -1,7 +1,6 @@
 # Déploiement de MicroCRM
 
-Comment construire, lancer et déployer l'application. Le pipeline complet est décrit par
-`docs/livrables/schema_pipeline_ci_cd.png`.
+Comment construire, lancer et déployer l'application.
 
 ## 1. Images Docker
 
@@ -60,7 +59,7 @@ Les deux images écrivent en JSON sur la sortie standard (`docker logs`, `kubect
 | back | format ECS : démarrage, avertissements et erreurs avec leur trace (pas une ligne par requête) | adresses électroniques, dans toutes les valeurs texte |
 
 - Les **adresses IP sont gardées** pour les analyses : ce sont des données personnelles, en clair dans les journaux
-  des conteneurs, dont la rotation n'est pas réglée. Durée, accès et chiffrement : [`ELK.md`](ELK.md).
+  des conteneurs, dont la rotation n'est pas réglée. Durée, accès et chiffrement : [`deploy/elk/README.md`](../deploy/elk/README.md).
 - `client_ip` est l'adresse vue par Caddy : derrière un proxy, un ingress ou la redirection de port de Docker, ce peut
   ne pas être celle du visiteur. Derrière un proxy ou un ingress, déclarer ses plages CIDR (`TRUSTED_PROXIES` avec
   Compose, `front.trustedProxies` avec Helm) : `client_ip` vaut alors l'adresse qu'il a vue, `remote_ip` la sienne. Par
