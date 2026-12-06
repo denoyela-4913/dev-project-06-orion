@@ -17,6 +17,6 @@ terraform {
   }
 
   # État local pour l'instant : aucun hébergement n'est choisi. Un état distant et verrouillé est nécessaire dès
-  # que plusieurs personnes ou la CI déploient sur le même cluster (cf. docs/BACKLOG.md).
+  # que plusieurs personnes ou la CI déploient sur le même cluster.
   backend "local" {}
 }

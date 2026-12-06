@@ -15,7 +15,7 @@
 
 	# Tous les journaux de Caddy, accès et erreurs, sortent en JSON sur la sortie standard. Les adresses IP
 	# (remote_ip, client_ip) sont gardées : les analyses en ont besoin. Ce sont des données personnelles, à protéger
-	# (docs/ELK.md). Les adresses électroniques sont retirées ou masquées. Le filtre porte sur le journal par
+	# (deploy/elk/README.md). Les adresses électroniques sont retirées ou masquées. Le filtre porte sur le journal par
 	# défaut : une erreur de relais (back arrêté) écrit elle aussi la requête complète.
 	log default {
 		output stdout

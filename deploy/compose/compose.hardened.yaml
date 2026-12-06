@@ -3,7 +3,7 @@
 # Redémarrage automatique, système de fichiers en lecture seule, droits Linux retirés, limites de mémoire, front en
 # HTTPS et données dans un PostgreSQL séparé du back (volume `db-data`). SITE_ADDRESS est le nom de domaine servi : avec
 # un vrai domaine, Caddy obtient son certificat automatiquement ; avec `localhost`, il utilise son autorité interne.
-# La base étant à part, le back n'est plus limité à une instance par son stockage (cf. docs/BACKLOG.md, réplicas).
+# La base étant à part, le back n'est plus limité à une instance par son stockage (réplicas).
 # Le mot de passe de la base est un secret Compose : fichier secrets/db_password, créé par scripts/compose.sh s'il
 # manque, hors de Git. Ne pas le supprimer tant que le volume `db-data` existe : la base ne reconnaîtrait plus le back.
 services:

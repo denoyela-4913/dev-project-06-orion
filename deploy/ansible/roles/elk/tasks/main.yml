@@ -13,5 +13,5 @@
   ansible.builtin.command:
     cmd: "{{ playbook_dir }}/../../scripts/elk.sh start"
   # `start` est relançable sans risque mais ne dit pas s'il a changé quelque chose : on ne signale un changement qu'à
-  # la première initialisation (limite connue, notée dans docs/ANSIBLE.md).
+  # la première initialisation (limite connue, notée dans deploy/ansible/README.md).
   changed_when: elk_init is changed

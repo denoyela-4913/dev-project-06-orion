@@ -78,7 +78,7 @@ resource "aws_instance" "app" { # NOSONAR : choix expliqué ci-dessus
   }
 
   # Les données sont sur le disque de l'instance : la remplacer les détruirait. Une nouvelle version se déploie par
-  # `microcrm deploy` (docs/AWS.md), jamais en recréant l'instance ; une nouvelle image Ubuntu non plus.
+  # `microcrm deploy` (docs/DEPLOIEMENT_AWS.md), jamais en recréant l'instance ; une nouvelle image Ubuntu non plus.
   lifecycle {
     ignore_changes = [ami, user_data]
   }

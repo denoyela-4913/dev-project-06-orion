@@ -1,4 +1,4 @@
-# Pile ELK de MicroCRM : projet Compose séparé de l'application (docs/ELK.md). L'application ne dépend pas d'elle.
+# Pile ELK de MicroCRM : projet Compose séparé de l'application (deploy/elk/README.md). L'application ne dépend pas d'elle.
 # À lancer avec scripts/elk.sh, qui crée d'abord les certificats et les mots de passe (deploy/elk/.env, non suivi),
 # puis les comptes, la durée de conservation et les modèles d'index (scripts/elk_setup.py).
 # Chiffrement : TLS sur chaque liaison. Le disque n'est pas chiffré (second temps) : données d'essai seulement.

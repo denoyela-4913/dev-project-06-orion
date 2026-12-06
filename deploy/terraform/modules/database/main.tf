@@ -1,6 +1,6 @@
 # Base de données de l'application : un PostgreSQL à une instance, géré à part de la release Helm. Un `helm rollback` ou
 # un `helm uninstall` ne touche donc ni à la base ni à son mot de passe. Une seule instance reste un point de panne
-# unique : la haute disponibilité est hors périmètre (docs/BACKLOG.md). Sur un vrai hébergement, préférer une base gérée.
+# unique : la haute disponibilité est hors périmètre. Sur un vrai hébergement, préférer une base gérée.
 
 locals {
   name = "${var.release_name}-db"

@@ -1,5 +1,5 @@
 # Exceptions du scan Trivy (scripts/trivy.sh repo), toutes dans le module AWS (deploy/terraform/aws), accordées par
-# l'utilisateur le 02/12/2026. Chacune est un choix justifié dans docs/AWS.md, à relire avant une vraie production.
+# l'utilisateur le 02/12/2026. Chacune est un choix justifié ci-dessous, à relire avant une vraie production.
 # Rien d'autre n'est ignoré.
 misconfigurations:
   - id: AWS-0104
