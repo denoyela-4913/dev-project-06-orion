@@ -13,10 +13,10 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: scripts/sonar-export-release.sh [-o dossier] [-f] <version>
+Usage: scripts/sonar-export-release.sh -o dossier [-f] <version>
 
   <version>  tag git existant, par exemple v0.1.0 (le tag doit être créé avant l'export)
-  -o         dossier de base des clichés, créé si besoin   (défaut: docs/quality)
+  -o         dossier de base des clichés (obligatoire), créé si besoin
   -f         forcer: exporter même si la dernière analyse de `main` ne porte pas sur le commit du tag
   -h         cette aide
 
@@ -25,7 +25,7 @@ Attendre que la CI de `main` ait terminé l'analyse du commit tagué avant de la
 EOF
 }
 
-out=docs/quality
+out=
 force=false
 while getopts "o:fh" opt; do
   case $opt in
@@ -37,7 +37,7 @@ while getopts "o:fh" opt; do
 done
 shift $((OPTIND - 1))
 
-if [[ $# -ne 1 ]]; then
+if [[ $# -ne 1 || -z "$out" ]]; then
   usage >&2
   exit 2
 fi
