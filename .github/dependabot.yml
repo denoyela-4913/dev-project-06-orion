@@ -3,7 +3,7 @@
 #
 # Périmètre volontairement limité aux actions GitHub pour l'instant :
 #   - npm et gradle ne sont pas activés : ils ouvriraient des PR de montée de version majeure
-#     (Angular, Spring Boot) qui sont planifiées à part, une majeure à la fois (cf. docs/BACKLOG.md).
+#     (Angular, Spring Boot) qui sont planifiées à part, une majeure à la fois.
 #   - docker: limité aux mises à jour de correctif et de digest (voir plus bas).
 version: 2
 updates:
@@ -21,7 +21,7 @@ updates:
 
   # Images du Dockerfile, épinglées par version et digest. Les montées de version mineure et majeure sont
   # ignorées: Alpine, Node et Java sont mis à jour volontairement, avec la migration planifiée
-  # (cf. docs/BACKLOG.md). Dependabot ne propose que les nouveaux digests et correctifs de la version suivie.
+  #. Dependabot ne propose que les nouveaux digests et correctifs de la version suivie.
   - package-ecosystem: docker
     directory: /
     schedule:

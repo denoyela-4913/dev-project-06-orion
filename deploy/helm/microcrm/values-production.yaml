@@ -1,5 +1,5 @@
 # Production : valeurs propres à cette installation seulement ; le reste vient de values-prodlike.yaml.
-# À fixer au domaine réel (aucun hébergement n'est encore choisi, cf. docs/BACKLOG.md).
+# À fixer au domaine réel (aucun hébergement n'est encore choisi).
 publicUrl: https://microcrm.example.com
 ingress:
   host: microcrm.example.com

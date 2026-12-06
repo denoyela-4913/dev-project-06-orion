@@ -1,9 +1,9 @@
 ---
-# Machine d'ELK : au moins 8 Gio (docs/ELK_DIMENSIONNEMENT.md). Mots de passe et certificats créés sur la machine.
+# Machine d'ELK : au moins 8 Gio (étude de dimensionnement). Mots de passe et certificats créés sur la machine.
 # À lancer à part de application.yml, depuis un clone du dépôt (le rôle `elk` appelle scripts/elk.sh) :
 #   ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini deploy/ansible/elk.yml
-# Pas encore essayé sur une machine (docs/ANSIBLE.md). Le réglage du noyau vm.max_map_count n'est pas fait par Ansible
-# (docs/ELK.md).
+# Pas encore essayé sur une machine (deploy/ansible/README.md). Le réglage du noyau vm.max_map_count n'est pas fait par Ansible
+# (deploy/ansible/README.md).
 - name: Pile ELK
   hosts: orion
   become: true

@@ -133,7 +133,7 @@ DORA_PANELS = [
          "**Rétablissement (MTTR)** : non mesurable tant qu'aucun incident n'est déclaré. **Taux d'échec** : "
          "déploiements du pipeline en échec seulement ; les incidents déclarés sont pris en compte par le rapport "
          "`scripts/elk.sh dora`, pas par ce tableau. **Production** : très peu de déploiements, sur un cluster "
-         "jetable. Définitions : `docs/DORA.md`."),
+         "jetable."),
 ]
 # identifiant, titre, période affichée, panneaux
 DASHBOARDS = (

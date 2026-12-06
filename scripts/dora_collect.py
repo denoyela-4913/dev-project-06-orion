@@ -6,7 +6,7 @@ Usage: dora_collect.py [--index]     (à la racine du dépôt ; `gh` connecté, 
   --index  envoie aussi les mesures dans l'index dora-microcrm (pile démarrée par scripts/elk.sh start)
 Sortie: un rapport Markdown sur la sortie standard, et les mêmes données dans artifacts/dora/report.json.
 
-Définitions (docs/DORA.md). Un déploiement est :
+Un déploiement est :
 - en production : un lancement de promote.yml réussi ou en échec ;
 - en staging : une tentative du job `staging` de ci.yml sur main, réussie ou en échec.
 Rien n'est estimé : une mesure sans donnée vaut « non mesurable », jamais zéro. Les incidents viennent de
