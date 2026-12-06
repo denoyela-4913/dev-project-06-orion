@@ -110,7 +110,9 @@ root, sans port publié, sur un réseau interne `data` que seuls le back et la b
 et elle n'a aucun accès sortant. Son mot de passe est le secret Compose `deploy/compose/secrets/db_password`, créé par
 `scripts/compose.sh` à la première utilisation (`openssl` requis), ignoré par Git et lu par le back sous
 `/run/secrets` : il ne figure ni dans l'environnement du conteneur ni dans `docker inspect`. **Ne pas le supprimer tant
-que le volume `db-data` existe.** Flyway crée le schéma au démarrage du back (profil `postgres`) ; aucune donnée
+que le volume `db-data` existe.** Le back refuse de démarrer sur HSQLDB (`APP_REQUIRE_EXTERNAL_DATABASE`, réglé à part
+du profil `postgres`, aussi dans le chart Helm de staging et de production) : un profil oublié ne laisse pas tourner
+l'application sur une base en mémoire. Flyway crée le schéma au démarrage du back (profil `postgres`) ; aucune donnée
 d'exemple n'est chargée.
 
 Pour lancer des images déjà construites : `FRONT_IMAGE=… BACK_IMAGE=… scripts/compose.sh staging up -d --no-build`.
