@@ -1,0 +1,4 @@
+---
+# Racine du dépôt sur le poste (le playbook est dans deploy/ansible) et archive provisoire.
+elk_sources_root: "{{ (playbook_dir ~ '/../..') | realpath }}"
+elk_sources_archive: "{{ lookup('ansible.builtin.env', 'TMPDIR') | default('/tmp', true) }}/elk-sources-{{ inventory_hostname }}.tar.gz"

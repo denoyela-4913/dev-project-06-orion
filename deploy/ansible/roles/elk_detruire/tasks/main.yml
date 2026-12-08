@@ -1,0 +1,134 @@
+---
+# Rôle elk_detruire : supprime tout ce que elk_creer a créé, puis prouve qu'il ne reste rien qui soit facturé.
+# Rejouable, et utilisable après une création interrompue : chaque suppression accepte l'absence de sa ressource.
+# Les données d'ELK (index, mots de passe, certificats) sont sur le disque de l'instance : elles sont PERDUES.
+# Tourne sur le poste. Ordre : instance (et son disque), groupe de sécurité, rôle et profil IAM, seau S3.
+- name: Instances d'ELK, et leurs disques, avant suppression
+  amazon.aws.ec2_instance_info:
+    filters:
+      "tag:Projet": "{{ elk_aws_name }}"
+      instance-state-name: [pending, running, stopping, stopped, shutting-down]
+  register: elk_detruire_before
+
+- name: Disques à vérifier après suppression
+  ansible.builtin.set_fact:
+    elk_detruire_volume_ids: >-
+      {{ elk_detruire_before.instances | map(attribute='block_device_mappings') | flatten
+         | map(attribute='ebs.volume_id') | list }}
+    elk_detruire_instance_ids: "{{ elk_detruire_before.instances | map(attribute='instance_id') | list }}"
+
+# `terminated` : l'instance et son disque (delete_on_termination) disparaissent. Arrêter l'instance seulement
+# laisserait le disque facturé.
+- name: Instance supprimée
+  amazon.aws.ec2_instance:
+    filters:
+      "tag:Projet": "{{ elk_aws_name }}"
+    state: absent
+    wait: true
+    wait_timeout: 600
+  register: elk_detruire_instance
+
+# Le groupe reste « utilisé » quelques instants après la suppression de l'instance : reprises.
+- name: Groupe de sécurité supprimé
+  amazon.aws.ec2_security_group:
+    name: "{{ elk_aws_name }}"
+    state: absent
+  register: elk_detruire_group
+  retries: 12
+  delay: 10
+  until: elk_detruire_group is succeeded
+
+- name: Rôle IAM et profil d'instance supprimés
+  amazon.aws.iam_role:
+    name: "{{ elk_aws_name }}"
+    delete_instance_profile: true
+    state: absent
+  register: elk_detruire_role
+
+# `force` vide le seau (objets du plugin aws_ssm) avant de le supprimer.
+- name: Seau d'échange vidé et supprimé
+  amazon.aws.s3_bucket:
+    name: "{{ elk_commun_bucket }}"
+    force: true
+    state: absent
+  register: elk_detruire_bucket
+
+# Contrôle indépendant de la suppression : on demande à AWS, ressource par ressource, ce qui existe encore.
+- name: Instances restantes (hors supprimées)
+  amazon.aws.ec2_instance_info:
+    filters:
+      "tag:Projet": "{{ elk_aws_name }}"
+      instance-state-name: [pending, running, stopping, stopped, shutting-down]
+  register: elk_detruire_left_instances
+
+- name: Disques restants (étiquetés, ou ceux des instances supprimées)
+  amazon.aws.ec2_vol_info:
+    filters:
+      "tag:Projet": "{{ elk_aws_name }}"
+  register: elk_detruire_left_tagged
+
+- name: Disques des instances supprimées
+  amazon.aws.ec2_vol_info:
+    filters:
+      volume-id: "{{ elk_detruire_volume_ids }}"
+  register: elk_detruire_left_volumes
+  when: elk_detruire_volume_ids | length > 0
+
+- name: Groupes de sécurité restants
+  amazon.aws.ec2_security_group_info:
+    filters:
+      group-name: "{{ elk_aws_name }}"
+  register: elk_detruire_left_groups
+
+- name: Rôle IAM restant
+  amazon.aws.iam_role_info:
+    name: "{{ elk_aws_name }}"
+  register: elk_detruire_left_roles
+
+- name: Seau restant
+  amazon.aws.s3_bucket_info:
+    name: "{{ elk_commun_bucket }}"
+  register: elk_detruire_left_bucket
+
+# Dernier filet : toute ressource étiquetée Projet=<nom> que l'API d'étiquetage connaît encore (un instant après
+# suppression, elle peut citer des ressources déjà supprimées : l'instance terminée n'est pas facturée).
+- name: Ressources encore étiquetées (API d'étiquetage)
+  ansible.builtin.command:
+    cmd: >-
+      aws resourcegroupstaggingapi get-resources --region {{ elk_aws_region }}
+      --tag-filters Key=Projet,Values={{ elk_aws_name }} --query 'ResourceTagMappingList[].ResourceARN' --output json
+  register: elk_detruire_left_tags
+  changed_when: false
+
+- name: Restes facturables
+  ansible.builtin.set_fact:
+    elk_detruire_leftovers: >-
+      {{
+        (elk_detruire_left_instances.instances | map(attribute='instance_id')
+           | map('regex_replace', '^', 'instance ') | list)
+        + (elk_detruire_left_tagged.volumes | default([]) | map(attribute='id')
+           | map('regex_replace', '^', 'disque ') | list)
+        + (elk_detruire_left_volumes.volumes | default([]) | map(attribute='id')
+           | map('regex_replace', '^', 'disque ') | list)
+        + (elk_detruire_left_groups.security_groups | map(attribute='group_id')
+           | map('regex_replace', '^', 'groupe de sécurité ') | list)
+        + (elk_detruire_left_roles.iam_roles | map(attribute='role_name')
+           | map('regex_replace', '^', 'rôle IAM ') | list)
+        + (['seau S3 ' ~ elk_commun_bucket] if (elk_detruire_left_bucket.buckets | length > 0) else [])
+      }}
+
+- name: Ressources supprimées
+  ansible.builtin.debug:
+    msg:
+      - "instances : {{ elk_detruire_instance_ids | join(', ') or 'aucune' }}"
+      - "disques : {{ elk_detruire_volume_ids | join(', ') or 'aucun' }}"
+      - "groupe de sécurité : {{ 'supprimé' if elk_detruire_group.changed else 'absent' }}"
+      - "rôle IAM et profil d'instance : {{ 'supprimés' if elk_detruire_role.changed else 'absents' }}"
+      - "seau S3 {{ elk_commun_bucket }} : {{ 'supprimé' if elk_detruire_bucket.changed else 'absent' }}"
+      - "API d'étiquetage, ressources encore citées : {{ elk_detruire_left_tags.stdout | from_json }}"
+
+- name: Plus rien ne reste
+  ansible.builtin.assert:
+    that: elk_detruire_leftovers | length == 0
+    fail_msg: "RESTES À SUPPRIMER À LA MAIN : {{ elk_detruire_leftovers | join(' ; ') }}"
+    success_msg: "Contrôle fait : aucune instance, aucun disque, aucun groupe, aucun rôle, aucun seau."

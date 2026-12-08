@@ -1,0 +1,27 @@
+---
+# Rôle elk_verifier : contrôle l'état d'ELK sur l'instance (hôte du groupe elk_aws) et échoue au premier écart.
+# Ne modifie rien. Les contrôles sont ceux de scripts/elk_rapport.py : noyau, disque, quatre services sains, grappe
+# Elasticsearch verte ou jaune, tas Java, Kibana disponible.
+- name: État d'ELK (scripts/elk_rapport.py)
+  ansible.builtin.command:
+    cmd: "python3 {{ elk_aws_repo_dir }}/scripts/elk_rapport.py json"
+  register: elk_verifier_sortie
+  changed_when: false
+  # Les mots de passe sont lus par le script sur la machine ; sa sortie n'en contient aucun.
+
+- name: Rapport lu
+  ansible.builtin.set_fact:
+    elk_verifier_rapport: "{{ elk_verifier_sortie.stdout | from_json }}"
+
+- name: Résultat des contrôles
+  ansible.builtin.debug:
+    msg: "{{ ('ok     ' if item.ok else 'ÉCHEC  ') ~ item.name ~ ' : ' ~ item.detail }}"
+  loop: "{{ elk_verifier_rapport.checks }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Tous les contrôles réussissent
+  ansible.builtin.assert:
+    that: elk_verifier_rapport.ok
+    fail_msg: "ELK n'est pas en bon état : {{ elk_verifier_rapport.checks | rejectattr('ok') | map(attribute='name') | join(', ') }}"
+    success_msg: ELK est en bon état.

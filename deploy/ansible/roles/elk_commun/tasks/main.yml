@@ -1,0 +1,44 @@
+---
+# Rôle elk_commun : identité AWS et instance d'ELK, pour les quatre playbooks. Tourne sur le poste (localhost).
+# Ce qui en sort : elk_commun_bucket (nom du seau d'échange), elk_commun_instance_id (vide si aucune instance) et, si l'instance
+# existe, le groupe d'hôtes `elk_aws` joint par Session Manager (aucun port entrant, aucune clé SSH).
+- name: "Compte AWS (échoue si les identifiants sont expirés : lancer `aws login`)"
+  amazon.aws.aws_caller_info:
+  register: elk_commun_caller
+
+# Le nom d'un seau S3 est unique au monde : le numéro de compte le rend propre à ce compte. Il n'est écrit nulle part.
+- name: Nom du seau d'échange
+  ansible.builtin.set_fact:
+    elk_commun_bucket: "{{ elk_aws_name }}-{{ elk_commun_caller.account }}"
+
+- name: Instances d'ELK (hors supprimées)
+  amazon.aws.ec2_instance_info:
+    filters:
+      "tag:Projet": "{{ elk_aws_name }}"
+      instance-state-name: [pending, running, stopping, stopped]
+  register: elk_commun_found
+
+- name: Identifiant de l'instance
+  ansible.builtin.set_fact:
+    elk_commun_instance_id: "{{ (elk_commun_found.instances | map(attribute='instance_id') | list | first) | default('') }}"
+
+- name: Une instance est exigée
+  ansible.builtin.assert:
+    that: elk_commun_instance_id != ''
+    fail_msg: Aucune instance ELK. Lancer d'abord elk_creer.yml.
+  when: elk_commun_instance_requise | default(false)
+
+# Connexion par Session Manager : le plugin dépose et reprend ses fichiers par le seau S3 (adressage « virtual »
+# nécessaire hors de us-east-1) et attend jusqu'à 30 minutes une commande longue (téléchargement des images, démarrage).
+- name: Instance ajoutée aux hôtes joignables
+  ansible.builtin.add_host:
+    name: "{{ elk_commun_instance_id }}"
+    groups: elk_aws
+    ansible_connection: community.aws.aws_ssm
+    ansible_aws_ssm_instance_id: "{{ elk_commun_instance_id }}"
+    ansible_aws_ssm_region: "{{ elk_aws_region }}"
+    ansible_aws_ssm_bucket_name: "{{ elk_commun_bucket }}"
+    ansible_aws_ssm_s3_addressing_style: virtual
+    ansible_aws_ssm_timeout: 1800
+    ansible_python_interpreter: /usr/bin/python3
+  when: elk_commun_instance_id != ''
