@@ -2,3 +2,11 @@
 collections:
   - name: community.general
     version: 14.1.0
+  # sysctl : réglage du noyau du rôle `elk` (vm.max_map_count).
+  - name: ansible.posix
+    version: 2.2.2
+  # Playbooks elk_*.yml (ELK sur AWS) : modules AWS et connexion par Session Manager (plugin aws_ssm).
+  - name: amazon.aws
+    version: 12.1.0
+  - name: community.aws
+    version: 12.0.0
