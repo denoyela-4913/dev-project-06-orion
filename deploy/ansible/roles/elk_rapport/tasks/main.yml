@@ -1,0 +1,42 @@
+---
+# Rôle elk_rapport : récupère un rapport d'état d'ELK sur le poste, en deux formats (Markdown pour lire, JSON pour
+# exploiter), dans elk_aws_report_dir (rapports-elk/, ignoré par git). Ne modifie rien sur l'instance ; ne contient aucun
+# mot de passe. Un contrôle en échec n'arrête pas le rôle : le rapport sert justement à voir ce qui ne va pas.
+- name: Horodatage du rapport
+  ansible.builtin.set_fact:
+    elk_rapport_stamp: "{{ lookup('ansible.builtin.pipe', 'date -u +%Y%m%dT%H%M%SZ') }}"
+  delegate_to: localhost
+  become: false
+  run_once: true
+
+- name: Rapport d'ELK (Markdown et JSON)
+  ansible.builtin.command:
+    cmd: "python3 {{ elk_aws_repo_dir }}/scripts/elk_rapport.py {{ item }}"
+  loop: [markdown, json]
+  register: elk_rapport_sorties
+  changed_when: false
+
+- name: Dossier des rapports sur le poste
+  ansible.builtin.file:
+    path: "{{ elk_aws_report_dir }}"
+    state: directory
+    mode: "0700"
+  delegate_to: localhost
+  become: false
+
+- name: Rapports écrits sur le poste
+  ansible.builtin.copy:
+    content: "{{ item.stdout }}"
+    dest: "{{ elk_aws_report_dir }}/elk-{{ elk_rapport_stamp }}.{{ 'md' if item.item == 'markdown' else 'json' }}"
+    mode: "0600"
+  loop: "{{ elk_rapport_sorties.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  delegate_to: localhost
+  become: false
+
+- name: Rapport
+  ansible.builtin.debug:
+    msg:
+      - "{{ elk_aws_report_dir | realpath }}/elk-{{ elk_rapport_stamp }}.md"
+      - "{{ elk_aws_report_dir | realpath }}/elk-{{ elk_rapport_stamp }}.json"

@@ -1,0 +1,40 @@
+---
+# Rôle elk_sources : dépose sur l'instance les fichiers dont ELK a besoin (deploy/elk et les scripts elk*), tels qu'ils
+# sont sur le poste, y compris ce qui n'est pas encore commité. Le rôle `elk` s'en sert ensuite comme du dépôt.
+# Pas de clone Git : l'instance n'a ainsi besoin d'aucun accès au dépôt, et ce qui est essayé est ce qui est sur le poste.
+# Jamais déposés : les mots de passe et certificats du poste (deploy/elk/.env, deploy/elk/certs), propres à chaque machine.
+- name: Archive des fichiers d'ELK (sur le poste)
+  community.general.archive:
+    path:
+      - "{{ elk_sources_root }}/deploy/elk"
+      - "{{ elk_sources_root }}/scripts/elk*"
+    exclude_path:
+      - "{{ elk_sources_root }}/deploy/elk/.env"
+      - "{{ elk_sources_root }}/deploy/elk/certs"
+    dest: "{{ elk_sources_archive }}"
+    format: gz
+    mode: "0600"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+
+- name: Dossier des fichiers d'ELK
+  ansible.builtin.file:
+    path: "{{ elk_aws_repo_dir }}"
+    state: directory
+    mode: "0750"
+
+- name: Fichiers d'ELK déposés sur l'instance
+  ansible.builtin.unarchive:
+    src: "{{ elk_sources_archive }}"
+    dest: "{{ elk_aws_repo_dir }}"
+    # Les droits (dont l'exécution de elk.sh) sont ceux de l'archive. Un fichier supprimé du dépôt reste sur
+    # l'instance : acceptable pour un essai, noté dans le README.
+
+- name: Archive supprimée du poste
+  ansible.builtin.file:
+    path: "{{ elk_sources_archive }}"
+    state: absent
+  delegate_to: localhost
+  become: false
+  changed_when: false

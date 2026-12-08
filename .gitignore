@@ -29,3 +29,6 @@ deploy/terraform/modules/database/.terraform.lock.hcl
 
 # Mot de passe de la base (secret Compose, créé par scripts/compose.sh)
 deploy/compose/secrets/
+
+# Rapports d'état d'ELK récupérés par deploy/ansible/elk_rapport.yml
+/rapports-elk/

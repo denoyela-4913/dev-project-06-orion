@@ -1,0 +1,27 @@
+---
+# Crée ELK sur AWS : seau S3, rôle IAM, groupe de sécurité, instance EC2 (m7i-flex.large, 40 Gio) puis la pile ELK elle-même.
+# Rejouable. À lancer depuis deploy/ansible, identifiants AWS valides (`aws login`) ; voir README.md, « ELK sur AWS ».
+# Détruire : elk_detruire.yml (les données d'ELK sont perdues). Coût : l'instance est facturée tant qu'elle existe.
+- name: Ressources AWS d'ELK
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars/elk_aws.yml]
+  module_defaults:
+    group/amazon.aws.aws:
+      region: "{{ elk_aws_region }}"
+  roles:
+    - elk_commun
+    - elk_creer
+
+# L'instance est joignable par Session Manager (hôte ajouté par elk_creer, groupe elk_aws).
+- name: Pile ELK sur l'instance
+  hosts: elk_aws
+  become: true
+  vars_files: [vars/elk_aws.yml]
+  vars:
+    elk_repo_dir: "{{ elk_aws_repo_dir }}"
+  roles:
+    - docker
+    - elk_sources
+    - elk
