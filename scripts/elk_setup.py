@@ -10,6 +10,7 @@ Aucun mot de passe n'est affiché. Les comptes sont décrits dans deploy/elk/REA
 
 import json
 import sys
+import time
 import uuid
 
 import elk_client as client
@@ -46,8 +47,22 @@ def definition(name):
     return json.loads((client.ELK / "elasticsearch" / name).read_text())
 
 
+def wait_until_authenticated(password, attempts=60, delay=3, request=client.request, sleep=time.sleep):
+    """Attend que l'authentification fonctionne : le contrôle de santé du conteneur répond dès le 401, donc avant que
+    l'index de sécurité (.security-7) soit alloué. Sur une machine neuve (essai AWS du 07/12/2026), le premier appel
+    recevait un 503 « unavailable_shards_exception » et la mise en place s'arrêtait."""
+    status = None
+    for _ in range(attempts):
+        status, _ = request(client.elasticsearch_url() + "/_security/_authenticate", "elastic", password, timeout=15)
+        if status == 200:
+            return
+        sleep(delay)
+    raise SystemExit(f"ÉCHEC: l'authentification d'Elasticsearch ne répond pas après {attempts * delay} s (dernier code {status})")
+
+
 def setup_elasticsearch():
     env = client.secrets()
+    wait_until_authenticated(env["ELASTIC_PASSWORD"])
 
     def call(method, path, body=None, *codes, what):
         result = client.request(client.elasticsearch_url() + path, "elastic", env["ELASTIC_PASSWORD"], method, body)
