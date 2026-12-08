@@ -3,15 +3,28 @@
 # `creates` : la première commande est sautée si le fichier indiqué existe déjà.
 # Les mots de passe et certificats sont créés par scripts/elk.sh sur la machine (deploy/elk/.env, non suivi par Git).
 # Ils ne passent ni par le dépôt (public) ni par Ansible : aucun secret à chiffrer.
+# `elk_repo_dir` : dossier du dépôt (ou des fichiers d'ELK déposés par le rôle elk_sources). Par défaut, le dépôt qui
+# contient le playbook, ce qui convient à ansible-pull.
+- name: Réglage du noyau pour Elasticsearch (vm.max_map_count)
+  # Elasticsearch projette ses fichiers d'index en mémoire (mmap) et refuse de démarrer sous 262144 zones (défaut du
+  # noyau : 65530). Réglé à chaud et écrit dans /etc/sysctl.d : il survit à un redémarrage.
+  ansible.posix.sysctl:
+    name: vm.max_map_count
+    value: "262144"
+    sysctl_file: /etc/sysctl.d/99-elk.conf
+    sysctl_set: true
+    state: present
+    reload: true
+
 - name: Mots de passe et certificats d'ELK
   ansible.builtin.command:
-    cmd: "{{ playbook_dir }}/../../scripts/elk.sh init"
-    creates: "{{ playbook_dir }}/../elk/.env"
+    cmd: "{{ elk_repo_dir | default(playbook_dir ~ '/../..') }}/scripts/elk.sh init"
+    creates: "{{ elk_repo_dir | default(playbook_dir ~ '/../..') }}/deploy/elk/.env"
   register: elk_init
 
 - name: Pile ELK démarrée
   ansible.builtin.command:
-    cmd: "{{ playbook_dir }}/../../scripts/elk.sh start"
+    cmd: "{{ elk_repo_dir | default(playbook_dir ~ '/../..') }}/scripts/elk.sh start"
   # `start` est relançable sans risque mais ne dit pas s'il a changé quelque chose : on ne signale un changement qu'à
   # la première initialisation (limite connue, notée dans deploy/ansible/README.md).
   changed_when: elk_init is changed

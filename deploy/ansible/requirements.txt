@@ -1,3 +1,7 @@
 # Outils de contrôle (infra-check). Versions fixées : une mise à jour se fait à la main, après essai.
 ansible-core==2.22.1
 ansible-lint==26.11.1
+# Modules AWS (playbooks elk_*.yml). `aws login` exige le fournisseur CRT de botocore (sans lui : MissingDependencyException).
+boto3==1.44.19
+botocore[crt]==1.44.19
+awscrt==0.38.0
