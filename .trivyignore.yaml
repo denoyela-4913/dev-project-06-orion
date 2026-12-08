@@ -1,7 +1,27 @@
-# Exceptions du scan Trivy (scripts/trivy.sh repo), toutes dans le module AWS (deploy/terraform/aws), accordées par
-# l'utilisateur le 02/12/2026. Chacune est un choix justifié ci-dessous, à relire avant une vraie production.
+# Exceptions du scan Trivy (scripts/trivy.sh repo) : module AWS (deploy/terraform/aws), accordées par l'utilisateur le
+# 02/12/2026, et ELK sur AWS (deploy/ansible/roles/elk_*), accordées le 08/12/2026. Chacune est un choix justifié ci-dessous, à relire avant une vraie production.
 # Rien d'autre n'est ignoré.
 misconfigurations:
+  - id: AWS-0090
+    paths: [deploy/ansible/roles/elk_creer/tasks/main.yml, deploy/ansible/roles/elk_creer/tasks/main]
+    statement: >-
+      Seau d'échange temporaire du plugin Session Manager : fichiers effacés après transfert, seau supprimé avec ELK. Le
+      versionnage garderait des copies sans utilité.
+  - id: AWS-0090
+    paths: [deploy/ansible/roles/elk_detruire/tasks/main.yml, deploy/ansible/roles/elk_detruire/tasks/main]
+    statement: Fausse alerte, la tâche SUPPRIME le seau (state absent) ; sa configuration est dans elk_creer.
+  - id: AWS-0086
+    paths: [deploy/ansible/roles/elk_detruire/tasks/main.yml, deploy/ansible/roles/elk_detruire/tasks/main]
+    statement: Fausse alerte, la tâche SUPPRIME le seau (state absent) ; le blocage d'accès public est posé par elk_creer.
+  - id: AWS-0087
+    paths: [deploy/ansible/roles/elk_detruire/tasks/main.yml, deploy/ansible/roles/elk_detruire/tasks/main]
+    statement: Fausse alerte, la tâche SUPPRIME le seau (state absent) ; le blocage d'accès public est posé par elk_creer.
+  - id: AWS-0091
+    paths: [deploy/ansible/roles/elk_detruire/tasks/main.yml, deploy/ansible/roles/elk_detruire/tasks/main]
+    statement: Fausse alerte, la tâche SUPPRIME le seau (state absent) ; le blocage d'accès public est posé par elk_creer.
+  - id: AWS-0093
+    paths: [deploy/ansible/roles/elk_detruire/tasks/main.yml, deploy/ansible/roles/elk_detruire/tasks/main]
+    statement: Fausse alerte, la tâche SUPPRIME le seau (state absent) ; le blocage d'accès public est posé par elk_creer.
   - id: AWS-0104
     paths: [deploy/terraform/aws/network.tf]
     statement: >-
