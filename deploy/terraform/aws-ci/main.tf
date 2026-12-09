@@ -1,0 +1,339 @@
+# Rôle que la CI GitHub prend, sans aucun secret stocké, pour répéter la mise en production sur le staging jetable
+# (scripts/aws/staging_aws.sh). À appliquer UNE FOIS, à la main, avec des droits d'administration (`aws login`) : ce module
+# a son propre état local et n'est jamais détruit avec le staging, sans quoi la CI perdrait son accès à chaque cycle.
+# Pas de verrou ni de sauvegarde de l'état : il ne contient que ce fournisseur et ce rôle, sans valeur sensible.
+
+data "aws_caller_identity" "current" {}
+
+locals {
+  account = data.aws_caller_identity.current.account_id
+}
+
+# Fournisseur d'identité de GitHub. Depuis 2023 AWS valide le certificat de GitHub par sa propre liste d'autorités :
+# aucune empreinte à fournir ni à renouveler.
+resource "aws_iam_openid_connect_provider" "github" {
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
+}
+
+# Qui peut prendre le rôle : un job du dépôt, lancé dans l'environnement GitHub voulu, et personne d'autre.
+# - `aud` : le jeton est destiné à AWS ;
+# - `sub` en égalité stricte (pas de joker) : une PR venue d'un fork, une autre branche ou un autre dépôt n'a pas le
+#   même `sub`. Avec un environnement, ce sont ses règles (relecteurs, branches autorisées) qui décident.
+data "aws_iam_policy_document" "trust" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = ["repo:${var.github_repository}:environment:${var.github_environment}"]
+    }
+  }
+}
+
+resource "aws_iam_role" "ci" {
+  name                 = "${var.name}-ci"
+  description          = "CI GitHub : répétition de la mise en production sur le staging jetable (OIDC, sans secret)."
+  assume_role_policy   = data.aws_iam_policy_document.trust.json
+  max_session_duration = var.max_session_hours * 3600
+}
+
+# Droits : ceux de deploy/terraform/aws, limités au préfixe du staging chaque fois qu'AWS sait le faire. Brouillon à
+# resserrer : il n'a pas encore été essayé sur le compte ; un refus au premier `plan` en CI indique le droit manquant.
+data "aws_iam_policy_document" "permissions" {
+  # Réseau et instance. Le rôle ne doit pas pouvoir toucher la production, qui vit dans la même région : ce qui modifie
+  # ou détruit n'agit que sur des ressources étiquetées `Projet=<préfixe du staging>` (étiquette posée par Terraform à la
+  # création, `default_tags`). La production porte une autre valeur de `Projet`.
+  statement {
+    sid       = "Ec2Lecture"
+    actions   = ["ec2:Describe*"]
+    resources = ["*"] # les actions de lecture n'acceptent pas de ressource
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = [var.region]
+    }
+  }
+
+  # Créer ne peut pas être limité par étiquette de façon fiable (la ressource n'existe pas encore) : la région borne.
+  statement {
+    sid = "Ec2Creer"
+    actions = [
+      "ec2:CreateVpc", "ec2:CreateSubnet", "ec2:CreateInternetGateway", "ec2:CreateRouteTable",
+      "ec2:CreateSecurityGroup",
+    ]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = [var.region]
+    }
+  }
+
+  # Une étiquette ne se pose qu'à la création : sinon le rôle pourrait étiqueter une ressource de la production « staging »
+  # puis la détruire.
+  statement {
+    sid       = "Ec2EtiquettesALaCreationSeulement"
+    actions   = ["ec2:CreateTags"]
+    resources = ["arn:aws:ec2:${var.region}:${local.account}:*/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:CreateAction"
+      values   = ["CreateVpc", "CreateSubnet", "CreateInternetGateway", "CreateRouteTable", "CreateSecurityGroup", "RunInstances"]
+    }
+  }
+
+  statement {
+    sid = "Ec2ModifierEtDetruireLeStagingSeulement"
+    actions = [
+      "ec2:DeleteVpc", "ec2:ModifyVpcAttribute", "ec2:DeleteSubnet", "ec2:ModifySubnetAttribute",
+      "ec2:DeleteInternetGateway", "ec2:AttachInternetGateway", "ec2:DetachInternetGateway",
+      "ec2:DeleteRouteTable", "ec2:CreateRoute", "ec2:DeleteRoute", "ec2:AssociateRouteTable",
+      "ec2:DisassociateRouteTable", "ec2:DeleteSecurityGroup", "ec2:AuthorizeSecurityGroupEgress",
+      "ec2:AuthorizeSecurityGroupIngress", "ec2:RevokeSecurityGroupEgress", "ec2:RevokeSecurityGroupIngress",
+      "ec2:TerminateInstances", "ec2:ModifyInstanceAttribute", "ec2:ModifyInstanceMetadataOptions",
+    ]
+    resources = ["arn:aws:ec2:${var.region}:${local.account}:*/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:ResourceTag/Projet"
+      values   = [var.name]
+    }
+  }
+
+  # Lancer une instance : seulement des types prévus (une demande détournée ne peut pas démarrer une machine coûteuse)…
+  statement {
+    sid       = "Ec2LancerUneInstanceDUnTypePrevu"
+    actions   = ["ec2:RunInstances"]
+    resources = ["arn:aws:ec2:${var.region}:${local.account}:instance/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:InstanceType"
+      values   = var.allowed_instance_types
+    }
+  }
+
+  # … et les autres ressources que `RunInstances` utilise (disque, interface réseau, sous-réseau, groupe, image).
+  statement {
+    sid     = "Ec2LancerUneInstanceRessourcesAssociees"
+    actions = ["ec2:RunInstances"]
+    resources = [
+      "arn:aws:ec2:${var.region}:${local.account}:volume/*",
+      "arn:aws:ec2:${var.region}:${local.account}:network-interface/*",
+      "arn:aws:ec2:${var.region}:${local.account}:subnet/*",
+      "arn:aws:ec2:${var.region}:${local.account}:security-group/*",
+      "arn:aws:ec2:${var.region}::image/*",
+    ]
+  }
+
+  # Rôle et profil de l'instance : seulement ceux du staging. Les droits de ce rôle d'instance (sauvegardes, Session
+  # Manager) sont posés par Terraform ; `iam:*` sur le préfixe permettrait de lui en donner d'autres, d'où les deux
+  # garde-fous qui suivent (politique gérée imposée, `PassRole` vers EC2 seulement).
+  statement {
+    sid = "RoleEtProfilDuStaging"
+    actions = [
+      "iam:CreateRole", "iam:DeleteRole", "iam:GetRole", "iam:TagRole", "iam:UntagRole", "iam:UpdateRole",
+      "iam:ListRolePolicies", "iam:ListAttachedRolePolicies", "iam:ListInstanceProfilesForRole",
+      "iam:PutRolePolicy", "iam:GetRolePolicy", "iam:DeleteRolePolicy",
+      "iam:CreateInstanceProfile", "iam:DeleteInstanceProfile", "iam:GetInstanceProfile",
+      "iam:TagInstanceProfile", "iam:AddRoleToInstanceProfile", "iam:RemoveRoleFromInstanceProfile",
+    ]
+    resources = [
+      "arn:aws:iam::${local.account}:role/${var.name}-*",
+      "arn:aws:iam::${local.account}:instance-profile/${var.name}-*",
+    ]
+  }
+
+  statement {
+    sid       = "SeulementLaPolitiqueSessionManager"
+    actions   = ["iam:AttachRolePolicy", "iam:DetachRolePolicy"]
+    resources = ["arn:aws:iam::${local.account}:role/${var.name}-*"]
+
+    condition {
+      test     = "ArnEquals"
+      variable = "iam:PolicyARN"
+      values   = ["arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"]
+    }
+  }
+
+  statement {
+    sid       = "PasserLeRoleDInstanceAEc2"
+    actions   = ["iam:PassRole"]
+    resources = ["arn:aws:iam::${local.account}:role/${var.name}-*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["ec2.amazonaws.com"]
+    }
+  }
+
+  # Compartiment des sauvegardes : nom `<préfixe>-sauvegardes-<compte>-<région>`.
+  statement {
+    sid     = "CompartimentDesSauvegardes"
+    actions = ["s3:*"]
+    resources = [
+      "arn:aws:s3:::${var.name}-sauvegardes-*",
+      "arn:aws:s3:::${var.name}-sauvegardes-*/*",
+    ]
+  }
+
+  statement {
+    sid       = "AlertesEtAlarmes"
+    actions   = ["sns:*"]
+    resources = ["arn:aws:sns:${var.region}:${local.account}:${var.name}-*"]
+  }
+
+  statement {
+    sid       = "AlarmesCloudWatch"
+    actions   = ["cloudwatch:PutMetricAlarm", "cloudwatch:DeleteAlarms", "cloudwatch:TagResource", "cloudwatch:UntagResource", "cloudwatch:ListTagsForResource"]
+    resources = ["arn:aws:cloudwatch:${var.region}:${local.account}:alarm:${var.name}-*"]
+  }
+
+  statement {
+    sid       = "LireLesAlarmes"
+    actions   = ["cloudwatch:DescribeAlarms"]
+    resources = ["*"] # cette action n'accepte pas de ressource
+  }
+
+  statement {
+    sid       = "BudgetDuStaging"
+    actions   = ["budgets:*"]
+    resources = ["arn:aws:budgets::${local.account}:budget/${var.name}-*"]
+  }
+
+  statement {
+    sid       = "LireLesBudgets"
+    actions   = ["budgets:DescribeBudgets", "budgets:ViewBudget"]
+    resources = ["*"] # `DescribeBudgets` n'accepte pas de ressource
+  }
+
+  # Image Ubuntu : paramètre public publié par Canonical.
+  statement {
+    sid       = "ImageUbuntu"
+    actions   = ["ssm:GetParameter"]
+    resources = ["arn:aws:ssm:${var.region}::parameter/aws/service/canonical/*"]
+  }
+
+  # Commandes sur l'instance du staging et tunnel Session Manager : seulement sur une instance étiquetée du projet.
+  statement {
+    sid     = "CommandesSurLInstanceDuStaging"
+    actions = ["ssm:SendCommand", "ssm:StartSession"]
+    resources = [
+      "arn:aws:ec2:${var.region}:${local.account}:instance/*",
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "ssm:resourceTag/Projet"
+      values   = [var.name]
+    }
+  }
+
+  statement {
+    sid     = "DocumentsSessionManager"
+    actions = ["ssm:SendCommand", "ssm:StartSession"]
+    resources = [
+      "arn:aws:ssm:${var.region}::document/AWS-RunShellScript",
+      "arn:aws:ssm:${var.region}::document/AWS-StartPortForwardingSession",
+    ]
+  }
+
+  statement {
+    sid       = "SuivreCommandesEtSessions"
+    actions   = ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations", "ssm:DescribeInstanceInformation", "ssm:TerminateSession", "ssm:ResumeSession"]
+    resources = ["*"] # ces actions n'acceptent pas de restriction utile par ressource
+  }
+
+  statement {
+    sid       = "IdentiteDuCompte"
+    actions   = ["sts:GetCallerIdentity"]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "ci" {
+  name   = "staging-jetable"
+  role   = aws_iam_role.ci.id
+  policy = data.aws_iam_policy_document.permissions.json
+}
+
+# --- Second rôle : lecture seule, pour les PR -----------------------------------------------------------------------------
+# Une PR qui change deploy/** lance `staging_aws.sh plan` : il montre ce qui serait créé et ne crée rien. Le code de la PR
+# s'exécute avec ce rôle, donc il ne reçoit que ce que `plan` lit sur un état vide : zones de disponibilité, image Ubuntu,
+# identité. Aucune écriture, aucun accès au compartiment, aux instances ni à Session Manager. Environnement distinct, sans
+# relecteur obligatoire (rien de facturé) ; le rôle du cycle complet reste derrière l'environnement `staging-aws`.
+data "aws_iam_policy_document" "plan_trust" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = ["repo:${var.github_repository}:environment:${var.github_plan_environment}"]
+    }
+  }
+}
+
+resource "aws_iam_role" "plan" {
+  name                 = "${var.name}-ci-plan"
+  description          = "CI GitHub : plan Terraform du staging en lecture seule (OIDC, sans secret)."
+  assume_role_policy   = data.aws_iam_policy_document.plan_trust.json
+  max_session_duration = 3600 # le plan dure quelques minutes
+}
+
+data "aws_iam_policy_document" "plan" {
+  statement {
+    sid       = "ZonesDeDisponibilite"
+    actions   = ["ec2:DescribeAvailabilityZones"]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = [var.region]
+    }
+  }
+
+  statement {
+    sid       = "ImageUbuntu"
+    actions   = ["ssm:GetParameter"]
+    resources = ["arn:aws:ssm:${var.region}::parameter/aws/service/canonical/*"]
+  }
+
+  # `sts:GetCallerIdentity` est toujours permis ; rien d'autre à écrire.
+}
+
+resource "aws_iam_role_policy" "plan" {
+  name   = "plan-lecture-seule"
+  role   = aws_iam_role.plan.id
+  policy = data.aws_iam_policy_document.plan.json
+}

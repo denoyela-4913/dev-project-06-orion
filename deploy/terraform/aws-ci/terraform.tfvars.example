@@ -1,0 +1,2 @@
+# Copier en terraform.tfvars (ignoré par git).
+github_repository = "propriétaire/dépôt"

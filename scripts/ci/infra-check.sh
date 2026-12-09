@@ -125,6 +125,12 @@ terraform -chdir=deploy/terraform/aws validate
 terraform -chdir=deploy/terraform/aws test
 end
 
+title "Terraform AWS-CI (rôle OIDC de la CI) : validation et tests (fournisseur simulé)"
+terraform -chdir=deploy/terraform/aws-ci init -backend=false -input=false -lockfile=readonly
+terraform -chdir=deploy/terraform/aws-ci validate
+terraform -chdir=deploy/terraform/aws-ci test
+end
+
 title "Terraform : tests du module platform (fournisseur simulé, sans cluster)"
 terraform -chdir=deploy/terraform/modules/platform init -backend=false -input=false
 terraform -chdir=deploy/terraform/modules/platform test
