@@ -26,6 +26,14 @@ class StagingAwsTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("Usage", result.stderr)
 
+    def test_en_ci_les_identifiants_de_l_etape_oidc_sont_gardes(self):
+        # Sans GITHUB_ACTIONS, credentials() sourcerait le script `aws login`, qui retire les AWS_* : ici elles doivent rester.
+        result = run('GITHUB_ACTIONS=true AWS_ACCESS_KEY_ID=de-l-etape; aws() { echo "cle=$AWS_ACCESS_KEY_ID"; }; '
+                     'credentials; echo "reste=$AWS_ACCESS_KEY_ID"; check_session')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("reste=de-l-etape", result.stdout)
+        self.assertIn("rôle pris par OIDC", result.stdout)
+
     def test_ne_vide_jamais_un_compartiment_de_production(self):
         result = run("empty_bucket microcrm-sauvegardes-compte-eu-north-1")
         self.assertNotEqual(result.returncode, 0)

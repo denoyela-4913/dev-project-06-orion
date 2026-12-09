@@ -14,6 +14,7 @@
 # récente, pré-version comprise), ALERT_EMAIL (sinon : alert_email de deploy/terraform/aws/terraform.tfvars),
 # AWS_PROFILE.
 # Prérequis: aws (avec session-manager-plugin), terraform, gh connecté, curl.
+# En CI (GitHub Actions), les identifiants viennent du rôle OIDC : voir .github/workflows/staging-aws.yml.
 # Séparation d'avec la production : autre nom de ressources, autre fichier d'état, autre port de tunnel.
 set -euo pipefail
 
@@ -47,11 +48,16 @@ fail() {
 # Les identifiants de `aws login` durent 15 minutes : ils sont rechargés avant chaque étape. Le script d'aide retire
 # aussi les variables AWS_* périmées, qui passeraient avant la session.
 credentials() {
-  # shellcheck source=aws/env_credentials.sh
-  . "$root/scripts/aws/env_credentials.sh" >/dev/null || fail "identifiants AWS : lancer aws login"
+  # Dans GitHub Actions, les variables AWS_* viennent de l'étape OIDC (aws-actions/configure-aws-credentials) : il n'y a
+  # ni session `aws login` ni cache à lire, et les retirer couperait l'accès. Leur durée (AWS_ROLE_SESSION_SECONDS du
+  # workflow) couvre le cycle entier ; la vérification ci-dessous la contrôle à chaque étape.
+  if [[ -z "${GITHUB_ACTIONS:-}" ]]; then
+    # shellcheck source=aws/env_credentials.sh
+    . "$root/scripts/aws/env_credentials.sh" >/dev/null || fail "identifiants AWS : lancer aws login"
+  fi
   # Des identifiants chargés mais périmés ne se voient qu'à l'usage : mieux vaut l'apprendre ici que dans Terraform.
   aws sts get-caller-identity >/dev/null 2>&1 ||
-    fail "identifiants AWS refusés (session expirée ?) : refaire aws login, puis relancer. Un staging éventuel reste FACTURÉ tant que « $0 destroy » n'a pas réussi"
+    fail "identifiants AWS refusés (session ou jeton expirés ?) : refaire aws login, ou relancer le workflow. Un staging éventuel reste FACTURÉ tant que « $0 destroy » n'a pas réussi"
 }
 
 # login_time : heure du dernier `aws login` (secondes depuis 1970), vide si le cache est illisible. Elle vient du champ
@@ -71,6 +77,11 @@ print(json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))["iat"]
 check_session() {
   local last age_minutes limit_minutes=$((login_max_hours * 60 - cycle_minutes))
   credentials
+  # Pas de session `aws login` en CI : le jeton OIDC est neuf à chaque lancement du workflow.
+  if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+    log "identifiants AWS de la CI (rôle pris par OIDC, jeton neuf à ce lancement)"
+    return 0
+  fi
   log "jeton AWS valable jusqu'à : ${AWS_CREDENTIAL_EXPIRATION:-inconnu} (renouvelé tant que la session vit)"
   last=$(login_time)
   if [[ -z "$last" ]]; then
