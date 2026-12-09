@@ -117,8 +117,10 @@ Mise en place, **une seule fois**, avec des droits d'administration (`aws login`
      l'environnement, et la politique de confiance du rôle n'accepte que `repo:<propriétaire>/<dépôt>:environment:staging-aws`
      (égalité stricte, sans joker : pas d'autre dépôt, pas d'autre environnement) ;
    - **`staging-aws-plan`** (PR, lecture seule) : sans relecteur, il ne crée rien.
-3. Définir trois variables de dépôt (ce ne sont pas des secrets) avec `terraform output` : `AWS_ROLE_ARN`,
-   `AWS_ROLE_SESSION_SECONDS` et `AWS_PLAN_ROLE_ARN`.
+3. Avec `terraform output`, définir le **secret d'environnement** `AWS_ROLE_ARN` dans chacun des deux environnements (`role_arn` pour
+   `staging-aws`, `plan_role_arn` pour `staging-aws-plan`), et la variable de dépôt `AWS_ROLE_SESSION_SECONDS`. L'ARN est un secret
+   pour être masqué dans les journaux (il contient le numéro de compte, et le dépôt est public) ; un secret d'environnement n'est
+   donné qu'aux jobs de cet environnement.
 4. Lancer : `gh workflow run staging-aws.yml` (versions facultatives : `-f from_version=… -f to_version=…`).
 
 **Ce qui garantit l'accès dans le temps.** Aucune expiration à surveiller : le jeton est neuf à chaque lancement et dure
