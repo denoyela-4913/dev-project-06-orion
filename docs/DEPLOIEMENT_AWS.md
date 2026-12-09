@@ -71,12 +71,12 @@ doit être copiée sur l'instance à la main (pas encore automatisé).
 
 ## Répéter la mise en production (staging jetable)
 
-`scripts/staging_aws.sh` rejoue sur AWS le passage d'une version à la suivante, puis détruit tout :
+`scripts/aws/staging_aws.sh` rejoue sur AWS le passage d'une version à la suivante, puis détruit tout :
 
 ```bash
 aws login
-scripts/staging_aws.sh plan                # ce qui serait créé ; ne crée rien
-scripts/staging_aws.sh all                 # tout le cycle (KEEP=1 pour garder le staging)
+scripts/aws/staging_aws.sh plan                # ce qui serait créé ; ne crée rien
+scripts/aws/staging_aws.sh all                 # tout le cycle (KEEP=1 pour garder le staging)
 ```
 
 Étape par étape : `create`, `test`, `upgrade`, puis **`destroy`** (l'instance est facturée jusque-là).

@@ -3,12 +3,12 @@
 # production, y écrire une donnée, la mettre à niveau avec `microcrm deploy`, vérifier que tout répond et que la
 # donnée est toujours là, puis tout détruire.
 # Usage (depuis la racine du dépôt, après `aws login`) :
-#   scripts/staging_aws.sh all       tout le cycle ; détruit à la fin, même après un échec (KEEP=1 pour garder)
-#   scripts/staging_aws.sh plan      montre ce qui serait créé ; ne crée rien
-#   scripts/staging_aws.sh create    crée le staging avec la version de départ
-#   scripts/staging_aws.sh test      test de santé à travers un tunnel
-#   scripts/staging_aws.sh upgrade   écrit une donnée, met à niveau, vérifie les images, reteste et la donnée
-#   scripts/staging_aws.sh destroy   détruit tout et vérifie qu'il ne reste rien
+#   scripts/aws/staging_aws.sh all       tout le cycle ; détruit à la fin, même après un échec (KEEP=1 pour garder)
+#   scripts/aws/staging_aws.sh plan      montre ce qui serait créé ; ne crée rien
+#   scripts/aws/staging_aws.sh create    crée le staging avec la version de départ
+#   scripts/aws/staging_aws.sh test      test de santé à travers un tunnel
+#   scripts/aws/staging_aws.sh upgrade   écrit une donnée, met à niveau, vérifie les images, reteste et la donnée
+#   scripts/aws/staging_aws.sh destroy   détruit tout et vérifie qu'il ne reste rien
 # L'instance est FACTURÉE tant que `destroy` n'a pas réussi.
 # Paramètres: FROM_VERSION (défaut : la version « Latest » des releases), TO_VERSION (défaut : la release la plus
 # récente, pré-version comprise), ALERT_EMAIL (sinon : alert_email de deploy/terraform/aws/terraform.tfvars),
@@ -17,7 +17,7 @@
 # Séparation d'avec la production : autre nom de ressources, autre fichier d'état, autre port de tunnel.
 set -euo pipefail
 
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 tf_dir="$root/deploy/terraform/aws"
 name=microcrm-staging
 region=eu-north-1
