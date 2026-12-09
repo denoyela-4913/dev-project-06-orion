@@ -93,9 +93,8 @@ existe) : la production n'est pas touchée. Traces à l'écran et dans `logs/sta
 `terraform.tfvars` ou de `ALERT_EMAIL` ; AWS envoie à chaque création un courriel de confirmation, à ignorer.
 
 Avant de créer quoi que ce soit, le script vérifie que les identifiants fonctionnent et que le dernier `aws login` est
-assez récent pour un cycle complet (une session dure au plus 12 h). L'heure des connexions est notée dans
-`logs/aws-login.log` (ignoré par git) par `source scripts/aws/env_credentials.sh login` ; après un `aws login` fait à la
-main : `source scripts/aws/env_credentials.sh noter`.
+assez récent pour un cycle complet (une session dure au plus 12 h). L'heure du login est lue dans le cache de
+`aws login` (champ `iat` du jeton d'identité), donc sans rien noter à la main.
 
 Limites : les fichiers Compose et l'outil `microcrm` sont ceux du dépôt courant, y compris pour la version de départ ; pas
 de test de bout en bout (Playwright) ; lancé depuis un poste, pas encore par la CI.

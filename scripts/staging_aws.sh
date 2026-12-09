@@ -28,7 +28,6 @@ tunnel_pid=""
 from="" to="" from_front="" from_back="" to_front="" to_back="" repository="" # remplis par resolve_versions
 current_step=préparation
 journal="" detail=/dev/null # fichiers de traces, ouverts par open_journal
-login_log="$root/logs/aws-login.log" # heures des `aws login`, notées par scripts/aws/env_credentials.sh
 login_max_hours=${LOGIN_MAX_HOURS:-12} # durée maximale d'une session `aws login`
 cycle_minutes=45 # marge pour un cycle complet (environ 30 minutes), à ne pas entamer
 
@@ -55,22 +54,33 @@ credentials() {
     fail "identifiants AWS refusés (session expirée ?) : refaire aws login, puis relancer. Un staging éventuel reste FACTURÉ tant que « $0 destroy » n'a pas réussi"
 }
 
+# login_time : heure du dernier `aws login` (secondes depuis 1970), vide si le cache est illisible. Elle vient du champ
+# « iat » (heure d'émission) du jeton d'identité du cache, qui ne change qu'à un nouveau login. La date du fichier, elle,
+# change à chaque renouvellement du jeton (toutes les 15 minutes) et ne dit rien du login.
+login_time() {
+  python3 -c '
+import base64, glob, json, os
+files = sorted(glob.glob(os.path.expanduser("~/.aws/login/cache/*.json")), key=os.path.getmtime)
+part = json.load(open(files[-1]))["idToken"].split(".")[1]
+print(json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))["iat"])
+' 2>/dev/null || true
+}
+
 # Avant de CRÉER quoi que ce soit : une session qui expire en cours de cycle laisse des ressources sans pouvoir les
 # détruire. Pas appelée pour `destroy`, qui doit toujours être tenté.
 check_session() {
   local last age_minutes limit_minutes=$((login_max_hours * 60 - cycle_minutes))
   credentials
   log "jeton AWS valable jusqu'à : ${AWS_CREDENTIAL_EXPIRATION:-inconnu} (renouvelé tant que la session vit)"
-  last=""
-  if [[ -s "$login_log" ]]; then last=$(tail -n 1 "$login_log" | cut -d' ' -f1); fi
+  last=$(login_time)
   if [[ -z "$last" ]]; then
-    log "ATTENTION : heure du dernier aws login inconnue (une session dure au plus ${login_max_hours} h). Pour la noter : source scripts/aws/env_credentials.sh noter"
+    log "ATTENTION : heure du dernier aws login illisible dans le cache (une session dure au plus ${login_max_hours} h)"
     return 0
   fi
-  age_minutes=$((($(date +%s) - $(date -d "$last" +%s)) / 60))
-  log "dernier aws login noté : $last (il y a $((age_minutes / 60)) h $((age_minutes % 60)) min ; une session dure au plus ${login_max_hours} h)"
+  age_minutes=$((($(date +%s) - last) / 60))
+  log "dernier aws login : $(date -d "@$last" +%Y-%m-%dT%H:%M:%S%:z) (il y a $((age_minutes / 60)) h $((age_minutes % 60)) min ; une session dure au plus ${login_max_hours} h)"
   if ((age_minutes >= limit_minutes)); then
-    fail "session trop ancienne pour un cycle complet : refaire aws login avec « source scripts/aws/env_credentials.sh login » (ou, si c'est déjà fait : « source scripts/aws/env_credentials.sh noter »)"
+    fail "session trop ancienne pour un cycle complet : refaire aws login"
   fi
 }
 
