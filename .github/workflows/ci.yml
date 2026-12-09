@@ -1,4 +1,4 @@
-# Port de .gitlab-ci.yml vers GitHub Actions.
+# Pipeline CI/CD GitHub Actions.
 # Chaque choix non trivial est justifié en commentaire.
 #
 # Convention pour les actions tierces : référencées par le SHA du commit, jamais par un tag
