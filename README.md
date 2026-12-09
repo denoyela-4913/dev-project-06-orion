@@ -30,9 +30,6 @@ Ce [monorepo](https://en.wikipedia.org/wiki/Monorepo) contient :
 | `.github/workflows/` | pipeline CI/CD (GitHub Actions) |
 | `docs/` | procédures : déploiement, déploiement sur AWS, sécurité, tests |
 
-Le fichier [`.gitlab-ci.yml`](./.gitlab-ci.yml) d'origine est conservé pour mémoire ; il n'est plus maintenu (ses
-options de test du front datent de Karma). Le pipeline en service est celui de GitHub Actions.
-
 Les scripts sont dans `scripts/`. Ils s'arrêtent à la première erreur et sortent en code 2 quand les arguments
 sont faux. L'en-tête de chaque fichier détaille son fonctionnement, ses options et ses variables.
 
