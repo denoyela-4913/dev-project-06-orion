@@ -27,7 +27,7 @@ deploy/terraform/modules/database/.terraform.lock.hcl
 # Produits des jobs de tests, extraits des étapes de compilation (scripts/ci_test.sh)
 /artifacts
 
-# Journaux des scripts (scripts/staging_aws.sh : un fichier par lancement)
+# Journaux des scripts (scripts/aws/staging_aws.sh : un fichier par lancement)
 /logs
 
 # Mot de passe de la base (secret Compose, créé par scripts/compose.sh)
