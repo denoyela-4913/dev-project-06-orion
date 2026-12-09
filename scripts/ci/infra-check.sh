@@ -98,7 +98,22 @@ python3 -m venv "$ansible_env"
 "$ansible_env/bin/pip" install --quiet --require-virtualenv -r deploy/ansible/requirements.txt
 # Les collections vont dans le même dossier jetable (ANSIBLE_COLLECTIONS_PATH), pas dans ~/.ansible.
 export ANSIBLE_COLLECTIONS_PATH="$ansible_env/collections"
-"$ansible_env/bin/ansible-galaxy" collection install -r deploy/ansible/requirements.yml >/dev/null
+# Ansible Galaxy est un service extérieur : il renvoie par moments des 502 ou une réponse incomplète (09/12/2026 : trois échecs de
+# suite sur une branche dont le code ne changeait rien). Trois essais, avec une attente qui double ; au troisième échec, le job
+# échoue pour de bon, avec la dernière erreur de Galaxy.
+retry() {
+  local attempt pause=15
+  for attempt in 1 2 3; do
+    if "$@"; then return 0; fi
+    if [[ "$attempt" -lt 3 ]]; then
+      echo "Essai $attempt sur 3 échoué, nouvel essai dans ${pause} s : $*" >&2
+      sleep "$pause"
+      pause=$((pause * 2))
+    fi
+  done
+  return 1
+}
+retry "$ansible_env/bin/ansible-galaxy" collection install -r deploy/ansible/requirements.yml >/dev/null
 (
   cd deploy/ansible
   export PATH="$ansible_env/bin:$PATH"
