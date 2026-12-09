@@ -1,2 +1,6 @@
 # Copier en terraform.tfvars (ignoré par git).
 github_repository = "propriétaire/dépôt"
+
+# Si le dépôt utilise les sujets OIDC immuables (sans cela le rôle refuse le jeton) :
+#   gh api repos/<propriétaire>/<dépôt>/actions/oidc/customization/sub --jq .sub_claim_prefix
+# github_subject_prefix = "repo:propriétaire@<id>/dépôt@<id>"

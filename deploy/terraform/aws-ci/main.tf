@@ -7,6 +7,8 @@ data "aws_caller_identity" "current" {}
 
 locals {
   account = data.aws_caller_identity.current.account_id
+  # Début du `sub` du jeton : celui que GitHub donne au dépôt, ou à défaut le nom du dépôt.
+  subject_prefix = var.github_subject_prefix != "" ? var.github_subject_prefix : "repo:${var.github_repository}"
 }
 
 # Fournisseur d'identité de GitHub. Depuis 2023 AWS valide le certificat de GitHub par sa propre liste d'autorités :
@@ -38,7 +40,7 @@ data "aws_iam_policy_document" "trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:environment:${var.github_environment}"]
+      values   = ["${local.subject_prefix}:environment:${var.github_environment}"]
     }
   }
 }
@@ -311,7 +313,7 @@ data "aws_iam_policy_document" "plan_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:environment:${var.github_plan_environment}"]
+      values   = ["${local.subject_prefix}:environment:${var.github_plan_environment}"]
     }
   }
 }
