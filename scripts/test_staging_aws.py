@@ -1,6 +1,8 @@
 """Garde-fous de scripts/staging_aws.sh, sans compte AWS : usage, refus de vider un compartiment étranger, échec d'une
 lecture d'empreintes, images en service différentes de la version attendue."""
 
+import base64
+import json
 import os
 import signal
 import subprocess
@@ -88,28 +90,34 @@ class StagingAwsTest(unittest.TestCase):
         self.assertIn("DESTRUCTION compte <compte>", journal)
         self.assertIn("RÉSULTAT : ÉCHEC", journal)
 
-    def session(self, login_line):
-        """Lance check_session avec un fichier de logins contenant `login_line` (ou aucun)."""
-        with tempfile.TemporaryDirectory() as folder:
-            log_file = Path(folder) / "aws-login.log"
-            if login_line is not None:
-                log_file.write_text(login_line + "\n")
-            return run(f'login_log="{log_file}"; credentials() {{ :; }}; check_session')
+    def session(self, login_epoch):
+        """Lance check_session avec une heure de login simulée (vide : cache illisible)."""
+        return run(f'login_time() {{ echo "{login_epoch}"; }}; credentials() {{ :; }}; check_session')
 
     def test_session_recente_acceptee(self):
-        result = self.session(time.strftime("%Y-%m-%dT%H:%M:%S%z") + " test")
+        result = self.session(int(time.time()) - 600)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("dernier aws login noté", result.stdout)
+        self.assertIn("dernier aws login :", result.stdout)
 
     def test_session_trop_ancienne_refusee(self):
-        result = self.session("2020-01-01T00:00:00+00:00 test")
+        result = self.session(int(time.time()) - 12 * 3600)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("session trop ancienne", result.stderr)
 
-    def test_heure_de_login_inconnue_signalee_sans_refus(self):
-        result = self.session(None)
+    def test_heure_de_login_illisible_signalee_sans_refus(self):
+        result = self.session("")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("inconnue", result.stdout)
+        self.assertIn("illisible", result.stdout)
+
+    def test_lecture_de_l_heure_de_login_dans_le_cache(self):
+        with tempfile.TemporaryDirectory() as home:
+            cache = Path(home) / ".aws/login/cache"
+            cache.mkdir(parents=True)
+            payload = base64.urlsafe_b64encode(json.dumps({"iat": 1796812895}).encode()).decode().rstrip("=")
+            (cache / "session.json").write_text(json.dumps({"idToken": f"x.{payload}.y"}))
+            result = subprocess.run(["bash", "-c", f'. "{SCRIPT}"; login_time'], env={**os.environ, "HOME": home},
+                                    capture_output=True, text=True, check=False)
+        self.assertEqual(result.stdout.strip(), "1796812895")
 
     def test_la_destruction_n_exige_pas_une_session_recente(self):
         result = run('login_log=/inexistant; credentials() { :; }; grep -c check_session <<<"$(declare -f cmd_destroy)"')
