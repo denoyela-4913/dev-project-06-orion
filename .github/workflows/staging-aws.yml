@@ -62,6 +62,10 @@ jobs:
       AWS_ROLE_SESSION_SECONDS: ${{ github.event_name == 'pull_request' && '3600' || vars.AWS_ROLE_SESSION_SECONDS }}
       # `plan` pour une PR (ne crée rien), cycle complet sinon.
       COMMAND: ${{ github.event_name == 'pull_request' && 'plan' || 'all' }}
+      # Le script exige une adresse pour les alertes du staging. En CI il n'y a pas de terraform.tfvars, et ce dépôt est public : une
+      # adresse réservée aux exemples (RFC 2606), jamais une adresse personnelle. Le staging est détruit en quelques minutes ;
+      # AWS y envoie un courriel de confirmation qui n'aboutit nulle part.
+      ALERT_EMAIL: staging-aws@example.net
       DEPLOYMENT_ENVIRONMENT: ${{ github.event_name == 'pull_request' && 'staging-aws-plan' || 'staging-aws' }}
       # Passés par l'environnement, jamais écrits dans la commande : une valeur saisie ne doit pas être interprétée.
       FROM_VERSION: ${{ inputs.from_version }}
