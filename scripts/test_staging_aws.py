@@ -15,9 +15,13 @@ SCRIPT = Path(__file__).resolve().parent / "aws" / "staging_aws.sh"
 
 
 def run(code):
-    """Source le script (rien n'est lancé), puis exécute `code`. `aws` et `github` sont remplacés par des fonctions."""
+    """Source le script (rien n'est lancé), puis exécute `code`. `aws` et `github` sont remplacés par des fonctions.
+    GITHUB_ACTIONS est retiré de l'environnement : sur un poste comme dans la CI, ces tests visent le mode `aws login` ;
+    le mode CI est testé à part, en le posant explicitement."""
     fakes = 'aws() { echo "APPEL aws $*"; }; github() { return 1; }'
-    return subprocess.run(["bash", "-c", f'. "{SCRIPT}"; {fakes}; {code}'], capture_output=True, text=True, check=False)
+    env = {key: value for key, value in os.environ.items() if key != "GITHUB_ACTIONS"}
+    return subprocess.run(["bash", "-c", f'. "{SCRIPT}"; {fakes}; {code}'], capture_output=True, text=True, check=False,
+                          env=env)
 
 
 class StagingAwsTest(unittest.TestCase):
