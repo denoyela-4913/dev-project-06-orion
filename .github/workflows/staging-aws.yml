@@ -1,0 +1,108 @@
+# Répétition de la mise en production sur un staging AWS jetable : scripts/aws/staging_aws.sh all (installe la version en
+# production, y écrit une donnée, met à niveau, vérifie, détruit). Workflow à part : il ne ralentit pas le pipeline normal.
+# Déclenchements (seulement quand deploy/** change, sauf à la main) :
+# - à la main (« Run workflow » ou `gh workflow run staging-aws.yml`) : cycle complet ;
+# - fusion sur main : cycle complet, derrière l'approbation de l'environnement `staging-aws` (il crée des ressources
+#   FACTURÉES pendant environ 30 minutes) ;
+# - PR du dépôt : `plan` seulement (ne crée rien), avec un rôle en lecture seule et sans approbation. Pas de PR de fork :
+#   GitHub ne leur donne pas de jeton OIDC.
+# Accès à AWS sans aucun secret stocké : GitHub signe un jeton propre au job (OIDC), AWS l'échange contre des identifiants
+# temporaires d'un rôle créé par deploy/terraform/aws-ci. Rien à renouveler : chaque lancement en obtient de neufs, valables
+# AWS_ROLE_SESSION_SECONDS (2 h : le cycle en dure 0,5, la marge couvre un incident). Ce qui peut casser l'accès n'est pas
+# une expiration mais un changement du rôle ou de sa politique de confiance : voir docs/DEPLOIEMENT_AWS.md.
+# Variables de dépôt à définir (pas des secrets : seul un job de l'environnement voulu peut prendre le rôle) :
+# AWS_ROLE_ARN, AWS_ROLE_SESSION_SECONDS et AWS_PLAN_ROLE_ARN, valeurs de `terraform output` dans deploy/terraform/aws-ci.
+name: Staging AWS (répétition de la production)
+
+on:
+  push:
+    branches: [main]
+    paths: ['deploy/**']
+  pull_request:
+    paths: ['deploy/**']
+  workflow_dispatch:
+    inputs:
+      from_version:
+        description: "Version de départ (vide : la version « Latest » des releases)"
+        required: false
+        type: string
+      to_version:
+        description: "Version à installer ensuite (vide : la release la plus récente)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# Un seul staging à la fois : il a un nom, un état et un port uniques. Annuler un cycle en cours le laisserait
+# à moitié créé : on attend (la destruction finale passe aussi par ce verrou). Un `plan` de PR ne crée rien : un nouveau
+# push remplace le précédent, et il n'attend pas un cycle.
+concurrency:
+  group: staging-aws-${{ github.event_name == 'pull_request' && format('plan-{0}', github.ref) || 'cycle' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  staging-aws:
+    runs-on: ubuntu-26.04 # cf. justification dans ci.yml
+    timeout-minutes: 75
+    # Pas de PR de fork : sans jeton OIDC, le job échouerait pour rien.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # L'environnement porte la règle d'accès : le `sub` du jeton contient son nom, et la politique de confiance de chaque
+    # rôle n'accepte que le sien. `staging-aws` (cycle complet) : y mettre un relecteur obligatoire dans les réglages du
+    # dépôt. `staging-aws-plan` (PR, lecture seule) : sans relecteur.
+    environment: ${{ github.event_name == 'pull_request' && 'staging-aws-plan' || 'staging-aws' }}
+    permissions:
+      contents: read
+      id-token: write # demander le jeton OIDC ; rien d'autre n'est accordé
+    env:
+      GH_TOKEN: ${{ github.token }}
+      AWS_ROLE_ARN: ${{ github.event_name == 'pull_request' && vars.AWS_PLAN_ROLE_ARN || vars.AWS_ROLE_ARN }}
+      AWS_ROLE_SESSION_SECONDS: ${{ github.event_name == 'pull_request' && '3600' || vars.AWS_ROLE_SESSION_SECONDS }}
+      # `plan` pour une PR (ne crée rien), cycle complet sinon.
+      COMMAND: ${{ github.event_name == 'pull_request' && 'plan' || 'all' }}
+      # Passés par l'environnement, jamais écrits dans la commande : une valeur saisie ne doit pas être interprétée.
+      FROM_VERSION: ${{ inputs.from_version }}
+      TO_VERSION: ${{ inputs.to_version }}
+    steps:
+      - name: Variables du dépôt
+        run: |
+          [[ "$AWS_ROLE_ARN" =~ ^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$ ]] ||
+            { echo "::error::variable de dépôt AWS_ROLE_ARN absente ou invalide (terraform output, deploy/terraform/aws-ci)"; exit 1; }
+          [[ "$AWS_ROLE_SESSION_SECONDS" =~ ^[0-9]+$ ]] ||
+            { echo "::error::variable de dépôt AWS_ROLE_SESSION_SECONDS absente ou invalide"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+      # Absent de l'image du runner. Version et empreinte épinglées : le .deb vient d'un seau AWS, sans signature à vérifier.
+      - name: Installer le greffon Session Manager
+        run: |
+          curl --silent --show-error --fail --location -o /tmp/ssm-plugin.deb \
+            https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.896.0/ubuntu_64bit/session-manager-plugin.deb
+          echo "53f51fcc67314a4bf85888a38a3967cd41f8d0f28a60a9469a63acf935ba713e  /tmp/ssm-plugin.deb" | sha256sum --check
+          sudo dpkg -i /tmp/ssm-plugin.deb
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          role-duration-seconds: ${{ env.AWS_ROLE_SESSION_SECONDS }}
+          aws-region: eu-north-1
+          role-session-name: staging-aws-${{ github.run_id }}
+      - name: Répéter la mise en production
+        run: scripts/aws/staging_aws.sh "$COMMAND"
+      # Filet : même après une annulation ou un délai dépassé, ce qui reste est détruit (l'état Terraform est dans le
+      # dossier de travail du job). Sans effet quand `all` a déjà tout détruit. Pas lancé si l'accès AWS n'a pas été
+      # obtenu : rien n'a pu être créé, et son échec cacherait la vraie cause. Pas lancé non plus pour une PR : `plan` ne crée
+      # rien, et son rôle en lecture seule n'a pas les droits de détruire.
+      - name: Détruire ce qui resterait
+        if: always() && steps.aws.outcome == 'success' && github.event_name != 'pull_request'
+        run: scripts/aws/staging_aws.sh destroy
+      - name: Journaux
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staging-aws-journaux
+          path: logs/staging-aws/
+          retention-days: 14
+          if-no-files-found: ignore
