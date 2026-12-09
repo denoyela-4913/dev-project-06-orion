@@ -97,7 +97,61 @@ assez récent pour un cycle complet (une session dure au plus 12 h). L'heure du 
 `aws login` (champ `iat` du jeton d'identité), donc sans rien noter à la main.
 
 Limites : les fichiers Compose et l'outil `microcrm` sont ceux du dépôt courant, y compris pour la version de départ ; pas
-de test de bout en bout (Playwright) ; lancé depuis un poste, pas encore par la CI.
+de test de bout en bout (Playwright) ; la CI peut le lancer (section suivante), à la main seulement.
+
+## Lancer la répétition depuis la CI (rôle OIDC)
+
+`aws login` est fait pour une personne devant un navigateur : sa session dure **12 h au plus**, sans réglage possible, et
+ses identifiants 15 minutes. Une CI n'en a pas besoin. Le workflow `Staging AWS (répétition de la production)`
+(`.github/workflows/staging-aws.yml` ; déclenchement plus bas) prend à la place un **rôle IAM par OIDC** : GitHub signe un jeton
+propre au job, AWS l'échange contre des identifiants temporaires. Aucune clé n'est stockée, et chaque lancement en obtient
+de neufs : il n'y a rien à renouveler.
+
+Mise en place, **une seule fois**, avec des droits d'administration (`aws login`) :
+
+1. `deploy/terraform/aws-ci` : copier `terraform.tfvars.example` en `terraform.tfvars`, y mettre `<propriétaire>/<dépôt>`
+   (casse exacte), puis `terraform init && terraform apply`. Ce module crée le fournisseur d'identité GitHub et deux rôles
+   (`microcrm-staging-ci` et `microcrm-staging-ci-plan`, voir « Droits »). Son état est local : **ne pas le détruire avec le staging**, la CI perdrait son accès.
+2. Dans les réglages du dépôt, créer deux environnements :
+   - **`staging-aws`** (cycle complet, facturé) : y exiger un relecteur. Le `sub` du jeton contient le nom de
+     l'environnement, et la politique de confiance du rôle n'accepte que `repo:<propriétaire>/<dépôt>:environment:staging-aws`
+     (égalité stricte, sans joker : pas d'autre dépôt, pas d'autre environnement) ;
+   - **`staging-aws-plan`** (PR, lecture seule) : sans relecteur, il ne crée rien.
+3. Définir trois variables de dépôt (ce ne sont pas des secrets) avec `terraform output` : `AWS_ROLE_ARN`,
+   `AWS_ROLE_SESSION_SECONDS` et `AWS_PLAN_ROLE_ARN`.
+4. Lancer : `gh workflow run staging-aws.yml` (versions facultatives : `-f from_version=… -f to_version=…`).
+
+**Ce qui garantit l'accès dans le temps.** Aucune expiration à surveiller : le jeton est neuf à chaque lancement et dure
+2 h (`max_session_hours`), pour un cycle d'environ 30 minutes. Ce qui peut casser est une modification du rôle, de sa
+politique de confiance ou du fournisseur, ou un renommage du dépôt ou de l'environnement (le `sub` change). L'échec est
+alors immédiat, à l'étape « configure-aws-credentials », avant toute création. Pour le voir avant un vrai besoin, relancer
+le workflow de temps en temps. Pour le rétablir : `terraform apply` dans `deploy/terraform/aws-ci`.
+
+**Si le job est interrompu** (annulation, délai dépassé), l'étape finale `scripts/aws/staging_aws.sh destroy` détruit ce qui
+resterait, à partir de l'état Terraform resté dans le dossier de travail du job. Si le runner lui-même disparaît, cet état
+est perdu : chercher les ressources étiquetées `Projet=microcrm-staging` (`aws ec2 describe-instances`) et vérifier
+l'alerte de budget. Un cycle réussi se termine par « plus aucune ressource du staging ».
+
+**Déclenchement.** Le workflow est à part du pipeline normal (`ci.yml`) : il ne le ralentit pas. Il part :
+- **à la main** (bouton « Run workflow » de l'onglet Actions, ou `gh workflow run staging-aws.yml`) : cycle complet ;
+- **à la fusion sur `main` d'un changement de `deploy/**`** : cycle complet, après l'approbation du relecteur de
+  l'environnement `staging-aws` (ressources facturées pendant environ 30 minutes) ;
+- **sur une PR du dépôt qui change `deploy/**`** : `plan` seulement (ne crée rien), avec le rôle en lecture seule, sans
+  approbation. Pas pour les PR de fork : GitHub ne leur donne pas de jeton OIDC.
+
+Rien ne part pour un changement hors de `deploy/**` (le script `scripts/aws/staging_aws.sh` lui-même n'y est pas : après l'avoir
+modifié, lancer à la main).
+
+**Droits : deux rôles.** Le code d'une PR s'exécute avec le rôle de son job : celui des PR ne peut donc presque rien.
+- `microcrm-staging-ci-plan` (PR) : lit les zones de disponibilité et l'image Ubuntu publique, rien d'autre. Aucune
+  écriture, aucun accès au compartiment, aux instances ni à Session Manager. Session d'1 h.
+- `microcrm-staging-ci` (cycle complet) : limité au préfixe `microcrm-staging` pour IAM, S3, SNS, CloudWatch et le budget.
+  Pour EC2, tout ce qui modifie ou détruit exige l'étiquette `Projet=microcrm-staging` (la production, étiquetée
+  autrement, est hors de portée) ; une étiquette ne se pose qu'à la création ; seuls les types d'instance de
+  `allowed_instance_types` (par défaut `t3.small`, `t3.medium`) peuvent être lancés. Seule la création de ressources réseau
+  n'est bornée que par la région.
+Ces droits sont un premier jet, **jamais essayé sur le compte** : au premier lancement, un `AccessDenied` indique l'action
+à ajouter (un type d'instance, par exemple, se change dans `allowed_instance_types`).
 
 ## Arrêter et redémarrer
 
