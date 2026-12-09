@@ -122,7 +122,7 @@ Mise en place, **une seule fois**, avec des droits d'administration (`aws login`
 4. Lancer : `gh workflow run staging-aws.yml` (versions facultatives : `-f from_version=… -f to_version=…`).
 
 **Ce qui garantit l'accès dans le temps.** Aucune expiration à surveiller : le jeton est neuf à chaque lancement et dure
-2 h (`max_session_hours`), pour un cycle d'environ 30 minutes. Ce qui peut casser est une modification du rôle, de sa
+2 h (`max_session_hours`), pour un cycle d'environ 5 minutes (4 min 10 s mesurés le 09/12). Ce qui peut casser est une modification du rôle, de sa
 politique de confiance ou du fournisseur, ou un renommage du dépôt ou de l'environnement (le `sub` change). L'échec est
 alors immédiat, à l'étape « configure-aws-credentials », avant toute création. Pour le voir avant un vrai besoin, relancer
 le workflow de temps en temps. Pour le rétablir : `terraform apply` dans `deploy/terraform/aws-ci`.
@@ -135,7 +135,7 @@ l'alerte de budget. Un cycle réussi se termine par « plus aucune ressource du 
 **Déclenchement.** Le workflow est à part du pipeline normal (`ci.yml`) : il ne le ralentit pas. Il part :
 - **à la main** (bouton « Run workflow » de l'onglet Actions, ou `gh workflow run staging-aws.yml`) : cycle complet ;
 - **à la fusion sur `main` d'un changement de `deploy/**`** : cycle complet, après l'approbation du relecteur de
-  l'environnement `staging-aws` (ressources facturées pendant environ 30 minutes) ;
+  l'environnement `staging-aws` (ressources facturées pendant environ 5 minutes) ;
 - **sur une PR du dépôt qui change `deploy/**`** : `plan` seulement (ne crée rien), avec le rôle en lecture seule, sans
   approbation. Pas pour les PR de fork : GitHub ne leur donne pas de jeton OIDC.
 

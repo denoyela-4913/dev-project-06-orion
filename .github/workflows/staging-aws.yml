@@ -3,12 +3,12 @@
 # Déclenchements (seulement quand deploy/** change, sauf à la main) :
 # - à la main (« Run workflow » ou `gh workflow run staging-aws.yml`) : cycle complet ;
 # - fusion sur main : cycle complet, derrière l'approbation de l'environnement `staging-aws` (il crée des ressources
-#   FACTURÉES pendant environ 30 minutes) ;
+#   FACTURÉES pendant environ 5 minutes) ;
 # - PR du dépôt : `plan` seulement (ne crée rien), avec un rôle en lecture seule et sans approbation. Pas de PR de fork :
 #   GitHub ne leur donne pas de jeton OIDC.
 # Accès à AWS sans aucun secret stocké : GitHub signe un jeton propre au job (OIDC), AWS l'échange contre des identifiants
 # temporaires d'un rôle créé par deploy/terraform/aws-ci. Rien à renouveler : chaque lancement en obtient de neufs, valables
-# AWS_ROLE_SESSION_SECONDS (2 h : le cycle en dure 0,5, la marge couvre un incident). Ce qui peut casser l'accès n'est pas
+# AWS_ROLE_SESSION_SECONDS (2 h : le cycle en dure environ 5 minutes, la marge couvre un incident). Ce qui peut casser l'accès n'est pas
 # une expiration mais un changement du rôle ou de sa politique de confiance : voir docs/DEPLOIEMENT_AWS.md.
 # Variables de dépôt à définir (pas des secrets : seul un job de l'environnement voulu peut prendre le rôle) :
 # AWS_ROLE_ARN, AWS_ROLE_SESSION_SECONDS et AWS_PLAN_ROLE_ARN, valeurs de `terraform output` dans deploy/terraform/aws-ci.
@@ -44,7 +44,7 @@ concurrency:
 jobs:
   staging-aws:
     runs-on: ubuntu-26.04 # cf. justification dans ci.yml
-    timeout-minutes: 75
+    timeout-minutes: 30
     # Pas de PR de fork : sans jeton OIDC, le job échouerait pour rien.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     # L'environnement porte la règle d'accès : le `sub` du jeton contient son nom, et la politique de confiance de chaque

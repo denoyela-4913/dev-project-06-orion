@@ -28,7 +28,7 @@ variable "github_environment" {
 }
 
 variable "max_session_hours" {
-  description = "Durée maximale d'une session du rôle. Un cycle dure environ 30 minutes ; 2 h laissent une marge sans rendre un jeton volé utile longtemps."
+  description = "Durée maximale d'une session du rôle. Un cycle dure environ 5 minutes (4 min 10 s mesurés) ; 2 h laissent une marge sans rendre un jeton volé utile longtemps."
   type        = number
   default     = 2
 
