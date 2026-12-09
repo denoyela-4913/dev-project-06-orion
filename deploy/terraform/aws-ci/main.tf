@@ -185,14 +185,27 @@ data "aws_iam_policy_document" "permissions" {
     }
   }
 
-  # Compartiment des sauvegardes : nom `<préfixe>-sauvegardes-<compte>-<région>`.
+  # Compartiment des sauvegardes : nom `<préfixe>-sauvegardes-<compte>-<région>`. Les actions sont celles que Terraform utilise
+  # pour ce compartiment (création, réglages lus et écrits, suppression) et que `empty_bucket` utilise pour le vider : pas de
+  # `s3:*` (Trivy AWS-0345). Les lectures `GetBucket*` couvrent ce que le fournisseur relit à chaque `plan`.
   statement {
-    sid     = "CompartimentDesSauvegardes"
-    actions = ["s3:*"]
-    resources = [
-      "arn:aws:s3:::${var.name}-sauvegardes-*",
-      "arn:aws:s3:::${var.name}-sauvegardes-*/*",
+    sid = "CompartimentDesSauvegardes"
+    actions = [
+      "s3:CreateBucket", "s3:DeleteBucket", "s3:ListBucket", "s3:ListBucketVersions", "s3:GetBucket*",
+      "s3:PutBucketTagging", "s3:PutBucketPolicy", "s3:DeleteBucketPolicy", "s3:PutBucketPublicAccessBlock",
+      "s3:PutBucketVersioning", "s3:PutBucketOwnershipControls",
+      "s3:GetEncryptionConfiguration", "s3:PutEncryptionConfiguration",
+      "s3:GetLifecycleConfiguration", "s3:PutLifecycleConfiguration",
+      "s3:GetReplicationConfiguration", "s3:GetAccelerateConfiguration",
     ]
+    resources = ["arn:aws:s3:::${var.name}-sauvegardes-*"]
+  }
+
+  # Vider le compartiment avant de le supprimer : toutes les versions et marqueurs de suppression, rien d'autre sur les objets.
+  statement {
+    sid       = "ViderLeCompartiment"
+    actions   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
+    resources = ["arn:aws:s3:::${var.name}-sauvegardes-*/*"]
   }
 
   statement {
