@@ -1,5 +1,5 @@
 output "role_arn" {
-  description = "À mettre dans la variable de dépôt GitHub AWS_ROLE_ARN (ce n'est pas un secret : seul un job de l'environnement peut le prendre)."
+  description = "À mettre dans le secret AWS_ROLE_ARN de l'environnement GitHub `staging-aws` (secret pour être masqué : l'ARN contient le numéro de compte)."
   value       = aws_iam_role.ci.arn
 }
 
@@ -9,6 +9,6 @@ output "session_seconds" {
 }
 
 output "plan_role_arn" {
-  description = "À mettre dans la variable de dépôt GitHub AWS_PLAN_ROLE_ARN (rôle en lecture seule des PR)."
+  description = "À mettre dans le secret AWS_ROLE_ARN de l'environnement GitHub `staging-aws-plan` (rôle en lecture seule des PR)."
   value       = aws_iam_role.plan.arn
 }
