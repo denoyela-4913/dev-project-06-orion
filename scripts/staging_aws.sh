@@ -211,7 +211,7 @@ open_tunnel() {
     --document-name AWS-StartPortForwardingSession --parameters "portNumber=443,localPortNumber=$port" >/dev/null &
   tunnel_pid=$!
   for attempt in $(seq 1 30); do
-    if curl --silent --insecure --max-time 2 -o /dev/null "$url/healthz"; then return 0; fi
+    if tunnel_curl --max-time 2 -o /dev/null "$url/healthz"; then return 0; fi
     sleep 2
   done
   fail "le tunnel ne répond pas (essai $attempt)"
@@ -223,6 +223,10 @@ close_tunnel() {
     tunnel_pid=""
   fi
 }
+
+# Le certificat du staging vient de l'autorité interne de Caddy (comme en local), et le tunnel Session Manager est déjà
+# authentifié par AWS : valider ce certificat n'apporterait rien. Seul endroit du script où c'est désactivé.
+tunnel_curl() { curl --silent --insecure "$@"; } # NOSONAR : raison ci-dessus
 
 smoke() { SMOKE_INSECURE=1 "$root/scripts/smoke_test.sh" "$url"; }
 
@@ -285,7 +289,7 @@ cmd_upgrade() {
   # Une donnée écrite avant la mise à niveau doit exister après : c'est ce qu'une installation neuve ne prouve pas.
   marker="repetition-$(date +%s)@example.net"
   log "écriture d'une donnée témoin : $marker"
-  curl --silent --show-error --fail --insecure -H "Origin: $url" -H 'Content-Type: application/json' \
+  tunnel_curl --show-error --fail -H "Origin: $url" -H 'Content-Type: application/json' \
     -d "{\"firstName\":\"Repetition\",\"lastName\":\"Staging\",\"email\":\"$marker\"}" "$url/api/persons" >/dev/null
   close_tunnel
   remote "microcrm deploy $to_front $to_back"
@@ -294,7 +298,7 @@ cmd_upgrade() {
   open_tunnel
   smoke
   log "recherche de la donnée témoin"
-  persons=$(curl --silent --show-error --fail --insecure "$url/api/persons?size=1000")
+  persons=$(tunnel_curl --show-error --fail "$url/api/persons?size=1000")
   grep -qF "$marker" <<<"$persons" || fail "la donnée témoin a disparu pendant la mise à niveau"
   log "OK: la donnée témoin est toujours là"
   close_tunnel
