@@ -1,0 +1,77 @@
+# Contrôles sans compte AWS : le fournisseur est simulé, rien n'est créé.
+mock_provider "aws" {
+  mock_data "aws_caller_identity" {
+    defaults = { account_id = "000000000000" }
+  }
+  mock_resource "aws_iam_openid_connect_provider" {
+    defaults = { arn = "arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com" }
+  }
+  # Le rendu JSON n'existe pas avec un fournisseur simulé : les contrôles lisent les conditions de la source de données.
+  mock_data "aws_iam_policy_document" {
+    defaults = { json = "{}" }
+  }
+  mock_resource "aws_iam_role" {
+    defaults = { id = "exemple" }
+  }
+}
+
+variables {
+  github_repository = "exemple/depot"
+}
+
+run "seul_le_depot_et_l_environnement_prennent_le_role" {
+  assert {
+    condition = anytrue([
+      for c in data.aws_iam_policy_document.trust.statement[0].condition :
+      c.variable == "token.actions.githubusercontent.com:sub" && one(c.values) == "repo:exemple/depot:environment:staging-aws"
+    ])
+    error_message = "le sub doit désigner exactement le dépôt et l'environnement, sans joker"
+  }
+  assert {
+    condition = anytrue([
+      for c in data.aws_iam_policy_document.trust.statement[0].condition :
+      c.variable == "token.actions.githubusercontent.com:aud" && one(c.values) == "sts.amazonaws.com"
+    ])
+    error_message = "le jeton doit être destiné à AWS"
+  }
+  assert {
+    condition     = aws_iam_role.ci.max_session_duration == 7200
+    error_message = "session de 2 h par défaut"
+  }
+}
+
+run "le_role_des_pr_est_en_lecture_seule_et_a_son_environnement" {
+  assert {
+    condition = anytrue([
+      for c in data.aws_iam_policy_document.plan_trust.statement[0].condition :
+      c.variable == "token.actions.githubusercontent.com:sub" && one(c.values) == "repo:exemple/depot:environment:staging-aws-plan"
+    ])
+    error_message = "le rôle des PR n'est pas celui de l'environnement du cycle complet"
+  }
+  assert {
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.plan.statement :
+      alltrue([for a in st.actions : contains(["ec2:DescribeAvailabilityZones", "ssm:GetParameter"], a)])
+    ])
+    error_message = "le rôle des PR ne lit que ce que `plan` lit : aucune écriture"
+  }
+}
+
+run "toute_modification_ec2_est_limitee_au_staging" {
+  assert {
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.permissions.statement :
+      anytrue([for a in st.actions : can(regex("^ec2:(Delete|Terminate|Modify|Detach|Attach|Associate|Disassociate|Revoke|Authorize)|^ec2:CreateRoute$", a))]) ?
+      anytrue([for c in st.condition : c.variable == "ec2:ResourceTag/Projet"]) : true
+    ])
+    error_message = "une action EC2 qui modifie ou détruit doit exiger l'étiquette Projet du staging"
+  }
+}
+
+run "depot_avec_joker_refuse" {
+  variables {
+    github_repository = "exemple/*"
+  }
+  command         = plan
+  expect_failures = [var.github_repository]
+}
