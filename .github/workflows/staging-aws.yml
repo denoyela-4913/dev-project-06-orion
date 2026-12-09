@@ -62,12 +62,14 @@ jobs:
       AWS_ROLE_SESSION_SECONDS: ${{ github.event_name == 'pull_request' && '3600' || vars.AWS_ROLE_SESSION_SECONDS }}
       # `plan` pour une PR (ne crée rien), cycle complet sinon.
       COMMAND: ${{ github.event_name == 'pull_request' && 'plan' || 'all' }}
+      DEPLOYMENT_ENVIRONMENT: ${{ github.event_name == 'pull_request' && 'staging-aws-plan' || 'staging-aws' }}
       # Passés par l'environnement, jamais écrits dans la commande : une valeur saisie ne doit pas être interprétée.
       FROM_VERSION: ${{ inputs.from_version }}
       TO_VERSION: ${{ inputs.to_version }}
     steps:
       - name: Secret et variable de l'environnement
         run: |
+          echo "Rôle visé : ${AWS_ROLE_ARN##*/} (environnement ${DEPLOYMENT_ENVIRONMENT})"
           [[ "$AWS_ROLE_ARN" =~ ^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$ ]] ||
             { echo "::error::secret d'environnement AWS_ROLE_ARN absent ou invalide (terraform output, deploy/terraform/aws-ci)"; exit 1; }
           [[ "$AWS_ROLE_SESSION_SECONDS" =~ ^[0-9]+$ ]] ||
@@ -80,7 +82,7 @@ jobs:
       # Absent de l'image du runner. Version et empreinte épinglées : le .deb vient d'un seau AWS, sans signature à vérifier.
       - name: Installer le greffon Session Manager
         run: |
-          curl --silent --show-error --fail --location -o /tmp/ssm-plugin.deb \
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 --silent --show-error --fail --location -o /tmp/ssm-plugin.deb \
             https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.896.0/ubuntu_64bit/session-manager-plugin.deb
           echo "53f51fcc67314a4bf85888a38a3967cd41f8d0f28a60a9469a63acf935ba713e  /tmp/ssm-plugin.deb" | sha256sum --check
           sudo dpkg -i /tmp/ssm-plugin.deb

@@ -110,12 +110,17 @@ de neufs : il n'y a rien à renouveler.
 Mise en place, **une seule fois**, avec des droits d'administration (`aws login`) :
 
 1. `deploy/terraform/aws-ci` : copier `terraform.tfvars.example` en `terraform.tfvars`, y mettre `<propriétaire>/<dépôt>`
-   (casse exacte), puis `terraform init && terraform apply`. Ce module crée le fournisseur d'identité GitHub et deux rôles
+   (casse exacte). **Si le dépôt utilise les sujets OIDC immuables** (réglage « Use immutable subject claim », actif sur ce dépôt),
+   le `sub` du jeton ne contient pas le nom du dépôt mais les identifiants numériques du propriétaire et du dépôt : sans cela, AWS
+   répond « Not authorized to perform sts:AssumeRoleWithWebIdentity ». Renseigner alors `github_subject_prefix` avec
+   `gh api repos/<propriétaire>/<dépôt>/actions/oidc/customization/sub --jq .sub_claim_prefix`. Puis `terraform init && terraform apply`. Ce module crée le fournisseur d'identité GitHub et deux rôles
    (`microcrm-staging-ci` et `microcrm-staging-ci-plan`, voir « Droits »). Son état est local : **ne pas le détruire avec le staging**, la CI perdrait son accès.
 2. Dans les réglages du dépôt, créer deux environnements :
    - **`staging-aws`** (cycle complet, facturé) : y exiger un relecteur. Le `sub` du jeton contient le nom de
-     l'environnement, et la politique de confiance du rôle n'accepte que `repo:<propriétaire>/<dépôt>:environment:staging-aws`
-     (égalité stricte, sans joker : pas d'autre dépôt, pas d'autre environnement) ;
+     l'environnement, et la politique de confiance du rôle n'accepte que `<préfixe du dépôt>:environment:staging-aws`
+     (égalité stricte, sans joker : pas d'autre dépôt, pas d'autre environnement ; le préfixe est `repo:<propriétaire>/<dépôt>`,
+     ou `repo:<propriétaire>@<id>/<dépôt>@<id>` avec les sujets immuables, plus sûrs : un dépôt supprimé puis recréé sous le même nom n'a
+     pas les mêmes identifiants) ;
    - **`staging-aws-plan`** (PR, lecture seule) : sans relecteur, il ne crée rien.
 3. Avec `terraform output`, définir le **secret d'environnement** `AWS_ROLE_ARN` dans chacun des deux environnements (`role_arn` pour
    `staging-aws`, `plan_role_arn` pour `staging-aws-plan`), et la variable de dépôt `AWS_ROLE_SESSION_SECONDS`. L'ARN est un secret

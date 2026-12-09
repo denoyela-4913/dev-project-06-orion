@@ -21,6 +21,21 @@ variable "github_repository" {
   }
 }
 
+# Si le dépôt utilise les sujets OIDC immuables (réglage « Use immutable subject claim », actif sur ce dépôt), le `sub` du jeton
+# ne contient pas le nom du dépôt mais les identifiants numériques du propriétaire et du dépôt : `repo:<propriétaire>@<id>/<dépôt>@<id>`.
+# Ce préfixe est donné par GitHub : `gh api repos/<propriétaire>/<dépôt>/actions/oidc/customization/sub --jq .sub_claim_prefix`.
+# Il est plus sûr que le nom : un dépôt supprimé puis recréé sous le même nom, ou transféré, n'aurait pas les mêmes identifiants.
+variable "github_subject_prefix" {
+  description = "Préfixe du `sub` OIDC du dépôt (sub_claim_prefix de l'API GitHub). Vide : `repo:<github_repository>`, pour un dépôt sans sujet immuable."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.github_subject_prefix == "" || (startswith(var.github_subject_prefix, "repo:") && !strcontains(var.github_subject_prefix, "*"))
+    error_message = "Attendu : le sub_claim_prefix de GitHub (repo:…), sans joker."
+  }
+}
+
 variable "github_environment" {
   description = "Environnement GitHub dont les jobs peuvent prendre le rôle. Y mettre des relecteurs obligatoires."
   type        = string

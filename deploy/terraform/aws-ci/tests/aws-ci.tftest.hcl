@@ -68,6 +68,34 @@ run "toute_modification_ec2_est_limitee_au_staging" {
   }
 }
 
+run "sujet_immuable_utilise_les_identifiants_de_github" {
+  variables {
+    github_subject_prefix = "repo:exemple@111/depot@222"
+  }
+  assert {
+    condition = anytrue([
+      for c in data.aws_iam_policy_document.trust.statement[0].condition :
+      c.variable == "token.actions.githubusercontent.com:sub" && one(c.values) == "repo:exemple@111/depot@222:environment:staging-aws"
+    ])
+    error_message = "avec un sujet immuable, le sub du rôle du cycle porte les identifiants numériques"
+  }
+  assert {
+    condition = anytrue([
+      for c in data.aws_iam_policy_document.plan_trust.statement[0].condition :
+      c.variable == "token.actions.githubusercontent.com:sub" && one(c.values) == "repo:exemple@111/depot@222:environment:staging-aws-plan"
+    ])
+    error_message = "idem pour le rôle des PR"
+  }
+}
+
+run "prefixe_avec_joker_refuse" {
+  variables {
+    github_subject_prefix = "repo:exemple@111/*"
+  }
+  command         = plan
+  expect_failures = [var.github_subject_prefix]
+}
+
 run "depot_avec_joker_refuse" {
   variables {
     github_repository = "exemple/*"
