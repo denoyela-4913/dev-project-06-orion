@@ -69,6 +69,37 @@ conserver** (sans lui, Terraform ne sait plus ce qu'il a créé). Un état dista
 changements de l'image Ubuntu et du script de démarrage ; une évolution des fichiers Compose ou de l'outil `microcrm`
 doit être copiée sur l'instance à la main (pas encore automatisé).
 
+## Répéter la mise en production (staging jetable)
+
+`scripts/staging_aws.sh` rejoue sur AWS le passage d'une version à la suivante, puis détruit tout :
+
+```bash
+aws login
+scripts/staging_aws.sh plan                # ce qui serait créé ; ne crée rien
+scripts/staging_aws.sh all                 # tout le cycle (KEEP=1 pour garder le staging)
+```
+
+Étape par étape : `create`, `test`, `upgrade`, puis **`destroy`** (l'instance est facturée jusque-là).
+
+1. installation neuve avec la version « Latest » (`FROM_VERSION`) ;
+2. test de santé à travers un tunnel Session Manager (<https://localhost:4444>) ;
+3. écriture d'une donnée témoin, `microcrm deploy` de la release la plus récente (`TO_VERSION`), contrôle que le front
+   et le back tournent avec les empreintes de cette release, nouveau test, puis contrôle que la donnée est toujours là ;
+4. destruction, compartiment des sauvegardes compris, et contrôle qu'il ne reste rien.
+
+Ressources nommées `microcrm-staging`, état Terraform à part (`staging.tfstate`, à conserver tant que le staging
+existe) : la production n'est pas touchée. Traces à l'écran et dans `logs/staging-aws/` : un journal par lancement
+(`.log`, numéro de compte masqué) et la sortie de Terraform à part (`.terraform.log`). L'adresse des alertes vient de
+`terraform.tfvars` ou de `ALERT_EMAIL` ; AWS envoie à chaque création un courriel de confirmation, à ignorer.
+
+Avant de créer quoi que ce soit, le script vérifie que les identifiants fonctionnent et que le dernier `aws login` est
+assez récent pour un cycle complet (une session dure au plus 12 h). L'heure des connexions est notée dans
+`logs/aws-login.log` (ignoré par git) par `source scripts/aws/env_credentials.sh login` ; après un `aws login` fait à la
+main : `source scripts/aws/env_credentials.sh noter`.
+
+Limites : les fichiers Compose et l'outil `microcrm` sont ceux du dépôt courant, y compris pour la version de départ ; pas
+de test de bout en bout (Playwright) ; lancé depuis un poste, pas encore par la CI.
+
 ## Arrêter et redémarrer
 
 Depuis `deploy/terraform/aws/`, avec le profil AWS actif :

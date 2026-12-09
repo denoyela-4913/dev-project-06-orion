@@ -1,0 +1,120 @@
+"""Garde-fous de scripts/staging_aws.sh, sans compte AWS : usage, refus de vider un compartiment étranger, échec d'une
+lecture d'empreintes, images en service différentes de la version attendue."""
+
+import os
+import signal
+import subprocess
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parent / "staging_aws.sh"
+
+
+def run(code):
+    """Source le script (rien n'est lancé), puis exécute `code`. `aws` et `github` sont remplacés par des fonctions."""
+    fakes = 'aws() { echo "APPEL aws $*"; }; github() { return 1; }'
+    return subprocess.run(["bash", "-c", f'. "{SCRIPT}"; {fakes}; {code}'], capture_output=True, text=True, check=False)
+
+
+class StagingAwsTest(unittest.TestCase):
+    def test_commande_inconnue(self):
+        result = subprocess.run(["bash", str(SCRIPT), "supprimer"], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Usage", result.stderr)
+
+    def test_ne_vide_jamais_un_compartiment_de_production(self):
+        result = run("empty_bucket microcrm-sauvegardes-compte-eu-north-1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("APPEL aws", result.stdout)
+
+    def test_version_sans_empreintes(self):
+        result = run('pair=$(digests v0.0.0); echo "SUITE"')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("SUITE", result.stdout)
+
+    def test_un_echec_en_cours_de_cycle_detruit_quand_meme(self):
+        result = run('cmd_create() { fail "panne simulée"; }; cmd_destroy() { echo "DESTRUCTION"; }; cmd_all')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("DESTRUCTION", result.stdout)
+        self.assertIn("RÉSULTAT : ÉCHEC", result.stdout)
+
+    def test_une_destruction_ratee_est_signalee(self):
+        result = run('from=a to=b; cmd_create() { :; }; cmd_test() { :; }; cmd_upgrade() { :; }; '
+                     'cmd_destroy() { false; echo "SUITE"; }; cmd_all')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("SUITE", result.stdout)
+        self.assertIn("RÉSULTAT : ÉCHEC", result.stdout)
+
+    def test_keep_garde_le_staging(self):
+        result = run('from=a to=b KEEP=1; cmd_create() { :; }; cmd_test() { :; }; cmd_upgrade() { :; }; '
+                     'cmd_destroy() { echo "DESTRUCTION"; }; cmd_all')
+        self.assertEqual(result.returncode, 0)
+        self.assertNotIn("DESTRUCTION", result.stdout)
+        self.assertIn("FACTURÉ", result.stdout)
+
+    def test_images_attendues_en_service(self):
+        result = run('remote() { echo "x/microcrm-front@sha256:aa"; echo "x/microcrm-back@sha256:bb"; }; '
+                     'check_images sha256:aa sha256:bb')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_une_ancienne_image_en_service_est_refusee(self):
+        result = run('remote() { echo "x/microcrm-front@sha256:aa"; echo "x/microcrm-back@sha256:ancienne"; }; '
+                     'check_images sha256:aa sha256:bb; echo "SUITE"')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("SUITE", result.stdout)
+        self.assertIn("attendue pour : back", result.stderr)
+
+    def test_la_destruction_ne_depend_pas_de_github(self):
+        result = run('ALERT_EMAIL=a@example.net; terraform() { echo "TERRAFORM $*"; }; tf destroy -auto-approve')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("destroy", result.stdout)
+        self.assertIn("front_digest=sha256:" + "0" * 64, result.stdout)
+
+    def test_ctrl_c_detruit_et_garde_les_traces(self):
+        with tempfile.TemporaryDirectory() as folder:
+            code = (f'. "{SCRIPT}"; root="{folder}"; cmd_create() {{ log "EN COURS"; sleep 20; }}; '
+                    'cmd_destroy() { echo "DESTRUCTION compte 123456789012"; }; open_journal all; cmd_all')
+            process = subprocess.Popen(["bash", "-c", code], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                       start_new_session=True)
+            for line in process.stdout:
+                if "EN COURS" in line:
+                    break
+            time.sleep(0.2)
+            os.killpg(process.pid, signal.SIGINT)  # comme un Ctrl+C : tout le groupe reçoit le signal
+            process.communicate(timeout=30)
+            journal = next(Path(folder).glob("logs/staging-aws/*-all.log")).read_text()
+        self.assertIn("DESTRUCTION compte <compte>", journal)
+        self.assertIn("RÉSULTAT : ÉCHEC", journal)
+
+    def session(self, login_line):
+        """Lance check_session avec un fichier de logins contenant `login_line` (ou aucun)."""
+        with tempfile.TemporaryDirectory() as folder:
+            log_file = Path(folder) / "aws-login.log"
+            if login_line is not None:
+                log_file.write_text(login_line + "\n")
+            return run(f'login_log="{log_file}"; credentials() {{ :; }}; check_session')
+
+    def test_session_recente_acceptee(self):
+        result = self.session(time.strftime("%Y-%m-%dT%H:%M:%S%z") + " test")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("dernier aws login noté", result.stdout)
+
+    def test_session_trop_ancienne_refusee(self):
+        result = self.session("2020-01-01T00:00:00+00:00 test")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("session trop ancienne", result.stderr)
+
+    def test_heure_de_login_inconnue_signalee_sans_refus(self):
+        result = self.session(None)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("inconnue", result.stdout)
+
+    def test_la_destruction_n_exige_pas_une_session_recente(self):
+        result = run('login_log=/inexistant; credentials() { :; }; grep -c check_session <<<"$(declare -f cmd_destroy)"')
+        self.assertEqual(result.stdout.strip(), "0")
+
+
+if __name__ == "__main__":
+    unittest.main()
