@@ -69,7 +69,7 @@ run "le_role_des_pr_est_en_lecture_seule_et_a_son_environnement" {
 run "toute_modification_ec2_est_limitee_au_staging" {
   assert {
     condition = alltrue([
-      for st in data.aws_iam_policy_document.permissions.statement :
+      for st in local.ci_statements :
       st.sid == "Ec2ReglesDeGroupeDeSecurite" ? true :
       anytrue([for a in st.actions : can(regex("^ec2:(Delete|Terminate|Modify|Detach|Attach|Associate|Disassociate|Revoke|Authorize)|^ec2:CreateRoute$", a))]) ?
       anytrue([for c in st.condition : c.variable == "ec2:ResourceTag/Projet"]) : true
@@ -81,7 +81,7 @@ run "toute_modification_ec2_est_limitee_au_staging" {
 run "les_regles_de_securite_ne_sont_ouvertes_que_sur_leur_propre_type" {
   assert {
     condition = alltrue([
-      for st in data.aws_iam_policy_document.permissions.statement :
+      for st in local.ci_statements :
       st.sid == "Ec2ReglesDeGroupeDeSecurite" ? alltrue([for r in st.resources : endswith(r, ":security-group-rule/*")]) : true
     ])
     error_message = "la déclaration sans étiquette ne vise que security-group-rule/*"
@@ -149,7 +149,7 @@ run "les_cles_du_staging_seulement" {
   assert {
     # Hors création, toute action sur une clé exige l'étiquette Projet du staging : la clé de la production est hors de portée.
     condition = alltrue([
-      for st in data.aws_iam_policy_document.permissions.statement :
+      for st in local.ci_statements :
       contains(st.actions, "kms:ScheduleKeyDeletion") || contains(st.actions, "kms:Decrypt") ?
       anytrue([for c in st.condition : c.variable == "aws:ResourceTag/Projet" && one(c.values) == "microcrm-staging"]) : true
     ])
@@ -157,7 +157,7 @@ run "les_cles_du_staging_seulement" {
   }
   assert {
     condition = anytrue([
-      for st in data.aws_iam_policy_document.permissions.statement :
+      for st in local.ci_statements :
       st.sid == "EtiqueterUneCleALaCreation" && anytrue([for c in st.condition : c.test == "Null" && c.variable == "aws:ResourceTag/Projet"])
     ])
     error_message = "une clé déjà étiquetée (production) ne peut pas être réétiquetée en staging"
@@ -168,7 +168,7 @@ run "les_droits_iam_ne_visent_que_le_role_de_la_machine" {
   assert {
     # Un préfixe `microcrm-staging-*` visait aussi le rôle de la CI, qui pouvait alors réécrire ses propres droits.
     condition = alltrue([
-      for st in data.aws_iam_policy_document.permissions.statement :
+      for st in local.ci_statements :
       anytrue([for a in st.actions : startswith(a, "iam:")]) ?
       alltrue([for r in st.resources : endswith(r, "/microcrm-staging-instance")]) : true
     ])
@@ -179,7 +179,7 @@ run "les_droits_iam_ne_visent_que_le_role_de_la_machine" {
 run "le_role_de_la_machine_est_plafonne" {
   assert {
     condition = alltrue([
-      for st in data.aws_iam_policy_document.permissions.statement :
+      for st in local.ci_statements :
       anytrue([for a in st.actions : contains(["iam:CreateRole", "iam:PutRolePolicy", "iam:AttachRolePolicy"], a)]) ?
       anytrue([for c in st.condition : c.variable == "iam:PermissionsBoundary" && one(c.values) == aws_iam_policy.instance_boundary.arn]) : true
     ])
@@ -187,7 +187,7 @@ run "le_role_de_la_machine_est_plafonne" {
   }
   assert {
     condition = alltrue([
-      for st in data.aws_iam_policy_document.permissions.statement :
+      for st in local.ci_statements :
       !anytrue([for a in st.actions : contains(["iam:DeleteRolePermissionsBoundary", "iam:PutRolePermissionsBoundary", "iam:CreatePolicyVersion", "iam:*", "*"], a)])
     ])
     error_message = "la CI ne doit pouvoir ni retirer ni modifier le plafond"
@@ -198,5 +198,13 @@ run "le_role_de_la_machine_est_plafonne" {
       alltrue([for a in st.actions : can(regex("^(ssm|ssmmessages|ec2messages):|^s3:(PutObject|GetObject|ListBucket)$", a))])
     ])
     error_message = "le plafond se limite à Session Manager et aux sauvegardes du staging"
+  }
+}
+
+# Sans ce contrôle, une liste vide rendrait vrais tous les `alltrue` ci-dessus.
+run "les_controles_portent_sur_toutes_les_declarations" {
+  assert {
+    condition     = length(local.ci_statements) == 29 && length(distinct(local.ci_statements[*].sid)) == 29
+    error_message = "29 déclarations attendues, aux noms distincts : mettre à jour ce nombre en ajoutant un droit"
   }
 }
