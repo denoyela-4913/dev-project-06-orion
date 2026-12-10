@@ -11,8 +11,15 @@
 
 - name: Rapport d'ELK (Markdown et JSON)
   ansible.builtin.command:
-    cmd: "python3 {{ elk_aws_repo_dir }}/scripts/elk_rapport.py {{ item }}"
-  loop: [markdown, json]
+    cmd: "python3 {{ elk_aws_repo_dir }}/scripts/{{ item.0.script }} {{ item.1 }}"
+  # Deux rapports : l'état d'ELK, et les journaux de l'application qu'il a reçus.
+  loop: "{{ elk_rapport_contenus | product(['markdown', 'json']) | list }}"
+  vars:
+    elk_rapport_contenus:
+      - {script: elk_rapport.py, nom: elk}
+      - {script: elk_journaux.py, nom: journaux}
+  loop_control:
+    label: "{{ item.0.nom }} {{ item.1 }}"
   register: elk_rapport_sorties
   changed_when: false
 
@@ -27,16 +34,14 @@
 - name: Rapports écrits sur le poste
   ansible.builtin.copy:
     content: "{{ item.stdout }}"
-    dest: "{{ elk_aws_report_dir }}/elk-{{ elk_rapport_stamp }}.{{ 'md' if item.item == 'markdown' else 'json' }}"
+    dest: "{{ elk_aws_report_dir }}/{{ item.item.0.nom }}-{{ elk_rapport_stamp }}.{{ 'md' if item.item.1 == 'markdown' else 'json' }}"
     mode: "0600"
   loop: "{{ elk_rapport_sorties.results }}"
   loop_control:
-    label: "{{ item.item }}"
+    label: "{{ item.item.0.nom }} {{ item.item.1 }}"
   delegate_to: localhost
   become: false
 
 - name: Rapport
   ansible.builtin.debug:
-    msg:
-      - "{{ elk_aws_report_dir | realpath }}/elk-{{ elk_rapport_stamp }}.md"
-      - "{{ elk_aws_report_dir | realpath }}/elk-{{ elk_rapport_stamp }}.json"
+    msg: "{{ elk_aws_report_dir | realpath }}/ : elk-{{ elk_rapport_stamp }} et journaux-{{ elk_rapport_stamp }} (.md, .json)"

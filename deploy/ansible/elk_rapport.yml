@@ -1,5 +1,5 @@
 ---
-# Récupère un rapport d'état d'ELK sur le poste (rapports-elk/elk-<date>.md et .json). Ne modifie rien sur l'instance.
+# Récupère l'état d'ELK et le résumé des journaux reçus (rapports-elk/<environnement>/{elk,journaux}-<date>.md et .json). Ne modifie rien sur l'instance.
 - name: Instance d'ELK
   hosts: localhost
   connection: local
