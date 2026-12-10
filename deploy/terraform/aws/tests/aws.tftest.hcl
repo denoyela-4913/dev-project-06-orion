@@ -15,6 +15,9 @@ mock_provider "aws" {
   mock_resource "aws_sns_topic" {
     defaults = { arn = "arn:aws:sns:eu-west-3:000000000000:exemple" }
   }
+  mock_resource "aws_kms_key" {
+    defaults = { arn = "arn:aws:kms:eu-west-3:000000000000:key/exemple" }
+  }
   mock_resource "aws_iam_role" {
     defaults = { id = "exemple", name = "exemple" }
   }
@@ -98,6 +101,21 @@ run "le_compartiment_d_echange_d_ansible_est_prive_et_se_vide_seul" {
   assert {
     condition     = !strcontains(aws_iam_role_policy.backups.policy, "ansible")
     error_message = "l'instance n'a aucun droit sur ce compartiment : Ansible passe par des adresses signées"
+  }
+}
+
+run "l_echange_est_chiffre_par_une_cle_propre_a_l_environnement" {
+  assert {
+    condition     = one(aws_s3_bucket_server_side_encryption_configuration.transfer.rule).apply_server_side_encryption_by_default[0].kms_master_key_id == aws_kms_key.transfer.arn
+    error_message = "le compartiment d'échange est chiffré avec la clé de cette pile"
+  }
+  assert {
+    condition     = aws_kms_alias.transfer.name == "alias/microcrm-ansible"
+    error_message = "le nom de la clé porte celui de l'environnement"
+  }
+  assert {
+    condition     = aws_kms_key.transfer.enable_key_rotation && aws_kms_key.transfer.deletion_window_in_days == 7
+    error_message = "rotation annuelle, et suppression au délai minimum : la clé ne protège que des fichiers temporaires"
   }
 }
 
