@@ -92,7 +92,9 @@ clear_deadline() {
 
 duration_hours() {
   local hours=${1:-${PRODUCTION_DUREE_HEURES:-24}}
-  [[ "$hours" =~ ^[0-9]{1,3}$ ]] && ((10#$hours >= 1 && 10#$hours <= 168)) || fail "durée invalide : « $hours » (1 à 168 h)"
+  if [[ ! "$hours" =~ ^[0-9]{1,3}$ ]] || ((10#$hours < 1 || 10#$hours > 168)); then
+    fail "durée invalide : « $hours » (1 à 168 h)"
+  fi
   echo "$((10#$hours))"
 }
 
