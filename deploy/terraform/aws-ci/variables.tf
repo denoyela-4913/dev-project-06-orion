@@ -65,6 +65,12 @@ variable "allowed_instance_types" {
   default     = ["t3.small", "t3.medium"]
 }
 
+variable "production" {
+  description = "Rôle de la production éphémère (name = microcrm, state et variables à part) : sauvegardes ni vidées ni supprimées, accès à l'état distant et à l'échéance, pas de rôle de plan ni de fournisseur OIDC (déjà créé par le staging)."
+  type        = bool
+  default     = false
+}
+
 variable "create_test_role" {
   description = "Créer le rôle d'essai `<name>-essai` : droits de la CI, pris depuis un poste par la personne qui applique le module."
   type        = bool

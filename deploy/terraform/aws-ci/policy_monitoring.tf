@@ -1,9 +1,12 @@
 # Alertes, alarmes et budget.
 data "aws_iam_policy_document" "monitoring" {
-  statement {
-    sid       = "AlertesEtAlarmes"
-    actions   = ["sns:*"]
-    resources = ["arn:aws:sns:${var.region}:${local.account}:${var.name}-*"]
+  dynamic "statement" {
+    for_each = var.production ? [] : [1] # permanents en production
+    content {
+      sid       = "AlertesEtAlarmes"
+      actions   = ["sns:*"]
+      resources = ["arn:aws:sns:${var.region}:${local.account}:${var.name}-*"]
+    }
   }
 
   statement {
@@ -18,15 +21,21 @@ data "aws_iam_policy_document" "monitoring" {
     resources = ["*"] # cette action n'accepte pas de ressource
   }
 
-  statement {
-    sid       = "BudgetDuStaging"
-    actions   = ["budgets:*"]
-    resources = ["arn:aws:budgets::${local.account}:budget/${var.name}-*"]
+  dynamic "statement" {
+    for_each = var.production ? [] : [1] # permanents en production
+    content {
+      sid       = "BudgetDuStaging"
+      actions   = ["budgets:*"]
+      resources = ["arn:aws:budgets::${local.account}:budget/${var.name}-*"]
+    }
   }
 
-  statement {
-    sid       = "LireLesBudgets"
-    actions   = ["budgets:DescribeBudgets", "budgets:ViewBudget"]
-    resources = ["*"] # `DescribeBudgets` n'accepte pas de ressource
+  dynamic "statement" {
+    for_each = var.production ? [] : [1] # permanents en production
+    content {
+      sid       = "LireLesBudgets"
+      actions   = ["budgets:DescribeBudgets", "budgets:ViewBudget"]
+      resources = ["*"] # `DescribeBudgets` n'accepte pas de ressource
+    }
   }
 }

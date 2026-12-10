@@ -9,7 +9,7 @@ data "aws_iam_policy_document" "plan_trust" {
 
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [local.oidc_provider_arn]
     }
 
     condition {
@@ -26,7 +26,19 @@ data "aws_iam_policy_document" "plan_trust" {
   }
 }
 
+moved {
+  from = aws_iam_role.plan
+  to   = aws_iam_role.plan[0]
+}
+
+moved {
+  from = aws_iam_role_policy.plan
+  to   = aws_iam_role_policy.plan[0]
+}
+
 resource "aws_iam_role" "plan" {
+  count = var.production ? 0 : 1
+
   name                 = "${var.name}-ci-plan"
   description          = "CI GitHub : plan Terraform du staging en lecture seule (OIDC, sans secret)."
   assume_role_policy   = data.aws_iam_policy_document.plan_trust.json
@@ -56,7 +68,9 @@ data "aws_iam_policy_document" "plan" {
 }
 
 resource "aws_iam_role_policy" "plan" {
+  count = var.production ? 0 : 1
+
   name   = "plan-lecture-seule"
-  role   = aws_iam_role.plan.id
+  role   = aws_iam_role.plan[0].id
   policy = data.aws_iam_policy_document.plan.json
 }
