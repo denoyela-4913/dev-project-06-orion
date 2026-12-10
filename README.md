@@ -26,7 +26,7 @@ Ce [monorepo](https://en.wikipedia.org/wiki/Monorepo) contient :
 | `e2e/` | tests de bout en bout (Playwright) |
 | `Dockerfile`, `misc/docker/` | images `front` et `back` |
 | `deploy/` | Docker Compose, chart Helm, Terraform |
-| `scripts/` | tests de déploiement, déploiement, secours, release, qualité |
+| `scripts/` | développement, déploiement, livraison, qualité, ELK, AWS, essais et leurs tests |
 | `.github/workflows/` | pipeline CI/CD (GitHub Actions) |
 | `docs/` | procédures : CI/CD, déploiement, déploiement sur AWS, sécurité, tests |
 
@@ -117,10 +117,29 @@ minikube sert quand le chart change ou pour montrer un retour arrière.
 
 ## Référence des scripts
 
+Un dossier par famille ; à la racine de `scripts/` restent les deux points d'entrée tapés à la main.
+
+| Dossier | Contenu |
+|---|---|
+| `ci_local.sh`, `compose.sh` | points d'entrée : rejouer la CI, piloter les environnements Compose |
+| `ci/` | un script par job de la CI |
+| `dev/` | lancement local, dépendances, bout en bout |
+| `deploy/` | déploiement, retour arrière, sauvegarde, contrôles d'après déploiement |
+| `release/` | images, version, scan de sécurité, clichés qualité |
+| `qualite/` | ShellCheck, seuils de couverture, lancement des tests |
+| `aws/` | staging, production et ELK sur AWS |
+| `elk/` | pile ELK et métriques DORA |
+| `essais/` | essais lourds (cluster, charge), hors des tests rejoués |
+| `tests/` | tests des scripts : `python3 -m unittest discover -s scripts/tests` |
+| `lib/` | fonctions partagées entre plusieurs dossiers |
+
+Un fichier `lib_*.sh` s'inclut avec `.` et ne se lance pas. Il reste à côté des scripts qui l'incluent s'ils sont dans un
+seul dossier, et va dans `lib/` s'il est partagé.
+
 | Script | But | Paramètres |
 |---|---|---|
-| `app.sh` | application complète (Compose) | `start\|stop\|status\|logs [dev\|staging]` |
-| `run_all.sh`, `run_back.sh`, `run_front.sh` | conteneurs avec réglages (`lib_run.sh`) | voir ci-dessus |
+| `dev/app.sh` | application complète (Compose) | `start\|stop\|status\|logs [dev\|staging]` |
+| `dev/run_all.sh`, `dev/run_back.sh`, `dev/run_front.sh` | conteneurs avec réglages (`lib_run.sh`) | voir ci-dessus |
 | `aws/env_credentials.sh` | identifiants AWS temporaires dans le terminal | **à sourcer** ; `login` |
 | `aws/diag_env.sh` | diagnostic de l'accès AWS avant Terraform | aucun ; `AWS_TF_DIR`, `AWS_REGION` |
 | `aws/list_instances.sh` | instances EC2 d'une région | `running\|stopped\|all` ; `AWS_REGION` |
@@ -128,46 +147,46 @@ minikube sert quand le chart change ou pour montrer un retour arrière.
 | `aws/staging_aws.sh` | répéter la mise en production sur un staging AWS jetable (**facturé**) | `plan\|create\|test\|upgrade\|destroy\|all` ; `FROM_VERSION`, `TO_VERSION`, `ALERT_EMAIL`, `KEEP=1` |
 | `aws/elk_aws.sh` | machine ELK sur AWS : créer, vérifier, détruire (**facturé**) | `plan\|create\|verify\|report\|destroy <staging\|production>` |
 | `aws/production_aws.sh` | session de la production AWS : ouvrir, arrêter, prolonger (**facturé**) | `plan\|start [version]\|stop\|expire\|abandon\|extend <h>\|status` ; `PRODUCTION_DUREE_HEURES`, `SKIP_STAGING_CHECK=1` |
-| `essai_sauvegarde.sh` | sauvegarde et restauration de session sans AWS, avec la vraie application | `[version]` ; `HTTPS_PORT`, `HTTP_PORT` |
+| `essais/essai_sauvegarde.sh` | sauvegarde et restauration de session sans AWS, avec la vraie application | `[version]` ; `HTTPS_PORT`, `HTTP_PORT` |
 | `aws/configure_app.sh` | installer l'application sur l'instance AWS avec Ansible | `<empreinte front> <empreinte back> [options]` ; `TF_STATE`, `IMAGE_PREFIX` |
 | `aws/install_ansible.sh` | Ansible et ses collections aux versions du dépôt, à part du système | aucun ; `ANSIBLE_VENV` |
 | `compose.sh` | Compose par environnement | `<env> <commande compose>` |
-| `helm-deploy.sh` | Helm sur minikube (`lib_minikube.sh`) | `install\|upgrade\|status\|open\|uninstall <dev\|staging>` ; `SKIP_BUILD`, `LOCAL_PORT` |
-| `install-*.sh`, `upgrade-*.sh` | raccourcis de `helm-deploy.sh` | aucun |
+| `deploy/helm-deploy.sh` | Helm sur minikube (`lib_minikube.sh`) | `install\|upgrade\|status\|open\|uninstall <dev\|staging>` ; `SKIP_BUILD`, `LOCAL_PORT` |
+| `deploy/install-*.sh`, `deploy/upgrade-*.sh` | raccourcis de `helm-deploy.sh` | aucun |
 | `ci_local.sh` | rejouer la CI et le contrôle des scripts développeur | `all` ou noms de jobs |
 | `ci/<job>.sh` | ce que fait le job de même nom (`lib_ci.sh`, `lib_dev.sh`) | aucun ; variables en tête de fichier |
-| `ci_test.sh` | tests dans l'étape de compilation, produit extrait | `<front\|back>` |
-| `build_images.sh` | images front et back | `[dossier des artefacts]` ; `IMAGE_TAG` |
-| `deps.sh` | dépendances : installation verrouillée, verrous, retards | `install\|lock\|outdated [front\|back\|all]` |
-| `lint_scripts.sh` | ShellCheck (image épinglée) | aucun |
-| `check_parity.sh` | staging identique à la production | aucun |
-| `deploy.sh` | déployer une version : sauvegarde, Helm, test, retour arrière | `<env> <version> [options helm]` |
-| `deploy_demo.sh` | démonstration CD avec Terraform | `<version> [préfixe]` ; `KUBE_CONTEXT` |
-| `elk.sh` | pile ELK : démarrer, arrêter, état, journaux ([`deploy/elk/README.md`](./deploy/elk/README.md)) | `start\|stop\|destroy\|status\|logs\|init\|sign-agent\|dora [--index]` |
-| `elk_check.py` | essais et mesures de la pile ELK en marche, dev ou staging ; arrête puis relance Logstash | `<URL du front>` ; `APP_PROJECT` |
-| `dora_collect.py` | métriques DORA depuis l'historique GitHub | `[--index]` ; `elk.sh dora` |
-| `elk_sizing.py` | débit soutenu : pertes, retard, mémoire, disque | `<URL>` ; `SIZING_STEPS` |
-| `elk_traffic.py` | trafic d'essai de quatre clients, pour les tableaux de bord | `TRAFFIC_SECONDS` |
-| `elk_captures.sh` | tableaux de bord : données affichées et captures | `ELK_PROJECT`, `CAPTURE_SINCE` |
-| `elk_setup.py` | comptes, conservation, index et tableaux de bord ; lancé par `elk.sh start` | `elasticsearch\|kibana` |
-| `elk_rapport.py` | état de la pile ELK ; lancé par les rôles Ansible | `[json\|markdown]` |
-| `elk_app.py`, `elk_client.py`, `elk_dashboards.py` | modules des scripts ELK (accès à l'application, appels HTTPS, tableaux de bord), non lancés seuls | `APP_PROJECT`, `ES_PORT`, `KIBANA_PORT` |
-| `essai_charge.sh` | charge par paliers sur un cluster, avec k6 | `<espace> [paliers]` ; `DUREE`, `BASE`, `SORTIE` |
-| `mesurer_chauffe.sh` | CPU et latence du back après un redémarrage (environnement jetable) | `<espace>` ; `BASE`, `VUS`, `DUREE`, `SORTIE` |
-| `charge/lecture.js`, `charge/remplir.sql` | scénario de lecture k6 et jeu de données fictives des deux précédents | variables en tête de `lecture.js` |
-| `essai_replicas.sh` | plusieurs instances : même base, perte d'un pod, mise à jour (environnement de test) | `<espace> [release]` |
-| `check_logs.sh` | journaux d'une application Compose : JSON, visites et erreurs avec adresse IP, aucune adresse électronique | `<URL> <commande compose…>` |
-| `check_proxy.sh` | derrière un proxy de confiance, le journal donne l'adresse vue par ce proxy | `<URL> <commande compose…>` |
-| `verify_deployment.sh`, `smoke_test.sh` | test de déploiement | `<espace de noms>` ; `<URL>` |
-| `rollback.sh` | retour arrière puis vérification | `<espace> [release] [révision]` |
-| `backup.sh`, `restore.sh` | sauvegarde, restauration (`lib_volume.sh`) | `<espace>` ; `<archive> <espace>`, `CONFIRM=oui` |
-| `essai_reprise.sh` | éprouver les secours (environnement de test) | `<env> <version> [options helm]` |
-| `trivy.sh` | scan de sécurité | `repo` ou `image <nom>…` |
-| `e2e.sh` | tests de bout en bout (Playwright) | `[URL]` |
-| `candidate_images.sh`, `publish_images.sh` | livraison sur GHCR | voir l'en-tête |
-| `release.py`, `coverage_gate.py` | version et notes ; seuils de couverture | `--base <ref>`, `--blocking` |
-| `notify.sh` | notification | `<success\|failure> <message>` |
-| `sonar-export.sh`, `sonar-export-release.sh` | clichés qualité (JSON de Sonar) | `-p front\|back\|infra` ; `-o <dossier> <tag>` |
+| `qualite/ci_test.sh` | tests dans l'étape de compilation, produit extrait | `<front\|back>` |
+| `release/build_images.sh` | images front et back | `[dossier des artefacts]` ; `IMAGE_TAG` |
+| `dev/deps.sh` | dépendances : installation verrouillée, verrous, retards | `install\|lock\|outdated [front\|back\|all]` |
+| `qualite/lint_scripts.sh` | ShellCheck (image épinglée) | aucun |
+| `deploy/check_parity.sh` | staging identique à la production | aucun |
+| `deploy/deploy.sh` | déployer une version : sauvegarde, Helm, test, retour arrière | `<env> <version> [options helm]` |
+| `deploy/deploy_demo.sh` | démonstration CD avec Terraform | `<version> [préfixe]` ; `KUBE_CONTEXT` |
+| `elk/elk.sh` | pile ELK : démarrer, arrêter, état, journaux ([`deploy/elk/README.md`](./deploy/elk/README.md)) | `start\|stop\|destroy\|status\|logs\|init\|sign-agent\|dora [--index]` |
+| `elk/elk_check.py` | essais et mesures de la pile ELK en marche, dev ou staging ; arrête puis relance Logstash | `<URL du front>` ; `APP_PROJECT` |
+| `elk/dora_collect.py` | métriques DORA depuis l'historique GitHub | `[--index]` ; `elk.sh dora` |
+| `elk/elk_sizing.py` | débit soutenu : pertes, retard, mémoire, disque | `<URL>` ; `SIZING_STEPS` |
+| `elk/elk_traffic.py` | trafic d'essai de quatre clients, pour les tableaux de bord | `TRAFFIC_SECONDS` |
+| `elk/elk_captures.sh` | tableaux de bord : données affichées et captures | `ELK_PROJECT`, `CAPTURE_SINCE` |
+| `elk/elk_setup.py` | comptes, conservation, index et tableaux de bord ; lancé par `elk.sh start` | `elasticsearch\|kibana` |
+| `elk/elk_rapport.py` | état de la pile ELK ; lancé par les rôles Ansible | `[json\|markdown]` |
+| `elk/elk_app.py`, `elk/elk_client.py`, `elk/elk_dashboards.py` | modules des scripts ELK (accès à l'application, appels HTTPS, tableaux de bord), non lancés seuls | `APP_PROJECT`, `ES_PORT`, `KIBANA_PORT` |
+| `essais/essai_charge.sh` | charge par paliers sur un cluster, avec k6 | `<espace> [paliers]` ; `DUREE`, `BASE`, `SORTIE` |
+| `essais/mesurer_chauffe.sh` | CPU et latence du back après un redémarrage (environnement jetable) | `<espace>` ; `BASE`, `VUS`, `DUREE`, `SORTIE` |
+| `essais/charge/lecture.js`, `essais/charge/remplir.sql` | scénario de lecture k6 et jeu de données fictives des deux précédents | variables en tête de `lecture.js` |
+| `essais/essai_replicas.sh` | plusieurs instances : même base, perte d'un pod, mise à jour (environnement de test) | `<espace> [release]` |
+| `essais/check_logs.sh` | journaux d'une application Compose : JSON, visites et erreurs avec adresse IP, aucune adresse électronique | `<URL> <commande compose…>` |
+| `essais/check_proxy.sh` | derrière un proxy de confiance, le journal donne l'adresse vue par ce proxy | `<URL> <commande compose…>` |
+| `deploy/verify_deployment.sh`, `deploy/smoke_test.sh` | test de déploiement | `<espace de noms>` ; `<URL>` |
+| `deploy/rollback.sh` | retour arrière puis vérification | `<espace> [release] [révision]` |
+| `deploy/backup.sh`, `deploy/restore.sh` | sauvegarde, restauration (`lib_volume.sh`) | `<espace>` ; `<archive> <espace>`, `CONFIRM=oui` |
+| `essais/essai_reprise.sh` | éprouver les secours (environnement de test) | `<env> <version> [options helm]` |
+| `release/trivy.sh` | scan de sécurité | `repo` ou `image <nom>…` |
+| `dev/e2e.sh` | tests de bout en bout (Playwright) | `[URL]` |
+| `release/candidate_images.sh`, `release/publish_images.sh` | livraison sur GHCR | voir l'en-tête |
+| `release/release.py`, `qualite/coverage_gate.py` | version et notes ; seuils de couverture | `--base <ref>`, `--blocking` |
+| `deploy/notify.sh` | notification | `<success\|failure> <message>` |
+| `release/sonar-export.sh`, `release/sonar-export-release.sh` | clichés qualité (JSON de Sonar) | `-p front\|back\|infra` ; `-o <dossier> <tag>` |
 
 ## Pipeline CI/CD
 
