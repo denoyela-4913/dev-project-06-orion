@@ -1,5 +1,11 @@
 # Contrôles sans compte AWS : le fournisseur est simulé, rien n'est créé.
 mock_provider "aws" {
+  mock_data "aws_security_group" {
+    defaults = { id = "sg-application" }
+  }
+  mock_resource "aws_security_group" {
+    defaults = { id = "sg-elk" }
+  }
   mock_data "aws_caller_identity" {
     defaults = { account_id = "000000000000" }
   }
@@ -25,6 +31,7 @@ mock_provider "aws" {
 
 variables {
   environment = "staging"
+  app_name    = "" # fixé ici : un terraform.tfvars local ne doit pas changer le résultat
 }
 
 run "aucune_entree_et_tout_est_chiffre" {
@@ -117,4 +124,29 @@ run "une_instance_arm_est_refusee" {
     instance_type = "m7g.large"
   }
   expect_failures = [var.instance_type]
+}
+
+run "sans_application_aucun_port_n_est_ouvert" {
+  assert {
+    condition     = length(aws_vpc_security_group_ingress_rule.logs) == 0 && length(aws_vpc_security_group_egress_rule.app_to_elk) == 0
+    error_message = "sans pile d'application, ni entrée sur ELK ni règle chez elle"
+  }
+}
+
+run "avec_l_application_seul_5044_s_ouvre_et_seulement_a_elle" {
+  variables {
+    app_name = "microcrm-staging"
+  }
+  assert {
+    condition = (aws_vpc_security_group_ingress_rule.logs[0].referenced_security_group_id == "sg-application"
+      && aws_vpc_security_group_ingress_rule.logs[0].cidr_ipv4 == null
+    && aws_vpc_security_group_ingress_rule.logs[0].from_port == 5044 && aws_vpc_security_group_ingress_rule.logs[0].to_port == 5044)
+    error_message = "une seule entrée : 5044, depuis le groupe de l'application et aucune adresse"
+  }
+  assert {
+    condition = (aws_vpc_security_group_egress_rule.app_to_elk[0].security_group_id == "sg-application"
+      && aws_vpc_security_group_egress_rule.app_to_elk[0].referenced_security_group_id == "sg-elk"
+    && aws_vpc_security_group_egress_rule.app_to_elk[0].to_port == 5044)
+    error_message = "l'application ne s'ouvre que vers ELK, sur 5044"
+  }
 }

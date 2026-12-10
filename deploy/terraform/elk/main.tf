@@ -1,9 +1,10 @@
 # Machine d'ELK sur AWS, jetable : elle est facturée tant qu'elle existe, et ses données disparaissent avec elle. Terraform
 # crée les ressources, Ansible la configure (deploy/ansible/elk_installer.yml) ; scripts/aws/elk_aws.sh enchaîne les deux.
-# Le réseau est celui par défaut du compte : rien à créer, rien à supprimer.
+# Le réseau est celui par défaut du compte (ou celui de l'application, voir application.tf) : rien à créer ni à supprimer.
 
 locals {
-  name = "${var.name}-${var.environment}" # nom des ressources et valeur de l'étiquette Projet
+  name     = "${var.name}-${var.environment}" # nom des ressources et valeur de l'étiquette Projet
+  attached = var.app_name != ""
 }
 
 data "aws_caller_identity" "current" {}
@@ -52,7 +53,7 @@ resource "aws_iam_instance_profile" "instance" {
 resource "aws_security_group" "elk" {
   name        = local.name
   description = "ELK de MicroCRM, aucun acces entrant" # ASCII seulement : AWS refuse les accents ici
-  vpc_id      = data.aws_vpc.this.id
+  vpc_id      = local.attached ? data.aws_vpc.app[0].id : data.aws_vpc.this.id
 }
 
 # Sortie web seulement : paquets Ubuntu (80), images, S3 et Session Manager (443). Les adresses derrière ces noms changent et
@@ -72,7 +73,7 @@ resource "aws_vpc_security_group_egress_rule" "web" {
 resource "aws_instance" "elk" {
   ami                         = data.aws_ssm_parameter.ubuntu.value
   instance_type               = var.instance_type
-  subnet_id                   = sort(data.aws_subnets.this.ids)[0]
+  subnet_id                   = sort(local.attached ? data.aws_subnets.app[0].ids : data.aws_subnets.this.ids)[0]
   vpc_security_group_ids      = [aws_security_group.elk.id]
   iam_instance_profile        = aws_iam_instance_profile.instance.name
   associate_public_ip_address = true # NOSONAR : choix expliqué plus haut
