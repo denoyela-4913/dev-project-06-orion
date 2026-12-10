@@ -142,6 +142,13 @@ title "Terraform AWS : validation et tests (fournisseur simulé, sans compte ni 
 terraform -chdir=deploy/terraform/aws init -backend=false -input=false -lockfile=readonly
 terraform -chdir=deploy/terraform/aws validate
 terraform -chdir=deploy/terraform/aws test
+
+# Production éphémère : la partie permanente et la pile jetable.
+for module in aws-production-base aws-production; do
+  terraform -chdir="deploy/terraform/$module" init -backend=false -input=false -lockfile=readonly
+  terraform -chdir="deploy/terraform/$module" validate
+done
+terraform -chdir=deploy/terraform/aws-production-base test
 end
 
 title "Terraform AWS-CI (rôle OIDC de la CI) : validation et tests (fournisseur simulé)"

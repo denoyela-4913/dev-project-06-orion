@@ -2,13 +2,24 @@
 # (non installé).
 # Sujet non chiffré (S6327) : les alertes ne portent que des noms d'alarme et des mesures. CloudWatch ne peut pas
 # publier avec la clé gérée `alias/aws/sns` ; il faudrait une clé KMS à nous, payante.
+# La production éphémère a un sujet et un budget permanents (aws-production-base), désignés par `alert_topic_arn` :
+# l'abonnement par courriel se confirme une seule fois.
+locals {
+  own_alerts      = var.alert_topic_arn == ""
+  alert_topic_arn = local.own_alerts ? aws_sns_topic.alerts[0].arn : var.alert_topic_arn
+}
+
 resource "aws_sns_topic" "alerts" { # NOSONAR : choix expliqué ci-dessus
+  count = local.own_alerts ? 1 : 0
+
   name = "${var.name}-alertes"
 }
 
 # AWS envoie un courriel de confirmation : sans clic sur le lien, aucune alerte n'arrive.
 resource "aws_sns_topic_subscription" "email" {
-  topic_arn = aws_sns_topic.alerts.arn
+  count = local.own_alerts ? 1 : 0
+
+  topic_arn = local.alert_topic_arn
   protocol  = "email"
   endpoint  = var.alert_email
 }
@@ -41,10 +52,12 @@ resource "aws_cloudwatch_metric_alarm" "instance" {
   comparison_operator = "GreaterThanThreshold"
   threshold           = each.value.threshold
   dimensions          = { InstanceId = aws_instance.app.id }
-  alarm_actions       = compact([each.value.action, aws_sns_topic.alerts.arn])
+  alarm_actions       = compact([each.value.action, local.alert_topic_arn])
 }
 
 resource "aws_budgets_budget" "monthly" {
+  count = local.own_alerts ? 1 : 0
+
   name         = "${var.name}-mensuel"
   budget_type  = "COST"
   limit_amount = tostring(var.monthly_budget_usd)

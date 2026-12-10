@@ -33,6 +33,35 @@
       WantedBy=timers.target
   notify: Recharger systemd
 
+# Production éphémère : chaque heure, la machine vérifie qu'elle n'a pas dépassé son échéance.
+- name: Service et minuterie de l'alerte d'échéance
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    mode: "0644" # NOSONAR : unité systemd, droits usuels du système, aucun secret
+    content: "{{ item.content }}"
+  loop:
+    - name: microcrm-expiry.service
+      content: |
+        [Unit]
+        Description=Alerte si la session de MicroCRM a depasse son echeance
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/bin/microcrm check-expiry
+    - name: microcrm-expiry.timer
+      content: |
+        [Unit]
+        Description=Controle horaire de l'echeance
+
+        [Timer]
+        OnCalendar=hourly
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+  notify: Recharger systemd
+
 # Les handlers passent normalement en fin de playbook : `flush_handlers` les exécute ici, car systemd doit avoir lu
 # les nouveaux fichiers avant l'activation.
 - name: Recharger systemd maintenant, avant d'activer la minuterie
@@ -44,3 +73,10 @@
     state: started
     enabled: true
   when: microcrm_bucket | length > 0
+
+- name: Alerte d'échéance activée
+  ansible.builtin.systemd_service:
+    name: microcrm-expiry.timer
+    state: started
+    enabled: true
+  when: microcrm_alert_topic | length > 0

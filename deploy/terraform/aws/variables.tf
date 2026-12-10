@@ -34,13 +34,26 @@ variable "tunnel_port" {
   default     = 4443
 }
 
+variable "backup_bucket" {
+  description = "Seau permanent des sauvegardes à utiliser. Vide : la pile crée le sien."
+  type        = string
+  default     = ""
+}
+
+variable "alert_topic_arn" {
+  description = "Sujet permanent des alertes à utiliser. Vide : la pile crée le sien, l'abonne à alert_email et pose un budget."
+  type        = string
+  default     = ""
+}
+
 variable "alert_email" {
-  description = "Destinataire des alarmes et des alertes de budget. À écrire dans terraform.tfvars, jamais commité."
+  description = "Destinataire des alarmes et des alertes de budget. À écrire dans terraform.tfvars, jamais commité. Inutile avec alert_topic_arn."
   type        = string
   sensitive   = true
+  default     = ""
 
   validation {
-    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.alert_email))
+    condition     = var.alert_topic_arn != "" || can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.alert_email))
     error_message = "Adresse électronique attendue."
   }
 }

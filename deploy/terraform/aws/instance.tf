@@ -31,9 +31,22 @@ resource "aws_iam_role_policy" "backups" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      { Effect = "Allow", Action = ["s3:PutObject", "s3:GetObject"], Resource = "${aws_s3_bucket.backups.arn}/*" },
-      { Effect = "Allow", Action = "s3:ListBucket", Resource = aws_s3_bucket.backups.arn },
+      { Effect = "Allow", Action = ["s3:PutObject", "s3:GetObject"], Resource = "${local.backup_arn}/*" },
+      { Effect = "Allow", Action = "s3:ListBucket", Resource = local.backup_arn },
     ]
+  })
+}
+
+# Alerte d'échéance envoyée par la machine (`microcrm check-expiry`) : production éphémère seulement.
+resource "aws_iam_role_policy" "alerts" {
+  count = local.own_alerts ? 0 : 1
+
+  name = "alertes"
+  role = aws_iam_role.instance.id
+
+  policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Action = "sns:Publish", Resource = var.alert_topic_arn }]
   })
 }
 
