@@ -125,6 +125,10 @@ minikube sert quand le chart change ou pour montrer un retour arrière.
 | `aws/diag_env.sh` | diagnostic de l'accès AWS avant Terraform | aucun ; `AWS_TF_DIR`, `AWS_REGION` |
 | `aws/list_instances.sh` | instances EC2 d'une région | `running\|stopped\|all` ; `AWS_REGION` |
 | `aws/get_ubuntu_ami.sh`, `aws/list_free_tier_types.sh`, `aws/show_region.sh` | image Ubuntu, types gratuits, région en service | aucun ; `AWS_REGION` |
+| `aws/staging_aws.sh` | répéter la mise en production sur un staging AWS jetable (**facturé**) | `plan\|create\|test\|upgrade\|destroy\|all` ; `FROM_VERSION`, `TO_VERSION`, `ALERT_EMAIL`, `KEEP=1` |
+| `aws/elk_aws.sh` | machine ELK sur AWS : créer, vérifier, détruire (**facturé**) | `plan\|create\|verify\|report\|destroy <staging\|production>` |
+| `aws/configure_app.sh` | installer l'application sur l'instance AWS avec Ansible | `<empreinte front> <empreinte back> [options]` ; `TF_STATE`, `IMAGE_PREFIX` |
+| `aws/install_ansible.sh` | Ansible et ses collections aux versions du dépôt, à part du système | aucun ; `ANSIBLE_VENV` |
 | `compose.sh` | Compose par environnement | `<env> <commande compose>` |
 | `helm-deploy.sh` | Helm sur minikube (`lib_minikube.sh`) | `install\|upgrade\|status\|open\|uninstall <dev\|staging>` ; `SKIP_BUILD`, `LOCAL_PORT` |
 | `install-*.sh`, `upgrade-*.sh` | raccourcis de `helm-deploy.sh` | aucun |
@@ -143,6 +147,13 @@ minikube sert quand le chart change ou pour montrer un retour arrière.
 | `elk_sizing.py` | débit soutenu : pertes, retard, mémoire, disque | `<URL>` ; `SIZING_STEPS` |
 | `elk_traffic.py` | trafic d'essai de quatre clients, pour les tableaux de bord | `TRAFFIC_SECONDS` |
 | `elk_captures.sh` | tableaux de bord : données affichées et captures | `ELK_PROJECT`, `CAPTURE_SINCE` |
+| `elk_setup.py` | comptes, conservation, index et tableaux de bord ; lancé par `elk.sh start` | `elasticsearch\|kibana` |
+| `elk_rapport.py` | état de la pile ELK ; lancé par les rôles Ansible | `[json\|markdown]` |
+| `elk_app.py`, `elk_client.py`, `elk_dashboards.py` | modules des scripts ELK (accès à l'application, appels HTTPS, tableaux de bord), non lancés seuls | `APP_PROJECT`, `ES_PORT`, `KIBANA_PORT` |
+| `test_charge.sh` | charge par paliers sur un cluster, avec k6 | `<espace> [paliers]` ; `DUREE`, `BASE`, `SORTIE` |
+| `mesurer_chauffe.sh` | CPU et latence du back après un redémarrage (environnement jetable) | `<espace>` ; `BASE`, `VUS`, `DUREE`, `SORTIE` |
+| `charge/lecture.js`, `charge/remplir.sql` | scénario de lecture k6 et jeu de données fictives des deux précédents | variables en tête de `lecture.js` |
+| `test_replicas.sh` | plusieurs instances : même base, perte d'un pod, mise à jour (environnement de test) | `<espace> [release]` |
 | `check_logs.sh` | journaux d'une application Compose : JSON, visites et erreurs avec adresse IP, aucune adresse électronique | `<URL> <commande compose…>` |
 | `check_proxy.sh` | derrière un proxy de confiance, le journal donne l'adresse vue par ce proxy | `<URL> <commande compose…>` |
 | `verify_deployment.sh`, `smoke_test.sh` | test de déploiement | `<espace de noms>` ; `<URL>` |
