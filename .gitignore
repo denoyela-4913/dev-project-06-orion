@@ -10,6 +10,8 @@ backups/
 # données privées.
 *tfplan
 terraform.tfvars
+# Variables du rôle de la production (deploy/terraform/aws-ci), à côté de terraform.tfvars : mêmes données privées.
+production.tfvars
 
 # Notes écrites par scripts/release.py
 /release-notes.md
