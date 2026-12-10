@@ -1,4 +1,4 @@
-"""Contrôles d'état d'ELK (scripts/elk_rapport.py), sans machine ni Docker : sur des rapports écrits à la main."""
+"""Contrôles d'état d'ELK (scripts/elk/elk_rapport.py), sans machine ni Docker : sur des rapports écrits à la main."""
 
 import unittest
 

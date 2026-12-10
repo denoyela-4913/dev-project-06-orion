@@ -1,4 +1,4 @@
-"""Tests du rapport des journaux de l'application (scripts/elk_journaux.py), sans Elasticsearch.
+"""Tests du rapport des journaux de l'application (scripts/elk/elk_journaux.py), sans Elasticsearch.
 
 Lancés par python3 -m unittest discover -s scripts/tests.
 """

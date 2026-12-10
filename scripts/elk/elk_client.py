@@ -1,6 +1,6 @@
 """Appels HTTPS à Elasticsearch et Kibana pour les scripts d'ELK. Bibliothèque standard seule.
 
-Le certificat est toujours vérifié, avec l'autorité créée par scripts/elk.sh. Les chemins sont fixes : aucun ne vient
+Le certificat est toujours vérifié, avec l'autorité créée par scripts/elk/elk.sh. Les chemins sont fixes : aucun ne vient
 de la ligne de commande.
 """
 
@@ -12,7 +12,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-ELK = Path(__file__).resolve().parent.parent / "deploy" / "elk"
+ELK = Path(__file__).resolve().parents[2] / "deploy" / "elk"
 CA_FILE = ELK / "certs" / "ca" / "ca.crt"
 
 

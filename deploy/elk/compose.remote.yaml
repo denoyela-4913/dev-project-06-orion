@@ -1,4 +1,4 @@
-# Ajouté par scripts/elk.sh quand LOGSTASH_BIND est défini : Logstash reçoit alors les journaux d'une autre machine.
+# Ajouté par scripts/elk/elk.sh quand LOGSTASH_BIND est défini : Logstash reçoit alors les journaux d'une autre machine.
 # Par défaut aucun port de Logstash n'est publié. Seul Filebeat, avec un certificat de notre autorité, est accepté
 # (TLS mutuel, logstash/pipeline/logs.conf) ; sur AWS, le groupe de sécurité n'ouvre 5044 qu'à la machine de l'application.
 services:

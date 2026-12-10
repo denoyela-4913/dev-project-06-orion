@@ -2,7 +2,7 @@
 """But: préparer la pile ELK, une fois démarrée : comptes à droits limités, conservation, modèles d'index et vues de
 données. Relançable : chaque réglage est réécrit à l'identique.
 
-Usage (lancé par scripts/elk.sh start) :
+Usage (lancé par scripts/elk/elk.sh start) :
   elk_setup.py elasticsearch   conservation (ILM), modèle d'index, index DORA, rôles et comptes
   elk_setup.py kibana          droits, vues de données et tableaux de bord dans Kibana
 Aucun mot de passe n'est affiché. Les comptes sont décrits dans deploy/elk/README.md.

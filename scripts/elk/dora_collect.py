@@ -3,7 +3,7 @@
 dans Elasticsearch.
 
 Usage: dora_collect.py [--index]     (à la racine du dépôt ; `gh` connecté, historique Git complet avec les tags)
-  --index  envoie aussi les mesures dans l'index dora-microcrm (pile démarrée par scripts/elk.sh start)
+  --index  envoie aussi les mesures dans l'index dora-microcrm (pile démarrée par scripts/elk/elk.sh start)
 Sortie: un rapport Markdown sur la sortie standard, et les mêmes données dans artifacts/dora/report.json.
 
 Un déploiement est :
@@ -20,7 +20,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 INCIDENTS = ROOT / "deploy" / "elk" / "dora" / "incidents.json"
 REPORT = ROOT / "artifacts" / "dora" / "report.json"
 INDEX = "dora-microcrm"

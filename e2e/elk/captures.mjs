@@ -1,13 +1,13 @@
 // But : ouvrir chaque tableau de bord de Kibana dans un navigateur, vérifier que tous ses panneaux affichent des
 // données, et en faire une capture. Échec si un panneau manque, est vide ou en erreur.
-// Lancé par scripts/elk_captures.sh (image Playwright, réseau d'ELK). Compte : microcrm_viewer, lecture seule.
+// Lancé par scripts/elk/elk_captures.sh (image Playwright, réseau d'ELK). Compte : microcrm_viewer, lecture seule.
 import { chromium } from '@playwright/test';
 
 const kibana = 'https://kibana:5601';
 const dashboards = JSON.parse(process.env.DASHBOARDS);
 const browser = await chromium.launch();
 // Le certificat vient de l'autorité locale de l'installation, que Chromium ne connaît pas. La vérification du
-// certificat de Kibana est éprouvée ailleurs (scripts/elk_check.py, T02).
+// certificat de Kibana est éprouvée ailleurs (scripts/elk/elk_check.py, T02).
 const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1600, height: 1500 } });
 const page = await context.newPage();
 const failures = [];

@@ -2,7 +2,7 @@
 # Rôle elk_journaux : Filebeat sur la machine de l'application (deploy/elk/compose.agent.yaml), vers l'ELK dont
 # l'instance est elk_journaux_elk_instance. Docker est déjà là (installé par application.yml).
 # La clé privée est créée sur cette machine et n'en sort pas : seule la demande de certificat va à la machine d'ELK
-# (scripts/elk.sh sign-agent), qui rend un certificat client signé par son autorité.
+# (scripts/elk/elk.sh sign-agent), qui rend un certificat client signé par son autorité.
 - name: Dossiers de Filebeat
   ansible.builtin.file:
     path: "{{ item }}"
@@ -64,7 +64,7 @@
 
     - name: Signature sur la machine d'ELK
       ansible.builtin.command:
-        cmd: "{{ elk_aws_repo_dir }}/scripts/elk.sh sign-agent"
+        cmd: "{{ elk_aws_repo_dir }}/scripts/elk/elk.sh sign-agent"
         stdin: "{{ elk_journaux_demande.stdout }}"
       register: elk_journaux_signe
       changed_when: true

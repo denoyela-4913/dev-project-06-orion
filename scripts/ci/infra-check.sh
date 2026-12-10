@@ -85,7 +85,7 @@ scripts/lint_scripts.sh
 end
 
 title "Pile ELK : fichier Compose valide"
-# Valeurs factices : seule la forme du fichier est contrôlée, la pile n'est pas démarrée (essais : scripts/elk_check.py).
+# Valeurs factices : seule la forme du fichier est contrôlée, la pile n'est pas démarrée (essais : scripts/elk/elk_check.py).
 export ELASTIC_PASSWORD=x KIBANA_PASSWORD=x LOGSTASH_PASSWORD=x KIBANA_ENCRYPTION_KEY=x
 docker compose -f deploy/elk/compose.yaml config -q
 # Les deux fichiers de la collecte à distance (adresses d'exemple, réservées à la documentation).

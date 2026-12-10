@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """But: éprouver la pile ELK en marche avec l'application MicroCRM, et mesurer ce qu'elle fait.
 
-Usage: elk_check.py <URL du front>        (pile démarrée par scripts/elk.sh start ; application déployée avec Compose)
+Usage: elk_check.py <URL du front>        (pile démarrée par scripts/elk/elk.sh start ; application déployée avec Compose)
 Le front peut être en HTTP (dev) ou en HTTPS (staging, certificat vérifié).
 Paramètres: APP_PROJECT (projet Compose de l'application, défaut microcrm-dev), ELK_PROJECT (défaut microcrm-elk),
 ELK_LOAD (requêtes de l'essai de charge, défaut 2000).
@@ -33,7 +33,7 @@ import elk_client as client
 APP_PROJECT = elk_app.APP_PROJECT
 ELK_PROJECT = os.environ.get("ELK_PROJECT", "microcrm-elk")
 LOAD = int(os.environ.get("ELK_LOAD", "2000"))
-REPORT = Path(__file__).resolve().parent.parent / "artifacts" / "elk" / "report.json"
+REPORT = Path(__file__).resolve().parents[2] / "artifacts" / "elk" / "report.json"
 LOGS = "logs-microcrm.*"
 TEST_LABELS = elk_app.TEST_LABELS
 # Seuls les événements de l'environnement essayé comptent : d'anciens événements d'un autre projet Compose ne doivent

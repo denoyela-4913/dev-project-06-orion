@@ -39,7 +39,7 @@ ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini deploy/ans
   toute écriture.
 - **Seau S3** (`microcrm_bucket`) : pour la sauvegarde ; sans lui, le rôle `aws_cli` n'installe rien.
 - Rejouable : un second passage doit afficher `changed=0`.
-- Les secrets d'ELK ne passent pas par Ansible : `scripts/elk.sh init` les crée sur la machine (`deploy/elk/.env`).
+- Les secrets d'ELK ne passent pas par Ansible : `scripts/elk/elk.sh init` les crée sur la machine (`deploy/elk/.env`).
 
 ## Limites
 
@@ -80,7 +80,7 @@ L'état Terraform est local, un par environnement (`deploy/terraform/elk/<enviro
 existe**. Tout porte l'étiquette `Projet=microcrm-elk-<environnement>` ; `destroy` interroge AWS après la suppression et échoue en
 listant ce qui reste. **Les données d'ELK (index, mots de passe, certificats) sont perdues.**
 
-- Les fichiers d'ELK sont ceux du poste (`deploy/elk`, `scripts/elk*`), déposés dans `/opt/orion-elk` : ce qui n'est pas
+- Les fichiers d'ELK sont ceux du poste (`deploy/elk`, `scripts/elk/`), déposés dans `/opt/orion-elk` : ce qui n'est pas
   commité est essayé aussi. Les mots de passe et certificats sont créés sur la machine, jamais envoyés.
 - Type d'instance : `m7i-flex.large`, le seul à 8 Gio accepté par l'offre gratuite d'AWS (`t3.large` est refusé). Variable
   `instance_type` sur un compte sans cette limite.
