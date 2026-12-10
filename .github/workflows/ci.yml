@@ -571,7 +571,7 @@ jobs:
       # les types dans node_modules, et des règles en dépendent (ex. promesses non gérées).
       # Même commande que sur un poste ; `--ignore-scripts` : les scripts d'installation des paquets ne sont pas
       # exécutés (chaîne d'approvisionnement, Sonar S6505).
-      - run: scripts/deps.sh install front
+      - run: scripts/dev/deps.sh install front
       # Couverture du job `test-front`, replacée au chemin attendu par front/sonar-project.properties.
       # L'artefact est limité à ce run et son empreinte est vérifiée.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

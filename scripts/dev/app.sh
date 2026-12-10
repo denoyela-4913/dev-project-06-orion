@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # But: lancer l'application sur le poste avec Docker seul, en une commande.
-# Usage: scripts/app.sh <start|stop|status|logs> [dev|staging]     (environnement par défaut: dev)
+# Usage: scripts/dev/app.sh <start|stop|status|logs> [dev|staging]     (environnement par défaut: dev)
 #   start   construit les images, démarre, attend que l'application réponde et affiche son adresse
 #   stop    arrête les conteneurs ; les données de staging (volumes) sont conservées
 # Cet environnement complet (Compose) convient à l'usage courant. Pour régler les ports ou lancer le back ou le front
-# seul : scripts/run_all.sh, run_back.sh, run_front.sh. Pour Kubernetes: scripts/deploy/helm-deploy.sh. Pour développer avec
+# seul : scripts/dev/run_all.sh, run_back.sh, run_front.sh. Pour Kubernetes: scripts/deploy/helm-deploy.sh. Pour développer avec
 # rechargement à chaud: voir le README.
 set -euo pipefail
 
@@ -17,7 +17,7 @@ case $env_name in
   staging) url=https://localhost:4443 ;;
   *) usage ;;
 esac
-compose="$(cd "$(dirname "$0")" && pwd)/compose.sh"
+compose="$(cd "$(dirname "$0")" && pwd)/../compose.sh"
 
 case $action in
   start)

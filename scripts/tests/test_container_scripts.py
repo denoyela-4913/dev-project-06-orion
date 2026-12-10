@@ -42,12 +42,12 @@ class ScriptCase(unittest.TestCase):
 class RunTests(ScriptCase):
     def test_bad_arguments_are_refused_before_any_action(self):
         for command in (
-            ("run_back.sh", "--port", "70000"),
-            ("run_back.sh", "--port", "abc"),
-            ("run_back.sh", "--port"),
-            ("run_front.sh", "--unknown"),
-            ("run_front.sh", "--api-url", "http://x", "--upstream", "back:8080"),
-            ("run_all.sh", "--front-port", "8080"),
+            ("dev/run_back.sh", "--port", "70000"),
+            ("dev/run_back.sh", "--port", "abc"),
+            ("dev/run_back.sh", "--port"),
+            ("dev/run_front.sh", "--unknown"),
+            ("dev/run_front.sh", "--api-url", "http://x", "--upstream", "back:8080"),
+            ("dev/run_all.sh", "--front-port", "8080"),
             ("qualite/ci_test.sh",),
             ("qualite/ci_test.sh", "database"),
         ):
@@ -57,25 +57,25 @@ class RunTests(ScriptCase):
                 self.assertEqual(self.calls(), "")
 
     def test_ports_and_extra_options_reach_the_container(self):
-        result = self.run_script("run_back.sh", "--port", "9090", "--env", "A=1", "--", "--memory", "1g")
+        result = self.run_script("dev/run_back.sh", "--port", "9090", "--env", "A=1", "--", "--memory", "1g")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--publish 127.0.0.1:9090:8080", self.calls())
         self.assertIn("--env A=1 --memory 1g microcrm-back:local", self.calls())
 
     def test_a_network_address_gets_a_warning_instead_of_a_link(self):
-        result = self.run_script("run_back.sh", "--bind", "192.0.2.10")
+        result = self.run_script("dev/run_back.sh", "--bind", "192.0.2.10")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("docker exec microcrm-back wget", self.calls())
         self.assertIn("sans chiffrement", result.stdout)
 
     def test_https_front_publishes_the_tls_port(self):
-        result = self.run_script("run_front.sh", "--https", "--port", "8443")
+        result = self.run_script("dev/run_front.sh", "--https", "--port", "8443")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--publish 127.0.0.1:8443:443 --env SITE_ADDRESS=localhost", self.calls())
 
     def test_an_existing_container_is_not_replaced(self):
         self.fake("docker")
-        result = self.run_script("run_back.sh")
+        result = self.run_script("dev/run_back.sh")
         self.assertEqual(result.returncode, 1)
         self.assertNotIn("docker run", self.calls())
         self.assertNotIn("docker rm", self.calls())
@@ -83,7 +83,7 @@ class RunTests(ScriptCase):
     def test_stop_leaves_a_foreign_container_alone(self):
         # Le conteneur existe mais n'a pas le label de ces scripts.
         self.fake("docker")
-        result = self.run_script("run_back.sh", "--stop", "--name", "someone-else")
+        result = self.run_script("dev/run_back.sh", "--stop", "--name", "someone-else")
         self.assertEqual(result.returncode, 1)
         self.assertNotIn("docker rm", self.calls())
 
@@ -100,7 +100,7 @@ class RunTests(ScriptCase):
             f'  "container inspect"*) exit 1 ;;\n'
             f"esac",
         )
-        result = self.run_script("run_all.sh")
+        result = self.run_script("dev/run_all.sh")
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("docker rm --force microcrm-back", self.calls())
 

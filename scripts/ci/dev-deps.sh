@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# But: job `dev-deps` (workflow « Scripts développeur ») : exécuter réellement scripts/deps.sh.
+# But: job `dev-deps` (workflow « Scripts développeur ») : exécuter réellement scripts/dev/deps.sh.
 # Fonctionnement: `install`, `outdated` puis `lock` sur le front et le back. `lock` ne doit rien modifier : un écart
 # signale un verrou en retard sur le projet. Les fichiers qu'il aurait réécrits sont laissés en place, à relire.
 # Usage: scripts/ci/dev-deps.sh     ou  scripts/ci_local.sh dev-deps       (Node, JDK 21 et Git requis)
@@ -16,7 +16,7 @@ unchanged || fail "des modifications sont en cours dans : ${locks[*]} (les commi
 
 for action in install outdated lock; do
   echo "--- deps.sh $action"
-  scripts/deps.sh "$action"
+  scripts/dev/deps.sh "$action"
   if ! unchanged; then
     git diff --stat -- "${locks[@]}"
     git diff -- "${locks[@]}" | head -80

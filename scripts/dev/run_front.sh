@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # But: lancer le front seul (Caddy) dans un conteneur Docker.
 # Fonctionnement: construit l'image si elle manque, lance le conteneur en arrière-plan, attend que le front réponde
-# et affiche son adresse. Pour le front et le back ensemble : scripts/run_all.sh.
-# Usage: scripts/run_front.sh [options] [-- options de `docker run`]
+# et affiche son adresse. Pour le front et le back ensemble : scripts/dev/run_all.sh.
+# Usage: scripts/dev/run_front.sh [options] [-- options de `docker run`]
 #   --port N            port du front sur le poste (défaut 4280)
 #   --bind ADRESSE      interface d'écoute (défaut 127.0.0.1)
 #   --name NOM          nom du conteneur (défaut microcrm-front)
@@ -15,8 +15,8 @@
 #   --network RÉSEAU    rattacher le conteneur à ce réseau Docker
 #   --env NOM=VALEUR    variable d'environnement (répétable)
 #   --stop              arrêter et supprimer le conteneur
-# Exemples: scripts/run_front.sh --port 8081 --api-url http://localhost:9090
-#           scripts/run_front.sh --https --port 8443
+# Exemples: scripts/dev/run_front.sh --port 8081 --api-url http://localhost:9090
+#           scripts/dev/run_front.sh --https --port 8443
 set -euo pipefail
 # shellcheck source=lib_run.sh
 . "$(dirname "$0")/lib_run.sh"

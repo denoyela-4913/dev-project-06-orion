@@ -30,7 +30,7 @@ Toute la CI sur le poste : `scripts/ci_local.sh all` ; sur GitHub, à la main : 
 cd back && ./gradlew clean build                     # unitaires, fonctionnels, Checkstyle, SpotBugs
 cd front && npx ng test --watch=false --coverage
 python3 -m unittest discover -s scripts/tests
-scripts/compose.sh dev up -d --build --wait && scripts/e2e.sh && scripts/compose.sh dev down
+scripts/compose.sh dev up -d --build --wait && scripts/dev/e2e.sh && scripts/compose.sh dev down
 ```
 
 Les tests de bout en bout n'ont besoin que de Docker : le navigateur est dans l'image de Playwright. En cas
