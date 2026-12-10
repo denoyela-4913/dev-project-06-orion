@@ -70,7 +70,7 @@ Les deux images écrivent en JSON sur la sortie standard (`docker logs`, `kubect
 - Limites : les noms et numéros de téléphone ne sont pas reconnus. En texte simple (poste de développement, ou
   `LOGGING_STRUCTURED_FORMAT_CONSOLE` vidée), **le back ne masque rien**.
 - Un journal qui précède cette version peut contenir des adresses.
-- Contrôle : `scripts/check_logs.sh`, lancé par `compose-test` dans les trois environnements.
+- Contrôle : `scripts/essais/check_logs.sh`, lancé par `compose-test` dans les trois environnements.
 
 ### Santé
 
@@ -184,11 +184,11 @@ fusionné), avec les valeurs de production :
 |---|---|
 | installation de `0.2.2`, puis mise à niveau vers les empreintes de `0.2.4` par `deploy.sh` | sauvegarde faite, données conservées |
 | `rollback.sh` vers la version précédente | images `0.2.2` rétablies, test de déploiement réussi, données écrites avant et après la montée présentes |
-| `test_recovery.sh production` : restauration, version qui ne démarre pas, version qui échoue au test | réussis, `0.2.4` en place à la fin |
+| `essai_reprise.sh production` : restauration, version qui ne démarre pas, version qui échoue au test | réussis, `0.2.4` en place à la fin |
 | `deploy_demo.sh` (la méthode de `promote.yml`) sur cette production installée | **échec** : `namespaces "microcrm-production" already exists` |
 
 Aucune des deux versions ne modifie le schéma de la base : un retour arrière après un changement de schéma n'a pas
-été essayé. Le retour arrière du **staging** est éprouvé à chaque run avec staging (`test_recovery.sh`).
+été essayé. Le retour arrière du **staging** est éprouvé à chaque run avec staging (`essai_reprise.sh`).
 
 ### Raccourcis sur minikube, et essai (27/11/2026)
 
@@ -282,7 +282,7 @@ Les jobs `staging` (dev puis staging) et le workflow de production créent chacu
 et lancent `scripts/deploy_demo.sh` (le job `staging` passe par `scripts/ci/staging.sh`) : pour chaque
 environnement, `terraform apply`, contrôle que les pods désignent les empreintes attendues quand elles sont fournies,
 test de déploiement par port-forward, puis `terraform destroy`.
-Sur staging, `scripts/test_recovery.sh` éprouve en plus la sauvegarde et la restauration, l'annulation d'une version
+Sur staging, `scripts/essais/essai_reprise.sh` éprouve en plus la sauvegarde et la restauration, l'annulation d'une version
 qui ne démarre pas et le retour arrière d'une version qui échoue au test. Sur une PR, les images du run sont
 chargées dans le cluster : **le déploiement par empreinte ne s'exécute que sur `main`**.
 

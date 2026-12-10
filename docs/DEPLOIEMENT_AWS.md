@@ -44,7 +44,7 @@ Depuis un poste (mêmes gestes, après `aws login`) :
 scripts/aws/production_aws.sh start            # version « Latest » ; SKIP_STAGING_CHECK=1 pour une version non répétée
 scripts/aws/production_aws.sh status
 scripts/aws/production_aws.sh stop             # sauvegarde puis détruit
-scripts/essai_sauvegarde.sh                    # sauvegarde et restauration, sans AWS (Docker)
+scripts/essais/essai_sauvegarde.sh                    # sauvegarde et restauration, sans AWS (Docker)
 ```
 
 Avec un ELK dans le réseau de la production, le détruire avant `stop` (`elk_aws.sh report` puis `destroy production`).

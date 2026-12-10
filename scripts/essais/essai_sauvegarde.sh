@@ -4,11 +4,11 @@
 # Fonctionnement: lance la version publiée en configuration de production, saisit une donnée, sauvegarde, détruit la
 # base, repart de zéro, restaure et retrouve la donnée. La commande `aws` est remplacée : les « objets S3 » sont des
 # fichiers d'un dossier temporaire. Ne prouve ni les droits S3, ni l'expiration, ni la recréation de la machine.
-# Usage: scripts/essai_sauvegarde.sh [version]      (défaut : la version « Latest » des releases)
+# Usage: scripts/essais/essai_sauvegarde.sh [version]      (défaut : la version « Latest » des releases)
 # Paramètres: HTTPS_PORT (défaut 4543), HTTP_PORT (défaut 4580). Prérequis : Docker, gh connecté, curl, openssl.
 set -euo pipefail
 
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 version=${1:-$(gh release view --json tagName --jq .tagName)}
 https_port=${HTTPS_PORT:-4543}
 url="https://localhost:$https_port"

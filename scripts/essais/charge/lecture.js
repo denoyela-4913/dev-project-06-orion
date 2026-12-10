@@ -2,7 +2,7 @@
 // et décider d'un HPA. Lecture seule: le test se rejoue sans nettoyage.
 // Paramètres (variables d'environnement k6): BASE (URL du front), VUS (utilisateurs simultanés), DUREE (ex. 2m),
 // PAUSE (secondes entre deux requêtes d'un utilisateur), PERSONNES et ORGANISATIONS (taille du jeu de données de
-// scripts/charge/remplir.sql; 0 = base vide, seules les listes et la page d'accueil sont lues).
+// scripts/essais/charge/remplir.sql; 0 = base vide, seules les listes et la page d'accueil sont lues).
 // Mélange avec données: 20 % page d'une liste de personnes, 15 % page d'organisations, 20 % une personne, 15 % ses
 // organisations, 10 % les personnes d'une organisation, 10 % recherche par adresse, 10 % page d'accueil.
 // Mélange sans données: 60 % liste des organisations, 25 % liste des personnes, 15 % page d'accueil.

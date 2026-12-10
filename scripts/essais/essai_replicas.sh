@@ -8,7 +8,7 @@
 #   4. mise à jour (rollout restart) du back: aucune requête échouée pendant la mise à jour.
 # Les requêtes partent d'un pod du front, vers le service du back: elles sont réparties entre les instances prêtes, ce
 # qu'un port-forward (collé à un seul pod) ne montre pas.
-# Usage: scripts/test_replicas.sh <espace de noms> [release]
+# Usage: scripts/essais/essai_replicas.sh <espace de noms> [release]
 set -euo pipefail
 
 [[ $# -ge 1 ]] || { echo "Usage: $0 <espace de noms> [release]" >&2; exit 2; }
