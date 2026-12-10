@@ -19,6 +19,8 @@ microcrm_back_digest: ""
 # Seau S3 des sauvegardes.
 microcrm_bucket: ""
 microcrm_region: eu-north-1
+# Sujet SNS de l'alerte d'échéance (production éphémère). Vide : pas d'alerte.
+microcrm_alert_topic: ""
 # Reprises des téléchargements : au premier déploiement AWS (01/12/2026), le magasin snap ne répondait qu'une fois
 # sur deux. Nombre d'essais borné : une panne durable doit rester un échec.
 download_retries: 8

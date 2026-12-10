@@ -47,15 +47,15 @@ run "rien_n_est_ouvert_et_tout_est_chiffre" {
   }
   assert {
     condition = alltrue([
-      aws_s3_bucket_public_access_block.backups.block_public_acls,
-      aws_s3_bucket_public_access_block.backups.block_public_policy,
-      aws_s3_bucket_public_access_block.backups.ignore_public_acls,
-      aws_s3_bucket_public_access_block.backups.restrict_public_buckets,
+      aws_s3_bucket_public_access_block.backups[0].block_public_acls,
+      aws_s3_bucket_public_access_block.backups[0].block_public_policy,
+      aws_s3_bucket_public_access_block.backups[0].ignore_public_acls,
+      aws_s3_bucket_public_access_block.backups[0].restrict_public_buckets,
     ])
     error_message = "les sauvegardes ne doivent jamais être publiques"
   }
   assert {
-    condition     = aws_s3_bucket_versioning.backups.versioning_configuration[0].status == "Enabled"
+    condition     = aws_s3_bucket_versioning.backups[0].versioning_configuration[0].status == "Enabled"
     error_message = "versionnage des sauvegardes"
   }
   assert {
@@ -66,9 +66,9 @@ run "rien_n_est_ouvert_et_tout_est_chiffre" {
 
 run "le_budget_voit_la_depense_meme_couverte_par_des_credits" {
   assert {
-    condition = (length(aws_budgets_budget.monthly.cost_types) == 1
-      && !aws_budgets_budget.monthly.cost_types[0].include_credit
-    && !aws_budgets_budget.monthly.cost_types[0].include_refund)
+    condition = (length(aws_budgets_budget.monthly[0].cost_types) == 1
+      && !aws_budgets_budget.monthly[0].cost_types[0].include_credit
+    && !aws_budgets_budget.monthly[0].cost_types[0].include_refund)
     error_message = "crédits et remboursements déduits : l'alerte ne partirait pas tant qu'ils couvrent la dépense"
   }
 }
@@ -142,4 +142,25 @@ run "une_instance_arm_est_refusee" {
     instance_type = "t4g.small"
   }
   expect_failures = [var.instance_type]
+}
+
+run "un_seau_et_des_alertes_permanents_ne_sont_pas_recrees" {
+  variables {
+    alert_email     = ""
+    backup_bucket   = "exemple-permanent"
+    alert_topic_arn = "arn:aws:sns:eu-north-1:000000000000:exemple-permanent"
+  }
+  assert {
+    condition = (length(aws_s3_bucket.backups) == 0 && length(aws_sns_topic.alerts) == 0
+    && length(aws_sns_topic_subscription.email) == 0 && length(aws_budgets_budget.monthly) == 0)
+    error_message = "rien de permanent ne doit être créé par la pile jetable"
+  }
+  assert {
+    condition     = output.backup_bucket == "exemple-permanent"
+    error_message = "la machine doit sauvegarder dans le seau permanent"
+  }
+  assert {
+    condition     = length(aws_iam_role_policy.alerts) == 1
+    error_message = "la machine doit pouvoir envoyer l'alerte d'échéance"
+  }
 }

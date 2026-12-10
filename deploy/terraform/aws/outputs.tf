@@ -3,7 +3,12 @@ output "instance_id" {
 }
 
 output "backup_bucket" {
-  value = aws_s3_bucket.backups.bucket
+  value = local.backup_bucket
+}
+
+output "alert_topic" {
+  description = "Sujet permanent des alertes, vide pour une pile qui a le sien (la machine n'envoie alors rien)."
+  value       = var.alert_topic_arn
 }
 
 output "url" {

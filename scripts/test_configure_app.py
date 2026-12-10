@@ -11,12 +11,14 @@ SCRIPT = Path(__file__).resolve().parent / "aws" / "configure_app.sh"
 FRONT = "sha256:" + "a" * 64
 BACK = "sha256:" + "b" * 64
 TERRAFORM = """#!/bin/sh
+echo "$@" >>"$SEEN/appels-terraform"
 case "$*" in
   *instance_id) printf i-0123456789abcdef0 ;;
   *backup_bucket) printf exemple-sauvegardes ;;
   *transfer_bucket) printf exemple-ansible ;;
   *region) printf eu-north-1 ;;
   *url) printf https://localhost:4444 ;;
+  *alert_topic) [ -n "$TOPIC" ] || exit 1; printf "$TOPIC" ;;
   *) exit 1 ;;
 esac
 """
@@ -66,6 +68,13 @@ class ConfigureApp(unittest.TestCase):
                          "microcrm_image_prefix=ghcr.io/exemple/depot/", "microcrm_bucket=exemple-sauvegardes",
                          "microcrm_public_url=https://localhost:4444"):
             self.assertIn(expected, arguments)
+
+    def test_un_etat_distant_est_lu_dans_son_dossier_sans_fichier_d_etat(self):
+        result = self.run_script(FRONT, BACK, TF_DIR="/exemple/aws-production", TOPIC="sujet-exemple")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("-chdir=/exemple/aws-production output -raw instance_id", self.seen("appels-terraform"))
+        self.assertNotIn("-state=", self.seen("appels-terraform"))
+        self.assertIn("microcrm_alert_topic=sujet-exemple", self.seen("arguments"))
 
     def test_une_etiquette_est_refusee_avant_tout(self):
         result = self.run_script(FRONT, "latest")

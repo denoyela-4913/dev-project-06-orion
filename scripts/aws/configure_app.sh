@@ -8,13 +8,16 @@
 # Les empreintes sont celles du fichier images-digests.env de la version voulue. Rejouable : un second passage ne change
 # rien. Sur une production en service, une nouvelle version se déploie par `microcrm deploy` (sauvegarde et retour
 # arrière), pas par ce script.
-# Paramètres: TF_STATE (défaut : deploy/terraform/aws/terraform.tfstate), IMAGE_PREFIX (défaut : le dépôt de `gh`),
+# Paramètres: TF_STATE (défaut : deploy/terraform/aws/terraform.tfstate), TF_DIR (dossier d'une pile dont l'état est
+# distant, comme deploy/terraform/aws-production : TF_STATE ne sert alors pas), IMAGE_PREFIX (défaut : le dépôt de `gh`),
 # ANSIBLE_VENV (défaut : ~/.cache/orion-ansible, installé par scripts/aws/install_ansible.sh).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-tf_dir="$root/deploy/terraform/aws"
-state=${TF_STATE:-$tf_dir/terraform.tfstate}
+tf_dir=${TF_DIR:-$root/deploy/terraform/aws}
+# Une pile à état distant (TF_DIR) lit son état par son backend : pas de fichier à désigner.
+state_option=()
+if [[ -z "${TF_DIR:-}" ]]; then state_option=(-state="${TF_STATE:-$tf_dir/terraform.tfstate}"); fi
 venv=${ANSIBLE_VENV:-$HOME/.cache/orion-ansible}
 
 fail() {
@@ -37,13 +40,15 @@ if [[ -z "$prefix" ]]; then
   prefix="ghcr.io/${repository,,}/"
 fi
 
-output() { terraform -chdir="$tf_dir" output -state="$state" -raw "$1" || fail "sortie Terraform « $1 » absente : terraform apply d'abord"; }
+output() { terraform -chdir="$tf_dir" output "${state_option[@]}" -raw "$1" || fail "sortie Terraform « $1 » absente : terraform apply d'abord"; }
 
 instance=$(output instance_id)
 bucket=$(output backup_bucket)
 transfer=$(output transfer_bucket)
 region=$(output region)
 url=$(output url)
+# Vide ou absent : la pile a son propre sujet d'alerte, la machine n'envoie pas d'alerte d'échéance.
+alert_topic=$(terraform -chdir="$tf_dir" output "${state_option[@]}" -raw alert_topic 2>/dev/null) || alert_topic=""
 
 # L'inventaire ne contient que l'instance : il n'est pas gardé, l'état Terraform reste la seule source.
 inventory=$(mktemp)
@@ -65,4 +70,5 @@ INVENTAIRE
 cd "$root/deploy/ansible"
 ansible-playbook -i "$inventory" application.yml \
   -e "microcrm_front_digest=$front" -e "microcrm_back_digest=$back" -e "microcrm_image_prefix=$prefix" \
-  -e "microcrm_bucket=$bucket" -e "microcrm_region=$region" -e "microcrm_public_url=$url" "$@"
+  -e "microcrm_bucket=$bucket" -e "microcrm_region=$region" -e "microcrm_public_url=$url" \
+  -e "microcrm_alert_topic=$alert_topic" "$@"
