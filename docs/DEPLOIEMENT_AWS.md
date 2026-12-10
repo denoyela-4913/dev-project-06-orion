@@ -95,6 +95,10 @@ scripts/aws/staging_aws.sh all                 # tout le cycle (KEEP=1 pour gard
    et le back tournent avec les empreintes de cette release, nouveau test, puis contrôle que la donnée est toujours là ;
 4. destruction, compartiment des sauvegardes compris, et contrôle qu'il ne reste rien.
 
+**Un seul staging à la fois**, car le poste et la CI utilisent les mêmes noms : avant de créer, le script refuse si un
+cycle `staging-aws` tourne en CI, ou si un staging existe déjà sans être dans son état Terraform. Reste une fenêtre de
+quelques secondes si les deux démarrent ensemble.
+
 Ressources nommées `microcrm-staging`, état Terraform à part (`staging.tfstate`, à conserver tant que le staging
 existe) : la production n'est pas touchée. Traces à l'écran et dans `logs/staging-aws/` : un journal par lancement
 (`.log`, numéro de compte masqué) et la sortie de Terraform à part (`.terraform.log`). L'adresse des alertes vient de
