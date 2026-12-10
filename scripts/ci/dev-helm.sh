@@ -61,10 +61,10 @@ revision_of() {
 for env_name in dev staging; do
   namespace=microcrm-$env_name
   echo "--- $env_name : installation"
-  refuses "Rien à mettre à jour" env SKIP_BUILD=1 "scripts/upgrade-$env_name.sh"
-  "scripts/install-$env_name.sh"
+  refuses "Rien à mettre à jour" env SKIP_BUILD=1 "scripts/deploy/upgrade-$env_name.sh"
+  "scripts/deploy/install-$env_name.sh"
   first=$(image_of "$namespace")
-  refuses "Déjà installé" env SKIP_BUILD=1 "scripts/install-$env_name.sh"
+  refuses "Déjà installé" env SKIP_BUILD=1 "scripts/deploy/install-$env_name.sh"
   state=$(scripts/deploy/helm-deploy.sh status "$env_name")
   grep -q 'STATUS: deployed' <<<"$state" || fail "status ne montre pas une release déployée : $state"
   grep -q 'pod/microcrm-back' <<<"$state" || fail "status ne montre pas le pod du back"
@@ -79,7 +79,7 @@ for env_name in dev staging; do
 
   echo "--- $env_name : mise à niveau"
   # Un autre label change l'identité des images, donc leur étiquette, sans toucher au code.
-  IMAGE_REVISION="essai-mise-a-niveau-$$" "scripts/upgrade-$env_name.sh"
+  IMAGE_REVISION="essai-mise-a-niveau-$$" "scripts/deploy/upgrade-$env_name.sh"
   second=$(image_of "$namespace")
   [[ $second != "$first" ]] || fail "la mise à niveau n'a pas remplacé l'image ($first)"
   [[ $(revision_of "$namespace") == 2 ]] || fail "révision Helm attendue : 2"
