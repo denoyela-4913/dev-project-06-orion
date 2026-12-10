@@ -1,0 +1,89 @@
+# Fin d'une session de la production AWS (ouverte par promote.yml ou depuis un poste) : sauvegarde, puis destruction.
+# Toutes les heures, agit seulement si l'échéance est passée ; à la main, arrête tout de suite, ou reporte l'échéance.
+# Sauvegarde en échec : rien n'est détruit et ce workflow échoue à chaque passage, jusqu'à ce que quelqu'un intervienne.
+# GitHub peut retarder les tâches planifiées, et les suspend après 60 jours sans activité du dépôt : la machine envoie
+# aussi elle-même une alerte quand elle dépasse son échéance (`microcrm check-expiry`).
+name: Arrêt de la production AWS
+
+on:
+  schedule:
+    - cron: '17 * * * *' # une minute quelconque : l'heure pile est retardée
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "stop : sauvegarder et détruire ; extend : reporter l'échéance ; status : ne rien changer"
+        type: choice
+        options: [stop, extend, status]
+        default: stop
+      hours:
+        description: "Pour extend : nouvelle durée à partir de maintenant, en heures (1 à 168)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  stop:
+    if: vars.PRODUCTION_AWS == 'true'
+    runs-on: ubuntu-26.04 # cf. justification dans ci.yml
+    timeout-minutes: 30
+    environment: production-aws
+    permissions:
+      contents: write # commenter le commit (notification)
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+      AWS_ROLE_SESSION_SECONDS: ${{ vars.AWS_ROLE_SESSION_SECONDS }}
+      # Passés par l'environnement, jamais écrits dans la commande : une saisie ne doit pas être interprétée.
+      ACTION: ${{ inputs.action || 'expire' }}
+      HOURS: ${{ inputs.hours }}
+    steps:
+      - name: Secret et variable de l'environnement
+        run: |
+          [[ "$AWS_ROLE_ARN" =~ ^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$ ]] ||
+            { echo "::error::secret d'environnement AWS_ROLE_ARN absent ou invalide (deploy/terraform/aws-ci, état de production)"; exit 1; }
+          [[ "$AWS_ROLE_SESSION_SECONDS" =~ ^[0-9]+$ ]] ||
+            { echo "::error::variable de dépôt AWS_ROLE_SESSION_SECONDS absente ou invalide"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+      # Absent de l'image du runner. Version et empreinte épinglées : le .deb vient d'un seau AWS, sans signature à vérifier.
+      - name: Installer le greffon Session Manager
+        run: |
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 --silent --show-error --fail --location -o /tmp/ssm-plugin.deb \
+            https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.896.0/ubuntu_64bit/session-manager-plugin.deb
+          echo "53f51fcc67314a4bf85888a38a3967cd41f8d0f28a60a9469a63acf935ba713e  /tmp/ssm-plugin.deb" | sha256sum --check
+          sudo dpkg -i /tmp/ssm-plugin.deb
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          role-duration-seconds: ${{ env.AWS_ROLE_SESSION_SECONDS }}
+          aws-region: eu-north-1
+          role-session-name: production-${{ github.run_id }}
+      - name: Appliquer l'action demandée
+        run: |
+          case "$ACTION" in
+            extend) scripts/aws/production_aws.sh extend "$HOURS" ;;
+            expire | stop | status) scripts/aws/production_aws.sh "$ACTION" ;;
+            *) echo "::error::action inconnue"; exit 2 ;;
+          esac
+      - name: Notifier le résultat
+        if: failure() || inputs.action == 'stop'
+        env:
+          STATUS: ${{ job.status }}
+          NOTIFY_COMMIT: "1"
+          NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          status=failure
+          if [[ "$STATUS" = "success" ]]; then status=success; fi
+          scripts/notify.sh "$status" "arrêt de la production AWS ($ACTION)"

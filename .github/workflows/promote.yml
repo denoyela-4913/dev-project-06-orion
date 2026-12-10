@@ -1,14 +1,14 @@
-# Passage en production : se déclenche quand le statut d'une pré-version devient « release » (page de la release,
-# ou `gh release edit vX.Y.Z --prerelease=false --latest`). Rien n'est reconstruit : les images sont désignées par
-# les empreintes jointes à la release (images-digests.env), celles que le staging a validées.
-# La pré-version créée par ci.yml ne déclenche pas ce workflow : `released` ne concerne pas les pré-versions, et
-# GitHub ne déclenche aucun workflow pour ce qui est fait avec le jeton d'un workflow. Le passage en production
-# reste donc un geste humain.
-# Limite (essai du 27/11) : ce workflow installe sur un cluster neuf (deploy_demo.sh, état Terraform temporaire). Il
-# ne sait pas mettre à niveau une production existante, et ne fait ni sauvegarde ni retour arrière après un test en
-# échec : scripts/deploy.sh le fait (docs/DEPLOIEMENT.md, §6). À corriger avec le choix d'un hébergement.
-# La « production » est ici un cluster kind jetable : aucun hébergement n'est choisi. Un
-# échec ne rend pas à la release son statut de pré-version : il est signalé par la notification.
+# Passage en production : quand le statut d'une pré-version devient « release » (page de la release, ou
+# `gh release edit vX.Y.Z --prerelease=false --latest`), ouvre une session de la production AWS avec cette version.
+# Rien n'est reconstruit : les images sont désignées par les empreintes jointes à la release (images-digests.env).
+# La pré-version créée par ci.yml ne déclenche pas ce workflow : `released` ne concerne pas les pré-versions, et GitHub
+# ne déclenche aucun workflow pour ce qui est fait avec le jeton d'un workflow. Le passage en production reste un geste
+# humain : c'est la validation (pas de relecteur sur l'environnement, qui bloquerait aussi l'arrêt automatique).
+# La production est ÉPHÉMÈRE et FACTURÉE : production-aws-stop.yml la sauvegarde et la détruit à l'échéance
+# (PRODUCTION_DUREE_HEURES, 24 h). Pendant une session, une nouvelle release met la machine à niveau.
+# La version doit avoir réussi le staging AWS (statut `staging-aws` sur son commit, posé par scripts/aws/staging_aws.sh).
+# À définir une fois (docs/DEPLOIEMENT_AWS.md) : variable de dépôt PRODUCTION_AWS=true, environnement `production-aws`
+# (limité à `main` et aux tags `v*`) avec le secret AWS_ROLE_ARN du rôle de production.
 name: Passage en production
 
 on:
@@ -24,51 +24,62 @@ concurrency:
 
 jobs:
   production:
+    # Sans AWS installé (fork, compte pas encore préparé), rien n'est tenté.
+    if: vars.PRODUCTION_AWS == 'true'
     runs-on: ubuntu-26.04 # cf. justification dans ci.yml
-    timeout-minutes: 20
+    timeout-minutes: 40
+    environment: production-aws
     permissions:
       # `write` pour commenter le commit (notification).
       contents: write
+      id-token: write # demander le jeton OIDC
+      statuses: read # résultat du staging AWS
     env:
       TAG: ${{ github.event.release.tag_name }}
       GH_TOKEN: ${{ github.token }}
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+      AWS_ROLE_SESSION_SECONDS: ${{ vars.AWS_ROLE_SESSION_SECONDS }}
+      PRODUCTION_DUREE_HEURES: ${{ vars.PRODUCTION_DUREE_HEURES || '24' }}
     steps:
       - name: Vérifier le nom de la version
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version attendue : vX.Y.Z"; exit 1; }
-      # Le code du tag : chart et scripts de la version déployée.
+      - name: Secret et variable de l'environnement
+        run: |
+          [[ "$AWS_ROLE_ARN" =~ ^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$ ]] ||
+            { echo "::error::secret d'environnement AWS_ROLE_ARN absent ou invalide (deploy/terraform/aws-ci, état de production)"; exit 1; }
+          [[ "$AWS_ROLE_SESSION_SECONDS" =~ ^[0-9]+$ ]] ||
+            { echo "::error::variable de dépôt AWS_ROLE_SESSION_SECONDS absente ou invalide"; exit 1; }
+      # Le code du tag : Terraform, Ansible et scripts de la version déployée.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.release.tag_name }}
-      # Une release sans ce fichier n'est pas passée par le staging : elle n'est pas déployée.
-      - name: Lire les empreintes validées en staging
-        id: digests
-        run: |
-          gh release download "$TAG" --pattern images-digests.env
-          for target in front back; do
-            digest=$(sed -n "s/^$target=//p" images-digests.env)
-            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::empreinte absente pour $target"; exit 1; }
-            echo "$target=$digest" >> "$GITHUB_OUTPUT"
-          done
-      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
-        with:
-          version: v4.3.2
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.2
           terraform_wrapper: false
-      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+      # Absent de l'image du runner. Version et empreinte épinglées : le .deb vient d'un seau AWS, sans signature à vérifier.
+      - name: Installer le greffon Session Manager
+        run: |
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 --silent --show-error --fail --location -o /tmp/ssm-plugin.deb \
+            https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.896.0/ubuntu_64bit/session-manager-plugin.deb
+          echo "53f51fcc67314a4bf85888a38a3967cd41f8d0f28a60a9469a63acf935ba713e  /tmp/ssm-plugin.deb" | sha256sum --check
+          sudo dpkg -i /tmp/ssm-plugin.deb
+      - name: Installer Ansible (versions de deploy/ansible/requirements.txt)
+        run: scripts/aws/install_ansible.sh
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-          version: v0.33.0
-          node_image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
-          cluster_name: orion
-      - name: Déployer et vérifier la production
-        env:
-          ENVIRONMENTS: production
-          BACK_DIGEST: ${{ steps.digests.outputs.back }}
-          FRONT_DIGEST: ${{ steps.digests.outputs.front }}
-          KUBE_CONTEXT: kind-orion
-        run: scripts/deploy_demo.sh "${TAG#v}" "ghcr.io/${GITHUB_REPOSITORY,,}/"
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          role-duration-seconds: ${{ env.AWS_ROLE_SESSION_SECONDS }}
+          aws-region: eu-north-1
+          role-session-name: production-${{ github.run_id }}
+      - name: Ouvrir la session de production
+        run: scripts/aws/production_aws.sh start "$TAG"
+      # Une ouverture ratée ou annulée ne doit pas laisser une machine facturée. Une session ouverte est conservée.
+      - name: Abandonner une ouverture ratée
+        if: (failure() || cancelled()) && steps.aws.outcome == 'success'
+        run: scripts/aws/production_aws.sh abandon
       - name: Notifier le résultat
         if: ${{ !cancelled() }}
         env:
@@ -80,4 +91,4 @@ jobs:
           status=failure
           if [[ "$STATUS" = "success" ]]; then status=success; fi
           # Le commit commenté est celui de la version, pas celui de la branche par défaut.
-          GITHUB_SHA=$(git rev-parse HEAD) scripts/notify.sh "$status" "production, version $TAG"
+          GITHUB_SHA=$(git rev-parse HEAD) scripts/notify.sh "$status" "production AWS, version $TAG"
