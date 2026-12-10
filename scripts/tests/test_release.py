@@ -1,4 +1,4 @@
-"""Tests de release.py. Lancement: python3 -m unittest discover -s scripts"""
+"""Tests de release.py. Lancement: python3 -m unittest discover -s scripts/tests"""
 import contextlib
 import io
 import subprocess
@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import _chemins  # noqa: F401 (rend les modules de scripts/ importables)
 import release
 
 

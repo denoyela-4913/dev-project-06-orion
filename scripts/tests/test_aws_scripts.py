@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-AWS_DIR = Path(__file__).resolve().parent / "aws"
+AWS_DIR = Path(__file__).resolve().parent.parent / "aws"
 FAKE = """#!/bin/sh
 echo "$*" >> "$CALLS"
 case "$1 $2" in

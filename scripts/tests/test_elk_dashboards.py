@@ -5,9 +5,10 @@ import re
 import unittest
 from pathlib import Path
 
+import _chemins  # noqa: F401 (rend les modules de scripts/ importables)
 import elk_dashboards as dashboards
 
-ELASTIC = Path(__file__).resolve().parent.parent / "deploy" / "elk" / "elasticsearch"
+ELASTIC = Path(__file__).resolve().parents[2] / "deploy" / "elk" / "elasticsearch"
 
 
 def fields(properties, prefix=""):

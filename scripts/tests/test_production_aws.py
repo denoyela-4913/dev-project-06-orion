@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent / "aws" / "production_aws.sh"
+SCRIPT = Path(__file__).resolve().parent.parent / "aws" / "production_aws.sh"
 
 # Par défaut : une machine en marche, une session ouverte jusqu'en 2286, pas d'ELK.
 FAKES = """

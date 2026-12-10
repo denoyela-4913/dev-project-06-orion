@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent / "aws" / "configure_app.sh"
+SCRIPT = Path(__file__).resolve().parent.parent / "aws" / "configure_app.sh"
 FRONT = "sha256:" + "a" * 64
 BACK = "sha256:" + "b" * 64
 TERRAFORM = """#!/bin/sh

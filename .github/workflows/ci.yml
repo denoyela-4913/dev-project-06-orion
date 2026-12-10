@@ -12,7 +12,7 @@ name: CI
 # RÈGLE : un job rejouable sur un poste porte le nom de son script. Le job `<nom>` lance scripts/ci/<nom>.sh, et
 # `scripts/ci_local.sh <nom>` lance le même. Ce fichier dit QUAND et OÙ (déclencheurs, dépendances, outils et leurs
 # versions, artefacts, droits, secrets) ; les scripts disent QUOI. Un contrôle s'ajoute dans le script, pas ici
-# (scripts/test_ci_scripts.py vérifie la correspondance des noms). Hors règle, car liés à des services, des droits
+# (scripts/tests/test_ci_scripts.py vérifie la correspondance des noms). Hors règle, car liés à des services, des droits
 # ou des résultats propres à GitHub : sonar-*, candidate, release, notify.
 
 # push + pull_request, sans filtre de branche : équivalent du comportement par

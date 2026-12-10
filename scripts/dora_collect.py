@@ -49,7 +49,7 @@ def github_items(path, key):
     return [json.loads(line) for line in out.splitlines()]
 
 
-# --- Calculs (sans accès extérieur, éprouvés par scripts/test_dora.py) ---
+# --- Calculs (sans accès extérieur, éprouvés par scripts/tests/test_dora.py) ---
 
 def production_deployments(runs):
     return [{"environment": "production", "at": run["updated_at"], "commit": run["head_sha"],

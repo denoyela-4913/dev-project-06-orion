@@ -2,6 +2,7 @@
 
 import unittest
 
+import _chemins  # noqa: F401 (rend les modules de scripts/ importables)
 import dora_collect as dora
 
 
@@ -91,7 +92,7 @@ class DocumentTests(unittest.TestCase):
         import json
         from pathlib import Path
 
-        allowed = set(json.loads((Path(__file__).resolve().parent.parent / "deploy/elk/elasticsearch/index-dora.json")
+        allowed = set(json.loads((Path(__file__).resolve().parents[2] / "deploy/elk/elasticsearch/index-dora.json")
                                  .read_text())["mappings"]["properties"])
         deployments = [deployment("2026-01-01T00:00:00Z", version="v1", attempt=1),
                        deployment("2026-01-01T01:00:00Z", attempt=2)]

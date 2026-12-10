@@ -8,7 +8,7 @@ import re
 import unittest
 from pathlib import Path
 
-DEPLOY = Path(__file__).resolve().parent.parent / "deploy"
+DEPLOY = Path(__file__).resolve().parents[2] / "deploy"
 ROLES = DEPLOY / "ansible" / "roles"
 MODE = re.compile(r'^\s*mode:\s*"?0?[0-7]{2}([0-7])"?(.*)$')
 

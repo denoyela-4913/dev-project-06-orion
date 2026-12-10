@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent / "aws" / "elk_aws.sh"
+SCRIPT = Path(__file__).resolve().parent.parent / "aws" / "elk_aws.sh"
 LOG = '#!/bin/sh\necho "{name} $*" >>"$SEEN/appels"\n'
 TERRAFORM = LOG.format(name="terraform") + 'exit "${TERRAFORM_STATUS:-0}"\n'
 ANSIBLE = LOG.format(name="ansible-playbook") + 'echo "cles=${AWS_ACCESS_KEY_ID:-aucune}" >>"$SEEN/appels"\n'
