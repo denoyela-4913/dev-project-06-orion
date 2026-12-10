@@ -1,0 +1,36 @@
+# Filebeat seul, sur la machine de l'application : il envoie les journaux de ses conteneurs à un ELK d'une autre machine
+# (deploy/ansible/journaux.yml). Mêmes image et réglages que le service filebeat de compose.yaml (vérifié par
+# scripts/test_elk_agent.py). La clé privée certs/filebeat/node.key est créée sur cette machine et n'en sort pas.
+name: microcrm-journaux
+
+services:
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:9.5.7@sha256:6249b9ebe009870253817e73276ada580751aba41844bbb7923f9b764d3e94ad
+    restart: unless-stopped
+    user: root
+    command: ["--strict.perms=false"]
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [DAC_READ_SEARCH]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+      - /usr/share/filebeat/logs
+    # Le certificat de Logstash porte le nom « logstash » : l'adresse de la machine d'ELK lui est associée ici.
+    extra_hosts:
+      - "logstash:${ELK_ADDRESS:?adresse de la machine d'ELK}"
+    volumes:
+      - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./certs/filebeat:/usr/share/filebeat/certs:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - filebeat-data:/usr/share/filebeat/data
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "filebeat", "--strict.perms=false", "test", "config"]
+      interval: 30s
+      timeout: 20s
+      retries: 5
+
+volumes:
+  filebeat-data:
