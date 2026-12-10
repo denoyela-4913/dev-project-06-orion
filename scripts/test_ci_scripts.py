@@ -190,5 +190,15 @@ esac''')
         self.assertNotIn("npm", self.calls())
 
 
+class StagingAwsTriggerTests(unittest.TestCase):
+    def test_a_change_to_the_aws_scripts_triggers_the_aws_staging(self):
+        # Le workflow exécute ces scripts : sans eux dans le filtre, leur changement ne serait répété sur AWS qu'à la main.
+        workflow = (SCRIPTS.parent / ".github" / "workflows" / "staging-aws.yml").read_text()
+        filters = re.findall(r"^    paths: \[(.*)\]$", workflow, flags=re.M)
+        self.assertEqual(len(filters), 2, "un filtre pour la PR et un pour main")
+        for paths in filters:
+            self.assertEqual(paths, "'deploy/**', 'scripts/aws/**'")
+
+
 if __name__ == "__main__":
     unittest.main()

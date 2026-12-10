@@ -157,13 +157,12 @@ l'alerte de budget. Un cycle réussi se termine par « plus aucune ressource du 
 
 **Déclenchement.** Le workflow est à part du pipeline normal (`ci.yml`) : il ne le ralentit pas. Il part :
 - **à la main** (bouton « Run workflow » de l'onglet Actions, ou `gh workflow run staging-aws.yml`) : cycle complet ;
-- **à la fusion sur `main` d'un changement de `deploy/**`** : cycle complet, après l'approbation du relecteur de
+- **à la fusion sur `main` d'un changement de `deploy/**` ou `scripts/aws/**`** : cycle complet, après l'approbation du relecteur de
   l'environnement `staging-aws` (ressources facturées pendant environ 5 minutes) ;
-- **sur une PR du dépôt qui change `deploy/**`** : `plan` seulement (ne crée rien), avec le rôle en lecture seule, sans
+- **sur une PR du dépôt qui change l'un de ces dossiers** : `plan` seulement (ne crée rien), avec le rôle en lecture seule, sans
   approbation. Pas pour les PR de fork : GitHub ne leur donne pas de jeton OIDC.
 
-Rien ne part pour un changement hors de `deploy/**` (le script `scripts/aws/staging_aws.sh` lui-même n'y est pas : après l'avoir
-modifié, lancer à la main).
+Rien ne part pour un changement hors de ces deux dossiers.
 
 **Droits : deux rôles.** Le code d'une PR s'exécute avec le rôle de son job : celui des PR ne peut donc presque rien.
 - `microcrm-staging-ci-plan` (PR) : lit les zones de disponibilité et l'image Ubuntu publique, rien d'autre. Aucune
