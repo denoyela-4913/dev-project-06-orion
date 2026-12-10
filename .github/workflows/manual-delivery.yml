@@ -49,9 +49,9 @@ jobs:
         if: inputs.publish
         # Sans artefact : les étapes de compilation du Dockerfile produisent le front et le JAR.
         run: |
-          IMAGE_SOURCE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" IMAGE_REVISION="$GITHUB_SHA" scripts/build_images.sh
-          scripts/trivy.sh image microcrm-front:ci microcrm-back:ci
-          scripts/publish_images.sh "ghcr.io/$GITHUB_REPOSITORY/" "$VERSION"
+          IMAGE_SOURCE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" IMAGE_REVISION="$GITHUB_SHA" scripts/release/build_images.sh
+          scripts/release/trivy.sh image microcrm-front:ci microcrm-back:ci
+          scripts/release/publish_images.sh "ghcr.io/$GITHUB_REPOSITORY/" "$VERSION"
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v4.3.2

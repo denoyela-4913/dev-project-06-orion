@@ -18,11 +18,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Scanner le dépôt (dépendances, secrets, configurations)
-        run: scripts/trivy.sh repo
+        run: scripts/release/trivy.sh repo
       - name: Construire les images
         if: ${{ !cancelled() }}
         # Sans artefact : les étapes de compilation du Dockerfile produisent le front et le JAR.
-        run: scripts/build_images.sh
+        run: scripts/release/build_images.sh
       - name: Scanner les images
         if: ${{ !cancelled() }}
-        run: scripts/trivy.sh image microcrm-front:ci microcrm-back:ci
+        run: scripts/release/trivy.sh image microcrm-front:ci microcrm-back:ci

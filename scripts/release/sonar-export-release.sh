@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Exporte d'un coup les trois projets SonarQube Cloud (front, back, infra) pour une version, sous
-# <dossier>/<version>/<partie>/. Appelle scripts/sonar-export.sh pour chaque partie.
+# <dossier>/<version>/<partie>/. Appelle scripts/release/sonar-export.sh pour chaque partie.
 #
 # Pourquoi un contrôle de révision: SonarQube Cloud ne garde que l'état COURANT d'une branche, pas celui d'un
 # tag git. Un cliché « v0.1.0 » n'a de valeur que si la dernière analyse de `main` porte sur le commit du tag.
@@ -8,12 +8,12 @@
 # d'exporter quoi que ce soit, pour ne pas écrire un cliché trompeur ou à moitié fait.
 #
 # Mode strict de bash: arrêt immédiat sur une erreur, variable non définie interdite, échec d'un pipeline
-# détecté (cf. scripts/sonar-export.sh).
+# détecté (cf. scripts/release/sonar-export.sh).
 set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: scripts/sonar-export-release.sh -o dossier [-f] <version>
+Usage: scripts/release/sonar-export-release.sh -o dossier [-f] <version>
 
   <version>  tag git existant, par exemple v0.1.0 (le tag doit être créé avant l'export)
   -o         dossier de base des clichés (obligatoire), créé si besoin
@@ -56,7 +56,7 @@ tag_commit=$(git -C "$here" rev-parse --verify --quiet "refs/tags/$version^{comm
   exit 1
 }
 
-# Clé du projet: même règle que scripts/sonar-export.sh (remote git, rien d'écrit en dur).
+# Clé du projet: même règle que scripts/release/sonar-export.sh (remote git, rien d'écrit en dur).
 slug=$(git -C "$here" remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')
 base_key=${slug/\//_}
 

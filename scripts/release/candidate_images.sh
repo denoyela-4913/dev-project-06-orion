@@ -7,8 +7,8 @@
 #   tag:  après validation du staging, ajoute l'étiquette de version aux MÊMES empreintes (copie du manifeste
 #         dans le registre, rien n'est reconstruit ni renvoyé), puis vérifie que l'empreinte n'a pas changé. Une
 #         version déjà publiée avec une autre empreinte est refusée.
-# Usage: scripts/candidate_images.sh push <préfixe/> <étiquette candidate> <fichier d'empreintes à écrire>
-#        scripts/candidate_images.sh tag  <préfixe/> <version X.Y.Z> <fichier d'empreintes>
+# Usage: scripts/release/candidate_images.sh push <préfixe/> <étiquette candidate> <fichier d'empreintes à écrire>
+#        scripts/release/candidate_images.sh tag  <préfixe/> <version X.Y.Z> <fichier d'empreintes>
 # Prérequis: `docker login` sur le registre; pour push, les images locales `microcrm-<cible>:ci`.
 # Paramètres: FORCE=1 (tag) pour remplacer une version restée incomplète.
 set -euo pipefail

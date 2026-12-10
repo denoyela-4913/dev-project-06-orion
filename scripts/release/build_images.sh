@@ -4,7 +4,7 @@
 #   sans paramètre : les étapes de compilation du Dockerfile produisent le front et le JAR ;
 #   avec un dossier : les images reprennent les produits de <dossier>/front et <dossier>/back (artefacts des jobs
 #   de tests), sans rien recompiler. Le script échoue si un produit manque ou si une compilation a lieu quand même.
-# Usage: scripts/build_images.sh [dossier des artefacts]
+# Usage: scripts/release/build_images.sh [dossier des artefacts]
 # Paramètres: IMAGE_TAG (étiquette, défaut ci) ; IMAGE_SOURCE et IMAGE_REVISION (labels OCI, facultatifs).
 set -euo pipefail
 
@@ -21,7 +21,7 @@ if [[ $# -eq 1 ]]; then
 fi
 tag=${IMAGE_TAG:-ci}
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 labels=()
 if [[ -n "${IMAGE_SOURCE:-}" ]]; then labels+=(--label "org.opencontainers.image.source=$IMAGE_SOURCE"); fi
 if [[ -n "${IMAGE_REVISION:-}" ]]; then labels+=(--label "org.opencontainers.image.revision=$IMAGE_REVISION"); fi

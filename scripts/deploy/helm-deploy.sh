@@ -52,7 +52,7 @@ case $action in
       exit 1
     fi
     if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
-      IMAGE_TAG=local "$here/../build_images.sh"
+      IMAGE_TAG=local "$here/../release/build_images.sh"
     fi
     tag=$(local_image_tag local)
     load_into_minikube local "$tag"

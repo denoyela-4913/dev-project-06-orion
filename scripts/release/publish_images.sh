@@ -4,8 +4,8 @@
 # Fonctionnement: pour chaque cible, l'image locale `microcrm-<cible>:<étiquette source>` est renommée
 # `<préfixe>microcrm-<cible>:<version>` puis envoyée. Pas d'étiquette `latest`: une version désigne toujours le
 # même contenu, donc une version déjà publiée est refusée.
-# Usage: scripts/publish_images.sh <préfixe de registre> <version> [étiquette source, défaut ci]
-# Exemple: scripts/publish_images.sh ghcr.io/<propriétaire>/<dépôt>/ 0.1.0
+# Usage: scripts/release/publish_images.sh <préfixe de registre> <version> [étiquette source, défaut ci]
+# Exemple: scripts/release/publish_images.sh ghcr.io/<propriétaire>/<dépôt>/ 0.1.0
 # Prérequis: `docker login` sur le registre. Paramètres: FORCE=1 pour republier une version existante (après un
 # envoi interrompu).
 set -euo pipefail
