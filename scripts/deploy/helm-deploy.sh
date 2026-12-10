@@ -21,8 +21,8 @@ case $action in install | upgrade | status | open | uninstall) ;; *) usage ;; es
 case $env_name in dev | staging) ;; *) usage ;; esac
 
 here="$(cd "$(dirname "$0")" && pwd)"
-# shellcheck source=lib_minikube.sh
-. "$here/../lib_minikube.sh"
+# shellcheck source=../lib/lib_minikube.sh
+. "$here/../lib/lib_minikube.sh"
 require_minikube
 
 release=microcrm

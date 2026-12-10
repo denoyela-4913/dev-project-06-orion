@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # shellcheck source=lib_dev.sh
-. scripts/lib_dev.sh
+. scripts/ci/lib_dev.sh
 
 back_image=microcrm-back:ci-dev
 front_image=microcrm-front:ci-dev

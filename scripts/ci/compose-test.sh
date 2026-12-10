@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # shellcheck source=lib_ci.sh
-. scripts/lib_ci.sh
+. scripts/ci/lib_ci.sh
 
 check_logs() { scripts/essais/check_logs.sh "$1" env "COMPOSE_PROJECT=ci-$running" scripts/compose.sh "$running"; }
 

@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # shellcheck source=lib_ci.sh
-. scripts/lib_ci.sh
+. scripts/ci/lib_ci.sh
 
 compose_up dev
 scripts/dev/e2e.sh http://localhost:4280

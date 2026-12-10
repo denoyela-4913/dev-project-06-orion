@@ -10,10 +10,10 @@
 # Paramètres: LOCAL_PORT (port de `open` pendant l'essai, défaut 18082).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-# shellcheck source=lib_minikube.sh
-. scripts/lib_minikube.sh
+# shellcheck source=../lib/lib_minikube.sh
+. scripts/lib/lib_minikube.sh
 # shellcheck source=lib_dev.sh
-. scripts/lib_dev.sh
+. scripts/ci/lib_dev.sh
 
 require_minikube
 for namespace in microcrm-dev microcrm-staging; do
