@@ -1,6 +1,6 @@
 # Répétition de la mise en production sur un staging AWS jetable : scripts/aws/staging_aws.sh all (installe la version en
 # production, y écrit une donnée, met à niveau, vérifie, détruit). Workflow à part : il ne ralentit pas le pipeline normal.
-# Déclenchements (seulement quand deploy/** change, sauf à la main) :
+# Déclenchements (seulement quand deploy/** ou scripts/aws/** change, sauf à la main) :
 # - à la main (« Run workflow » ou `gh workflow run staging-aws.yml`) : cycle complet ;
 # - fusion sur main : cycle complet, derrière l'approbation de l'environnement `staging-aws` (il crée des ressources
 #   FACTURÉES pendant environ 5 minutes) ;
@@ -19,9 +19,9 @@ name: Staging AWS (répétition de la production)
 on:
   push:
     branches: [main]
-    paths: ['deploy/**']
+    paths: ['deploy/**', 'scripts/aws/**']
   pull_request:
-    paths: ['deploy/**']
+    paths: ['deploy/**', 'scripts/aws/**']
   workflow_dispatch:
     inputs:
       from_version:
