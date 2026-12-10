@@ -1,5 +1,6 @@
 # Exceptions du scan Trivy (scripts/trivy.sh repo) : module AWS (deploy/terraform/aws), accordées par l'utilisateur le
-# 02/12/2026, et ELK sur AWS (deploy/terraform/elk), accordées le 08/12/2026. Chacune est un choix justifié ci-dessous, à relire avant une vraie production.
+# 02/12/2026, et ELK sur AWS (deploy/terraform/elk), accordées le 08/12/2026, et ce qui est gardé de la production AWS
+# (deploy/terraform/aws-production-base), accordées le 10/12/2026. Chacune est un choix justifié ci-dessous, à relire avant une vraie production.
 # Rien d'autre n'est ignoré.
 misconfigurations:
   - id: AWS-0104
@@ -32,4 +33,14 @@ misconfigurations:
       Sortie limitée aux ports 80 et 443, comme l'application. Un groupe de sécurité ne filtre pas par nom de domaine et
       les adresses des dépôts, du registre d'images et des services d'AWS changent. Aucune règle entrante. Pour une
       production avec de vraies données, filtrer par nom (pare-feu DNS ou proxy sortant).
-
+  - id: AWS-0132
+    paths: [deploy/terraform/aws-production-base/main.tf]
+    statement: >-
+      Sauvegardes et état Terraform de la production, chiffrés (AES256) avec la clé gérée par S3, comme le seau de
+      sauvegarde du module AWS. Une clé gérée par le client coûte 1 USD/mois, sans bénéfice pour des données d'essai ;
+      à revoir avant de vraies données.
+  - id: AWS-0095
+    paths: [deploy/terraform/aws-production-base/main.tf]
+    statement: >-
+      Même rubrique d'alertes que celle du module AWS, gardée d'une session à l'autre : CloudWatch ne peut pas publier
+      dans une rubrique chiffrée par la clé gérée par AWS. Les messages ne contiennent pas de donnée personnelle.
