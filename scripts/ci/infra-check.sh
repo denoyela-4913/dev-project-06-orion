@@ -86,11 +86,12 @@ end
 
 title "Pile ELK : fichier Compose valide"
 # Valeurs factices : seule la forme du fichier est contrôlée, la pile n'est pas démarrée (essais : scripts/elk_check.py).
-ELASTIC_PASSWORD=x KIBANA_PASSWORD=x LOGSTASH_PASSWORD=x KIBANA_ENCRYPTION_KEY=x \
-  docker compose -f deploy/elk/compose.yaml config -q
+export ELASTIC_PASSWORD=x KIBANA_PASSWORD=x LOGSTASH_PASSWORD=x KIBANA_ENCRYPTION_KEY=x
+docker compose -f deploy/elk/compose.yaml config -q
 # Les deux fichiers de la collecte à distance (adresses d'exemple, réservées à la documentation).
 LOGSTASH_BIND=192.0.2.1 docker compose -f deploy/elk/compose.yaml -f deploy/elk/compose.remote.yaml config -q
 ELK_ADDRESS=192.0.2.1 docker compose -f deploy/elk/compose.agent.yaml config -q
+unset ELASTIC_PASSWORD KIBANA_PASSWORD LOGSTASH_PASSWORD KIBANA_ENCRYPTION_KEY
 end
 
 title "Ansible : syntaxe des playbooks et ansible-lint (environnement Python jetable)"
