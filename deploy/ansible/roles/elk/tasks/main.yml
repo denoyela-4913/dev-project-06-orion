@@ -25,6 +25,10 @@
 - name: Pile ELK démarrée
   ansible.builtin.command:
     cmd: "{{ elk_repo_dir | default(playbook_dir ~ '/../..') }}/scripts/elk.sh start"
+  # Renseigné quand ELK est dans le réseau de l'application : Logstash publie alors son port pour le Filebeat de
+  # celle-ci (deploy/elk/compose.remote.yaml). Vide : aucun port publié.
+  environment:
+    LOGSTASH_BIND: "{{ elk_logstash_bind | default('') }}"
   # `start` est relançable sans risque mais ne dit pas s'il a changé quelque chose : on ne signale un changement qu'à
   # la première initialisation (limite connue, notée dans deploy/ansible/README.md).
   changed_when: elk_init is changed

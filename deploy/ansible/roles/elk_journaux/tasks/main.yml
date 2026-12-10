@@ -1,0 +1,109 @@
+---
+# Rôle elk_journaux : Filebeat sur la machine de l'application (deploy/elk/compose.agent.yaml), vers l'ELK dont
+# l'instance est elk_journaux_elk_instance. Docker est déjà là (installé par application.yml).
+# La clé privée est créée sur cette machine et n'en sort pas : seule la demande de certificat va à la machine d'ELK
+# (scripts/elk.sh sign-agent), qui rend un certificat client signé par son autorité.
+- name: Dossiers de Filebeat
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - "{{ elk_journaux_dir }}"
+    - "{{ elk_journaux_dir }}/filebeat"
+    - "{{ elk_journaux_dir }}/certs"
+    - "{{ elk_journaux_dir }}/certs/filebeat"
+
+- name: Fichiers de Filebeat
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../elk/{{ item }}"
+    dest: "{{ elk_journaux_dir }}/{{ item }}"
+    mode: "0600"
+  loop:
+    - compose.agent.yaml
+    - filebeat/filebeat.yml
+  register: elk_journaux_fichiers
+
+- name: Clé privée de Filebeat
+  ansible.builtin.command:
+    cmd: openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out {{ elk_journaux_dir }}/certs/filebeat/node.key
+    creates: "{{ elk_journaux_dir }}/certs/filebeat/node.key"
+
+# L'autorité change quand l'ELK est recréé : le certificat n'est redemandé que dans ce cas, ou s'il n'existe pas.
+- name: Autorité de l'ELK actuel
+  ansible.builtin.slurp:
+    src: "{{ elk_aws_repo_dir }}/deploy/elk/certs/ca/ca.crt"
+  register: elk_journaux_autorite
+  delegate_to: "{{ elk_journaux_elk_instance }}"
+
+- name: Autorité déjà connue de Filebeat
+  ansible.builtin.slurp:
+    src: "{{ elk_journaux_dir }}/certs/filebeat/ca.crt"
+  register: elk_journaux_connue
+  failed_when: false
+
+- name: Certificat déjà présent
+  ansible.builtin.stat:
+    path: "{{ elk_journaux_dir }}/certs/filebeat/node.crt"
+  register: elk_journaux_certificat
+
+- name: Certificat à demander
+  ansible.builtin.set_fact:
+    elk_journaux_a_signer: >-
+      {{ not elk_journaux_certificat.stat.exists
+         or elk_journaux_connue.content | default('') != elk_journaux_autorite.content }}
+
+- name: Certificat signé par l'ELK
+  when: elk_journaux_a_signer
+  block:
+    - name: Demande de certificat
+      ansible.builtin.command:
+        cmd: openssl req -new -key {{ elk_journaux_dir }}/certs/filebeat/node.key -subj /CN=filebeat
+      register: elk_journaux_demande
+      changed_when: false
+
+    - name: Signature sur la machine d'ELK
+      ansible.builtin.command:
+        cmd: "{{ elk_aws_repo_dir }}/scripts/elk.sh sign-agent"
+        stdin: "{{ elk_journaux_demande.stdout }}"
+      register: elk_journaux_signe
+      changed_when: true
+      delegate_to: "{{ elk_journaux_elk_instance }}"
+
+    - name: Certificat et autorité déposés
+      ansible.builtin.copy:
+        content: "{{ item.content }}"
+        dest: "{{ elk_journaux_dir }}/certs/filebeat/{{ item.name }}"
+        mode: "0600"
+      loop:
+        - name: node.crt
+          content: "{{ elk_journaux_signe.stdout }}\n"
+        - name: ca.crt
+          content: "{{ elk_journaux_autorite.content | b64decode }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+# Compose ne voit pas qu'un fichier monté a changé : le conteneur est alors recréé.
+- name: Filebeat démarré
+  ansible.builtin.command:
+    argv: "{{ ['docker', 'compose', '-f', elk_journaux_dir ~ '/compose.agent.yaml', 'up', '-d', '--wait'] + elk_journaux_options }}"
+  vars:
+    elk_journaux_options: "{{ ['--force-recreate'] if elk_journaux_fichiers is changed or elk_journaux_a_signer else [] }}"
+  environment:
+    ELK_ADDRESS: "{{ elk_journaux_elk_adresse }}"
+  register: elk_journaux_up
+  changed_when: "elk_journaux_up.stderr is search('Started|Created')"
+
+# Preuve que le chemin est ouvert : connexion TLS avec certificat client jusqu'à Logstash.
+- name: Filebeat joint Logstash
+  ansible.builtin.command:
+    argv: "{{ ['docker', 'compose', '-f', elk_journaux_dir ~ '/compose.agent.yaml', 'exec', '-T', 'filebeat'] + elk_journaux_essai }}"
+  vars:
+    elk_journaux_essai: [filebeat, --strict.perms=false, test, output]
+  environment:
+    ELK_ADDRESS: "{{ elk_journaux_elk_adresse }}"
+  register: elk_journaux_test
+  changed_when: false
+  retries: 20
+  delay: 15
+  until: elk_journaux_test.rc == 0

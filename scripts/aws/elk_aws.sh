@@ -2,15 +2,21 @@
 # But: créer, vérifier, interroger et détruire la machine d'ELK sur AWS. Terraform (deploy/terraform/elk) crée les
 # ressources, Ansible (deploy/ansible/elk_installer.yml) installe ELK par Session Manager : aucun port entrant.
 # Usage (depuis la racine du dépôt, après `aws login`) :
-#   scripts/aws/elk_aws.sh <commande> <staging|production>
+#   scripts/aws/elk_aws.sh <commande> <staging|production> [--application]
 #     plan      montre ce qui serait créé ; ne crée rien
-#     create    crée la machine et installe ELK (rejouable)
+#     create    crée la machine et installe ELK (rejouable). Avec --application (aussi pour « plan ») : dans le réseau
+#               de l'application du même environnement, qui doit exister, pour recevoir ses journaux
+#     connect   envoie à ELK les journaux de l'application (Filebeat sur son instance ; deploy/ansible/journaux.yml)
+#     kibana    ouvre Kibana sur https://localhost:5601 par Session Manager (Ctrl+C pour fermer)
 #     verify    échoue au premier contrôle en écart ; ne modifie rien
-#     report    écrit l'état d'ELK dans rapports-elk/<environnement>/ (ignoré par git)
+#     report    écrit l'état d'ELK et le résumé des journaux dans rapports-elk/<environnement>/ (ignoré par git)
 #     destroy   détruit tout et vérifie qu'il ne reste rien ; les données d'ELK sont PERDUES
 # Un ELK par environnement, avec son état Terraform (<environnement>.tfstate) : un changement d'ELK s'essaie sur celui du
 # staging, jamais sur celui qui surveille la production. La machine est FACTURÉE tant que `destroy` n'a pas réussi.
-# Paramètres: AWS_PROFILE ; ANSIBLE_VENV (défaut : ~/.cache/orion-ansible, installé par scripts/aws/install_ansible.sh).
+# Un ELK créé avec --application le reste jusqu'à « destroy ». Le détruire AVANT la pile de l'application : le groupe de
+# sécurité de celle-ci ne peut pas disparaître tant qu'une règle d'ELK le désigne.
+# Paramètres: AWS_PROFILE ; APP_STACK (nom de la pile de l'application ; défaut : microcrm-staging ou microcrm, la
+# variable « name » de deploy/terraform/aws) ; ANSIBLE_VENV (défaut : ~/.cache/orion-ansible, installé par scripts/aws/install_ansible.sh).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -18,14 +24,20 @@ tf_dir="$root/deploy/terraform/elk"
 command=${1:-}
 environment=${2:-}
 usage() {
-  echo "Usage: $0 <plan|create|verify|report|destroy> <staging|production>" >&2
+  echo "Usage: $0 <plan|create|connect|kibana|verify|report|destroy> <staging|production> [--application]" >&2
   exit 2
 }
-[[ "$command" =~ ^(plan|create|verify|report|destroy)$ && "$environment" =~ ^(staging|production)$ ]] || usage
+option=${3:-}
+[[ "$command" =~ ^(plan|create|connect|kibana|verify|report|destroy)$ && "$environment" =~ ^(staging|production)$ ]] || usage
+[[ -z "$option" || ("$option" == --application && "$command" =~ ^(plan|create)$) ]] || usage
 name=microcrm-elk-$environment
 state="$tf_dir/$environment.tfstate" # ignoré par git ; sans lui, Terraform ne sait plus quoi détruire
 region=eu-north-1
 venv=${ANSIBLE_VENV:-$HOME/.cache/orion-ansible}
+application=microcrm
+if [[ "$environment" == staging ]]; then application=microcrm-staging; fi
+application=${APP_STACK:-$application}
+[[ "$application" =~ ^[a-z0-9-]+$ ]] || usage
 
 log() { echo "[$(date +%H:%M:%S)] $*"; }
 fail() {
@@ -45,14 +57,18 @@ tf() (
 
 terraform_do() {
   tf init -input=false -lockfile=readonly >/dev/null || fail "terraform init"
-  tf "$1" -no-color -input=false -state="$state" -var "environment=$environment" "${@:2}" || fail "terraform $1"
+  local network=()
+  if [[ -n "$attached" ]]; then network=(-var "app_name=$application"); fi
+  tf "$1" -no-color -input=false -state="$state" -var "environment=$environment" "${network[@]}" "${@:2}" ||
+    fail "terraform $1"
 }
 
 playbook() {
   if [[ -x "$venv/bin/ansible-playbook" ]]; then PATH="$venv/bin:$PATH"; fi
   export ANSIBLE_COLLECTIONS_PATH=${ANSIBLE_COLLECTIONS_PATH:-$venv/collections}
   command -v ansible-playbook >/dev/null || fail "Ansible absent : lancer scripts/aws/install_ansible.sh"
-  (cd "$root/deploy/ansible" && ansible-playbook -e "elk_aws_environment=$environment" "$1") || fail "Ansible : $1"
+  (cd "$root/deploy/ansible" && ansible-playbook -e "elk_aws_environment=$environment" "${@:2}" "$1") ||
+    fail "Ansible : $1"
 }
 
 # Contrôle indépendant de la destruction : on demande à AWS, ressource par ressource, ce qui existe encore.
@@ -75,14 +91,38 @@ check_nothing_left() {
 # Des variables d'identifiants périmées passeraient avant la session.
 unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
 
+# Rattaché au réseau de l'application : demandé maintenant, ou déjà le cas d'après l'état Terraform.
+attached=$option
+if grep -qs '"app_to_elk"' "$state"; then attached=--application; fi
+
 case $command in
   plan) terraform_do plan ;;
   create)
     log "ressources AWS de l'ELK $environment (Terraform) : la facturation commence"
     terraform_do apply -auto-approve
     log "installation d'ELK (Ansible)"
-    playbook elk_installer.yml
+    if [[ -n "$attached" ]]; then
+      # Logstash publie son port : seul le groupe de sécurité de l'application peut l'atteindre.
+      playbook elk_installer.yml -e elk_logstash_bind=0.0.0.0
+      log "pour recevoir les journaux de l'application : $0 connect $environment"
+    else
+      playbook elk_installer.yml
+    fi
     log "ELK installé. La machine est FACTURÉE : $0 destroy $environment quand l'essai est fini."
+    ;;
+  connect)
+    [[ -n "$attached" ]] || fail "ELK n'est pas dans le réseau de l'application : $0 create $environment --application"
+    playbook journaux.yml -e "elk_journaux_application=$application"
+    ;;
+  kibana)
+    instance=$(aws ec2 describe-instances --region "$region" --filters "Name=tag:Projet,Values=$name" \
+      "Name=instance-state-name,Values=running" --query 'Reservations[0].Instances[0].InstanceId' --output text)
+    [[ -n "$instance" && "$instance" != None ]] || fail "aucune machine ELK en marche : $0 create $environment"
+    log "Kibana : https://localhost:5601 (certificat de l'autorité d'ELK : le navigateur prévient). Compte microcrm_viewer."
+    log "mot de passe : « aws ssm start-session --region $region --target $instance », puis"
+    log "  sudo grep VIEWER_PASSWORD /opt/orion-elk/deploy/elk/.env"
+    aws ssm start-session --region "$region" --target "$instance" \
+      --document-name AWS-StartPortForwardingSession --parameters "portNumber=5601,localPortNumber=5601"
     ;;
   verify) playbook elk_verifier.yml ;;
   report) playbook elk_rapport.yml ;;

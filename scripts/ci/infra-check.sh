@@ -88,6 +88,9 @@ title "Pile ELK : fichier Compose valide"
 # Valeurs factices : seule la forme du fichier est contrôlée, la pile n'est pas démarrée (essais : scripts/elk_check.py).
 ELASTIC_PASSWORD=x KIBANA_PASSWORD=x LOGSTASH_PASSWORD=x KIBANA_ENCRYPTION_KEY=x \
   docker compose -f deploy/elk/compose.yaml config -q
+# Les deux fichiers de la collecte à distance (adresses d'exemple, réservées à la documentation).
+LOGSTASH_BIND=192.0.2.1 docker compose -f deploy/elk/compose.yaml -f deploy/elk/compose.remote.yaml config -q
+ELK_ADDRESS=192.0.2.1 docker compose -f deploy/elk/compose.agent.yaml config -q
 end
 
 title "Ansible : syntaxe des playbooks et ansible-lint (environnement Python jetable)"
@@ -117,7 +120,7 @@ retry "$ansible_env/bin/ansible-galaxy" collection install -r deploy/ansible/req
 (
   cd deploy/ansible
   export PATH="$ansible_env/bin:$PATH"
-  for playbook in application.yml elk.yml elk_installer.yml elk_verifier.yml elk_rapport.yml; do ansible-playbook --syntax-check "$playbook"; done
+  for playbook in application.yml elk.yml elk_installer.yml elk_verifier.yml elk_rapport.yml journaux.yml; do ansible-playbook --syntax-check "$playbook"; done
   ansible-lint
 )
 end

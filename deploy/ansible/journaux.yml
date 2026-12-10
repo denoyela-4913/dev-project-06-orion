@@ -1,0 +1,55 @@
+---
+# Envoie les journaux de l'application (instance de deploy/terraform/aws) vers l'ELK du même environnement : installe un
+# Filebeat sur l'instance de l'application. Rejouable. Ne touche ni l'application ni sa configuration (application.yml).
+# Lancé par scripts/aws/elk_aws.sh connect, après « create <environnement> --application ».
+- name: Instances de l'application et d'ELK
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars/elk_aws.yml]
+  module_defaults:
+    group/amazon.aws.aws:
+      region: "{{ elk_aws_region }}"
+  roles:
+    - role: elk_commun
+      vars:
+        elk_commun_instance_requise: true
+  post_tasks:
+    - name: Instance de l'application
+      amazon.aws.ec2_instance_info:
+        filters:
+          "tag:Projet": "{{ elk_journaux_application }}"
+          instance-state-name: [running]
+      register: elk_journaux_found
+
+    - name: Les deux machines sont dans le même réseau
+      ansible.builtin.assert:
+        that:
+          - elk_journaux_found.instances | length == 1
+          - elk_journaux_found.instances[0].vpc_id == elk_commun_found.instances[0].vpc_id
+        fail_msg: >-
+          Il faut une instance « {{ elk_journaux_application }} » en marche, et un ELK créé dans son réseau :
+          scripts/aws/elk_aws.sh create {{ elk_aws_environment }} --application.
+
+    # Même connexion que pour ELK, avec le seau d'échange de l'application.
+    - name: Instance de l'application ajoutée aux hôtes joignables
+      ansible.builtin.add_host:
+        name: "{{ elk_journaux_found.instances[0].instance_id }}"
+        groups: elk_application
+        ansible_connection: community.aws.aws_ssm
+        ansible_aws_ssm_instance_id: "{{ elk_journaux_found.instances[0].instance_id }}"
+        ansible_aws_ssm_region: "{{ elk_aws_region }}"
+        ansible_aws_ssm_bucket_name: "{{ elk_journaux_application }}-ansible-{{ elk_commun_caller.account }}-{{ elk_aws_region }}"
+        ansible_aws_ssm_s3_addressing_style: virtual
+        ansible_aws_ssm_timeout: 900
+        ansible_python_interpreter: /usr/bin/python3
+        elk_journaux_elk_instance: "{{ elk_commun_instance_id }}"
+        elk_journaux_elk_adresse: "{{ elk_commun_found.instances[0].private_ip_address }}"
+
+- name: Filebeat sur l'instance de l'application
+  hosts: elk_application
+  become: true
+  gather_facts: false
+  vars_files: [vars/elk_aws.yml]
+  roles:
+    - elk_journaux
