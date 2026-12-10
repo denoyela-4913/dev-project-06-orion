@@ -111,7 +111,7 @@ déploiement et retour arrière en cas d'échec. Secours à la main : `scripts/r
 | dev, au quotidien | lancement direct (rechargement à chaud) | `./gradlew bootRun`, `npm start` |
 | dev, avant de pousser | Compose | `scripts/app.sh start` |
 | staging | CI (cluster jetable) ; sur le poste : Compose | `scripts/app.sh start staging` |
-| production | AWS (essai, puis détruite) | [`docs/DEPLOIEMENT_AWS.md`](./docs/DEPLOIEMENT_AWS.md) |
+| production | AWS, le temps d'une session (24 h par défaut) | passage en « release » ; [`docs/DEPLOIEMENT_AWS.md`](./docs/DEPLOIEMENT_AWS.md) |
 
 minikube sert quand le chart change ou pour montrer un retour arrière.
 
@@ -127,6 +127,8 @@ minikube sert quand le chart change ou pour montrer un retour arrière.
 | `aws/get_ubuntu_ami.sh`, `aws/list_free_tier_types.sh`, `aws/show_region.sh` | image Ubuntu, types gratuits, région en service | aucun ; `AWS_REGION` |
 | `aws/staging_aws.sh` | répéter la mise en production sur un staging AWS jetable (**facturé**) | `plan\|create\|test\|upgrade\|destroy\|all` ; `FROM_VERSION`, `TO_VERSION`, `ALERT_EMAIL`, `KEEP=1` |
 | `aws/elk_aws.sh` | machine ELK sur AWS : créer, vérifier, détruire (**facturé**) | `plan\|create\|verify\|report\|destroy <staging\|production>` |
+| `aws/production_aws.sh` | session de la production AWS : ouvrir, arrêter, prolonger (**facturé**) | `plan\|start [version]\|stop\|expire\|abandon\|extend <h>\|status` ; `PRODUCTION_DUREE_HEURES`, `SKIP_STAGING_CHECK=1` |
+| `essai_sauvegarde.sh` | sauvegarde et restauration de session sans AWS, avec la vraie application | `[version]` ; `HTTPS_PORT`, `HTTP_PORT` |
 | `aws/configure_app.sh` | installer l'application sur l'instance AWS avec Ansible | `<empreinte front> <empreinte back> [options]` ; `TF_STATE`, `IMAGE_PREFIX` |
 | `aws/install_ansible.sh` | Ansible et ses collections aux versions du dépôt, à part du système | aucun ; `ANSIBLE_VENV` |
 | `compose.sh` | Compose par environnement | `<env> <commande compose>` |
@@ -174,8 +176,8 @@ La documentation complète (infrastructure, CI/CD, plan de déploiement continu,
 À chaque push qui touche autre chose que la documentation (`**.md`, `docs/`) : lint, tests, couverture, analyses, construction et test des images, scan de sécurité. Sur les PR et
 `main`, dev et staging sont déployés sur un cluster jetable. Sur `main`, quand les commits le justifient et que le
 staging est validé, une **pré-version** est publiée (images sur GHCR, release GitHub). La passer au statut de
-release déploie en production les mêmes images, désignées par leur empreinte. La promotion sait installer la production, pas encore la mettre à
-niveau (pour cela : `scripts/deploy.sh`). Détail : [`docs/DEPLOIEMENT.md`](./docs/DEPLOIEMENT.md).
+release ouvre une session de la production AWS avec les mêmes images, désignées par leur empreinte : la machine est
+créée, la dernière sauvegarde restaurée, puis tout est sauvegardé et détruit à l'échéance (24 h par défaut). Détail : [`docs/DEPLOIEMENT.md`](./docs/DEPLOIEMENT.md).
 
 Quand `deploy/` ou `scripts/aws/` change, le workflow *Staging AWS* répète à part la mise à niveau de la production sur un staging
 jetable. Enchaînement des jobs et autres workflows : [`docs/CI.md`](./docs/CI.md).

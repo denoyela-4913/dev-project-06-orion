@@ -17,6 +17,60 @@ Procédure pour déployer, exploiter et supprimer MicroCRM sur AWS avec Terrafor
  AWS Budgets ─▶ courriel
 ```
 
+## Production éphémère (`promote.yml`)
+
+La production ne tourne que le temps d'une session (24 h par défaut), pour limiter le coût. Ses données passent d'une
+session à la suivante par `sessions/derniere.dump`, dans un seau S3 permanent.
+
+| Partie | Dossier | Durée de vie |
+|---|---|---|
+| permanente : sauvegardes, état Terraform, alertes, budget | `deploy/terraform/aws-production-base` | jamais détruite par la CI |
+| jetable : réseau, machine | `deploy/terraform/aws-production` | une session |
+
+| Événement | Effet |
+|---|---|
+| une pré-version devient « release » | `promote.yml` : crée la machine, installe la version, restaure la dernière session, fixe l'échéance |
+| autre release pendant la session | mise à niveau par `microcrm deploy` (sauvegarde et retour arrière), échéance repoussée |
+| échéance passée (contrôle toutes les heures) | `production-aws-stop.yml` : sauvegarde, relit la copie, détruit |
+| à la main | `gh workflow run production-aws-stop.yml` (`-f action=stop`, `extend -f hours=48`, `status`) |
+
+**Garde-fous.** Sauvegarde en échec : rien n'est détruit, le workflow échoue à chaque passage. La machine alerte aussi par
+courriel quand elle dépasse son échéance. Une version n'est acceptée que si elle a réussi le staging AWS
+(`gh workflow run staging-aws.yml -f to_version=vX.Y.Z`). Aucune règle entrante : l'accès passe par un tunnel.
+
+Depuis un poste (mêmes gestes, après `aws login`) :
+
+```bash
+scripts/aws/production_aws.sh start            # version « Latest » ; SKIP_STAGING_CHECK=1 pour une version non répétée
+scripts/aws/production_aws.sh status
+scripts/aws/production_aws.sh stop             # sauvegarde puis détruit
+scripts/essai_sauvegarde.sh                    # sauvegarde et restauration, sans AWS (Docker)
+```
+
+Avec un ELK dans le réseau de la production, le détruire avant `stop` (`elk_aws.sh report` puis `destroy production`).
+
+### Installer, une fois
+
+Avec les droits d'administration, depuis la racine du dépôt. Les deux états Terraform restent sur le poste qui applique,
+ignorés par git : les conserver.
+
+```bash
+# 1. Partie permanente (adresse des alertes dans terraform.tfvars : alert_email = "…")
+terraform -chdir=deploy/terraform/aws-production-base init -lockfile=readonly
+terraform -chdir=deploy/terraform/aws-production-base apply
+
+# 2. Rôle de la production et plafond du rôle de la machine (après celui du staging, qui crée le fournisseur OIDC).
+#    production.tfvars, à côté de terraform.tfvars : name = "microcrm", production = true,
+#    github_environment = "production-aws"
+terraform -chdir=deploy/terraform/aws-ci init -lockfile=readonly
+terraform -chdir=deploy/terraform/aws-ci apply -state=production.tfstate -var-file=production.tfvars
+```
+
+Confirmer le courriel d'abonnement d'AWS Notifications, sans quoi aucune alerte n'arrive. Puis dans GitHub :
+environnement `production-aws` limité à `main` et aux tags `v*`, **sans relecteur** (il bloquerait l'arrêt automatique),
+avec le secret `AWS_ROLE_ARN` (`terraform output -state=production.tfstate -raw role_arn`) ; variables de dépôt
+`PRODUCTION_AWS=true` et, au besoin, `PRODUCTION_DUREE_HEURES`.
+
 ## Avant de commencer
 
 1. Compte protégé : MFA sur le compte racine, et **ne pas travailler avec lui**. Utiliser un accès IAM Identity Center
@@ -34,6 +88,8 @@ Procédure pour déployer, exploiter et supprimer MicroCRM sur AWS avec Terrafor
    staging de la CI mais n'ont pas été promues. Le choix est à faire explicitement.
 
 ## Déployer
+
+Production conservée à la main, état local (la production du pipeline est la production éphémère, ci-dessus).
 
 ```bash
 cd deploy/terraform/aws

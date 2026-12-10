@@ -238,19 +238,16 @@ gh release edit vX.Y.Z --prerelease=false --latest
 
 - Promouvoir la version **la plus récente** validée : rien n'empêche de promouvoir une pré-version plus ancienne,
   qui serait alors déployée.
-- Si le déploiement en production échoue, la release **garde son statut** : l'échec est signalé par la
-  notification. Relancer le workflow une fois la cause corrigée.
+- La promotion ouvre une session de la **production AWS éphémère** : [`DEPLOIEMENT_AWS.md`](DEPLOIEMENT_AWS.md),
+  « Production éphémère ». La version doit avoir réussi le staging AWS.
+- Si le déploiement échoue, la release **garde son statut** : l'échec est signalé par la notification. Relancer le
+  workflow une fois la cause corrigée.
 - Une release sans `images-digests.env` (antérieure à ce fonctionnement, ou créée à la main) n'est pas déployée.
 
 **Première promotion : `v0.2.4`, le 27/11/2026** (run `46061528997`, réussi). La production a exécuté les deux
 empreintes de `images-digests.env`, le test de déploiement a réussi.
 
-> **`promote.yml` ne sait qu'installer, pas mettre à niveau.** Il passe par `deploy_demo.sh` : Terraform avec un
-> état temporaire, sur un cluster neuf, détruit après vérification. Sur une production déjà installée, il échoue
-> (essai ci-dessus). Il ne fait **ni sauvegarde, ni retour arrière après un test de santé en échec** : seule reste
-> l'annulation par Helm quand les pods ne deviennent pas prêts (`atomic`), sans version précédente à retrouver sur un
-> cluster neuf. Pour mettre à niveau une production existante, utiliser `deploy.sh` avec les empreintes. La
-> correction de la promotion est à décider avec l'hébergement (backlog).
+Jusqu'au 10/12/2026, la promotion installait sur un cluster jetable (`deploy_demo.sh`), sans mise à niveau ni sauvegarde.
 
 `scripts/candidate_images.sh` envoie les candidates puis ajoute l'étiquette de version ; il vérifie que l'empreinte
 n'a pas changé et refuse de réattribuer une version à d'autres images. Pas d'étiquette `latest` sur les images.
