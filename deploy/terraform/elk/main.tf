@@ -67,14 +67,15 @@ resource "aws_vpc_security_group_egress_rule" "web" {
   to_port           = tonumber(each.value)
 }
 
-# Adresse publique pour les seules connexions sortantes (une passerelle NAT coûterait plus que l'instance).
-resource "aws_instance" "elk" { # NOSONAR : choix expliqué ci-dessus
+# Adresse publique pour les seules connexions sortantes : aucune règle entrante. Exception Sonar (S6329) accordée le
+# 10/12/2026 ; une passerelle NAT, à environ 32 USD par mois, éviterait l'adresse.
+resource "aws_instance" "elk" {
   ami                         = data.aws_ssm_parameter.ubuntu.value
   instance_type               = var.instance_type
   subnet_id                   = sort(data.aws_subnets.this.ids)[0]
   vpc_security_group_ids      = [aws_security_group.elk.id]
   iam_instance_profile        = aws_iam_instance_profile.instance.name
-  associate_public_ip_address = true
+  associate_public_ip_address = true # NOSONAR : choix expliqué plus haut
 
   # IMDSv2 obligatoire et un seul saut : un conteneur ne peut pas lire les droits de l'instance.
   metadata_options {
