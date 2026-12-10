@@ -1,0 +1,46 @@
+---
+# Installe ELK sur la machine créée par deploy/terraform/elk. Rejouable. Lancé par scripts/aws/elk_aws.sh create ; seul,
+# depuis deploy/ansible : ansible-playbook elk_installer.yml. Voir README.md, « ELK sur AWS ».
+- name: Machine d'ELK joignable
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars/elk_aws.yml]
+  module_defaults:
+    group/amazon.aws.aws:
+      region: "{{ elk_aws_region }}"
+  roles:
+    - role: elk_commun
+      vars:
+        elk_commun_instance_requise: true
+  post_tasks:
+    # Session Manager répond quand l'agent de la machine a démarré et touché le service, environ une minute après la
+    # création. `aws` donne le détail que les modules d'Ansible n'exposent pas.
+    - name: Agent Session Manager en ligne
+      ansible.builtin.command:
+        cmd: >-
+          aws ssm describe-instance-information --region {{ elk_aws_region }}
+          --filters Key=InstanceIds,Values={{ elk_commun_instance_id }}
+          --query 'InstanceInformationList[0].PingStatus' --output text
+      register: elk_installer_ssm
+      changed_when: false
+      retries: 40
+      delay: 15
+      until: elk_installer_ssm.stdout == 'Online'
+
+- name: Pile ELK sur la machine
+  hosts: elk_aws
+  become: true
+  vars_files: [vars/elk_aws.yml]
+  vars:
+    elk_repo_dir: "{{ elk_aws_repo_dir }}"
+  pre_tasks:
+    - name: Fin du premier démarrage de la machine
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: elk_installer_cloud_init.rc not in [0, 2]
+      register: elk_installer_cloud_init
+  roles:
+    - docker
+    - elk_sources
+    - elk
