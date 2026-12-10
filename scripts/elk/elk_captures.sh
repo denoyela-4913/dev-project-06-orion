@@ -9,9 +9,9 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-# Même image que scripts/e2e.sh, pour un seul navigateur à tenir à jour.
-image=$(sed -n 's/^PLAYWRIGHT_IMAGE="\(.*\)"$/\1/p' "$root/scripts/e2e.sh")
-[[ -n "$image" ]] || { echo "ÉCHEC: image Playwright introuvable dans scripts/e2e.sh" >&2; exit 1; }
+# Même image que scripts/dev/e2e.sh, pour un seul navigateur à tenir à jour.
+image=$(sed -n 's/^PLAYWRIGHT_IMAGE="\(.*\)"$/\1/p' "$root/scripts/dev/e2e.sh")
+[[ -n "$image" ]] || { echo "ÉCHEC: image Playwright introuvable dans scripts/dev/e2e.sh" >&2; exit 1; }
 VIEWER_PASSWORD=$(sed -n 's/^VIEWER_PASSWORD=//p' "$root/deploy/elk/.env")
 export VIEWER_PASSWORD
 # Identifiants, nombre de panneaux et période, tirés de la définition même des tableaux de bord.

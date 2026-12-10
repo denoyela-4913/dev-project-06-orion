@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # But: gérer les dépendances du front et du back sans avoir à retenir les options de chaque outil.
-# Usage: scripts/deps.sh <install|lock|outdated> [front|back|all]       (cible par défaut: all)
+# Usage: scripts/dev/deps.sh <install|lock|outdated> [front|back|all]       (cible par défaut: all)
 #   install   installe exactement les versions verrouillées ; échoue si le verrou ne correspond plus au projet
 #             (front: `npm ci` ; back: résolution et compilation avec le verrou Gradle STRICT)
 #   lock      réécrit les verrous après un changement de package.json ou de build.gradle (à relire et commiter)
@@ -15,7 +15,7 @@ action=$1
 target=${2:-all}
 case $action in install | lock | outdated) ;; *) usage ;; esac
 case $target in front | back | all) ;; *) usage ;; esac
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 
 front() {
   cd "$root/front"

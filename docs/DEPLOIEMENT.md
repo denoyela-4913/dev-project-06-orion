@@ -27,7 +27,7 @@ La compilation et l'assemblage des images sont séparés :
   tourné.
 
 Le Dockerfile ne produit que le JAR (`./gradlew bootJar`) ; Checkstyle et SpotBugs sont exécutés par `test-back` (`./gradlew check`).
-Pour lancer les conteneurs avec Docker seul : `scripts/run_all.sh`, `run_back.sh`, `run_front.sh` (cf. README).
+Pour lancer les conteneurs avec Docker seul : `scripts/dev/run_all.sh`, `run_back.sh`, `run_front.sh` (cf. README).
 
 Toutes tournent sous l'utilisateur non root `10001`. Images de base épinglées par digest, paquets Alpine
 épinglés à la mineure.

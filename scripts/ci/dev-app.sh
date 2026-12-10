@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# But: job `dev-app` (workflow « Scripts développeur ») : exécuter réellement scripts/app.sh, en dev et en staging.
+# But: job `dev-app` (workflow « Scripts développeur ») : exécuter réellement scripts/dev/app.sh, en dev et en staging.
 # Fonctionnement: `start`, test de déploiement, `status`, `logs`, `stop`. En staging, une donnée créée doit survivre
 # à un arrêt puis à un redémarrage. Les essais utilisent les projets Compose « ci-<environnement> » et les images
 # « microcrm-<partie>:ci-dev » : une application lancée à la main n'est pas touchée. Les ports 4280, 8080, 4281 et
@@ -13,7 +13,7 @@ export BACK_IMAGE=microcrm-back:ci-dev FRONT_IMAGE=microcrm-front:ci-dev
 # shellcheck source=lib_dev.sh
 . scripts/lib_dev.sh
 
-app() { COMPOSE_PROJECT="ci-$running" scripts/app.sh "$1" "$running"; }
+app() { COMPOSE_PROJECT="ci-$running" scripts/dev/app.sh "$1" "$running"; }
 
 containers() { docker ps --quiet --filter "label=com.docker.compose.project=ci-$running"; }
 
@@ -25,7 +25,7 @@ check_status_and_logs() {
   done
   pass "status montre le back et le front"
   # `logs` suit les journaux sans fin : arrêté après 15 s (code 124 de `timeout`).
-  logs=$(COMPOSE_PROJECT="ci-$running" timeout 15 scripts/app.sh logs "$running" 2>&1) || code=$?
+  logs=$(COMPOSE_PROJECT="ci-$running" timeout 15 scripts/dev/app.sh logs "$running" 2>&1) || code=$?
   [[ $code -eq 124 ]] || fail "logs s'est arrêté de lui-même (code $code) : $logs"
   grep -q '^back' <<<"$logs" || fail "logs ne montre pas le back"
   grep -q '^front' <<<"$logs" || fail "logs ne montre pas le front"

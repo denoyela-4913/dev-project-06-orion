@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # But: lancer le back seul dans un conteneur Docker.
 # Fonctionnement: construit l'image si elle manque, lance le conteneur en arrière-plan, attend que l'API réponde et
-# affiche son adresse. Pour le front et le back ensemble : scripts/run_all.sh.
-# Usage: scripts/run_back.sh [options] [-- options de `docker run`]
+# affiche son adresse. Pour le front et le back ensemble : scripts/dev/run_all.sh.
+# Usage: scripts/dev/run_back.sh [options] [-- options de `docker run`]
 #   --port N          port de l'API sur le poste (défaut 8080)
 #   --bind ADRESSE    interface d'écoute (défaut 127.0.0.1 ; l'API n'a pas d'authentification)
 #   --name NOM        nom du conteneur (défaut microcrm-back)
@@ -13,8 +13,8 @@
 #   --network RÉSEAU  rattacher le conteneur à ce réseau Docker
 #   --env NOM=VALEUR  variable d'environnement (répétable)
 #   --stop            arrêter et supprimer le conteneur (le volume de --data est conservé)
-# Exemples: scripts/run_back.sh --port 9090 --build
-#           scripts/run_back.sh --data microcrm-data -- --memory 1g
+# Exemples: scripts/dev/run_back.sh --port 9090 --build
+#           scripts/dev/run_back.sh --data microcrm-data -- --memory 1g
 set -euo pipefail
 # shellcheck source=lib_run.sh
 . "$(dirname "$0")/lib_run.sh"

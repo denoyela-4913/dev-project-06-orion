@@ -3,7 +3,7 @@
 # Fonctionnement: crée un réseau Docker, lance le back (run_back.sh) puis le front (run_front.sh), qui relaie /api
 # vers lui : le navigateur ne voit qu'une adresse. Si le front ne démarre pas, le back est arrêté aussi.
 # Pour les réglages complets de dev ou de staging, avec Docker Compose : cf. scripts/compose.sh.
-# Usage: scripts/run_all.sh [options]
+# Usage: scripts/dev/run_all.sh [options]
 #   --front-port N    port du front sur le poste (défaut 4280)
 #   --back-port N     port de l'API sur le poste (défaut 8080)
 #   --bind ADRESSE    interface d'écoute du front (défaut 127.0.0.1) ; l'API reste sur 127.0.0.1
@@ -13,7 +13,7 @@
 #   --https           front en HTTPS (certificat interne de Caddy)
 #   --data VOLUME     conserver les données dans ce volume
 #   --stop            arrêter les deux conteneurs et supprimer le réseau (le volume est conservé)
-# Exemple: scripts/run_all.sh --front-port 5000 --back-port 5001 --build
+# Exemple: scripts/dev/run_all.sh --front-port 5000 --back-port 5001 --build
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lib_run.sh

@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.."
 HADOLINT=hadolint/hadolint:v2.15.1-alpine@sha256:a1d49ae1a4e83c1dbad26b8c1ad7588c8bd1e04f4866b34ad3cac50335198552
 docker run --rm -i "$HADOLINT" hadolint - <Dockerfile
 
-scripts/deps.sh install front
+scripts/dev/deps.sh install front
 # `--max-warnings 0` (script "lint" de package.json) : un avertissement fait aussi échouer.
 cd front
 npm run lint

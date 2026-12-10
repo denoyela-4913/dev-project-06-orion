@@ -45,15 +45,15 @@ class ScriptCase(unittest.TestCase):
 class UsageTests(ScriptCase):
     def test_bad_arguments_are_refused_before_any_action(self):
         for command in (
-            ("app.sh",),
-            ("app.sh", "start", "production"),
+            ("dev/app.sh",),
+            ("dev/app.sh", "start", "production"),
             ("deploy/helm-deploy.sh", "install"),
             ("deploy/helm-deploy.sh", "install", "production"),
             ("deploy/helm-deploy.sh", "delete", "dev"),
             ("ci_local.sh",),
             ("ci_local.sh", "lint", "unknown"),
-            ("deps.sh", "remove"),
-            ("deps.sh", "install", "database"),
+            ("dev/deps.sh", "remove"),
+            ("dev/deps.sh", "install", "database"),
         ):
             with self.subTest(command=command):
                 result = self.run_script(*command)
@@ -107,17 +107,17 @@ class CiLocalTests(ScriptCase):
 
 class DepsTests(ScriptCase):
     def test_front_install_uses_the_lockfile_without_package_scripts(self):
-        result = self.run_script("deps.sh", "install", "front")
+        result = self.run_script("dev/deps.sh", "install", "front")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls(), "npm ci --ignore-scripts\n")
 
     def test_a_failed_install_fails_the_script(self):
         self.fake("npm", "exit 7")
-        self.assertEqual(self.run_script("deps.sh", "install", "front").returncode, 7)
+        self.assertEqual(self.run_script("dev/deps.sh", "install", "front").returncode, 7)
 
     def test_outdated_packages_are_not_an_error(self):
         self.fake("npm", "exit 1")
-        self.assertEqual(self.run_script("deps.sh", "outdated", "front").returncode, 0)
+        self.assertEqual(self.run_script("dev/deps.sh", "outdated", "front").returncode, 0)
 
 
 if __name__ == "__main__":

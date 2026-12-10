@@ -21,7 +21,7 @@ exists() { docker container inspect "$1" >/dev/null 2>&1; }
 # ensure_image <image> <cible du Dockerfile> <1 pour reconstruire> : construit l'image si elle manque.
 ensure_image() {
   if [[ $3 == 1 ]] || ! docker image inspect "$1" >/dev/null 2>&1; then
-    docker build --target "$2" --tag "$1" "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+    docker build --target "$2" --tag "$1" "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
   fi
 }
 

@@ -47,18 +47,18 @@ sont faux. L'en-tête de chaque fichier détaille son fonctionnement, ses option
 **Complète, avec Docker seul** (le plus simple) :
 
 ```shell
-scripts/app.sh start                 # construit et démarre : http://localhost:4280 (API sur le port 8080)
-scripts/app.sh logs
-scripts/app.sh stop
-scripts/app.sh start staging         # comme la production : https://localhost:4443, données conservées
+scripts/dev/app.sh start                 # construit et démarre : http://localhost:4280 (API sur le port 8080)
+scripts/dev/app.sh logs
+scripts/dev/app.sh stop
+scripts/dev/app.sh start staging         # comme la production : https://localhost:4443, données conservées
 ```
 
 **Avec des réglages** (ports, un seul des deux services, HTTPS, données) :
 
 ```shell
-scripts/run_all.sh --front-port 5000 --back-port 5001 --build      # arrêt : scripts/run_all.sh --stop
-scripts/run_back.sh --port 9090                                    # back seul
-scripts/run_front.sh --api-url http://localhost:9090               # front seul : http://localhost:4280
+scripts/dev/run_all.sh --front-port 5000 --back-port 5001 --build      # arrêt : scripts/dev/run_all.sh --stop
+scripts/dev/run_back.sh --port 9090                                    # back seul
+scripts/dev/run_front.sh --api-url http://localhost:9090               # front seul : http://localhost:4280
 ```
 
 | Script | Options principales |
@@ -75,7 +75,7 @@ son origine au back (`run_back.sh --cors http://localhost:<port>`).
 **Pour développer, avec rechargement à chaud** :
 
 ```shell
-scripts/deps.sh install              # dépendances verrouillées du front et du back
+scripts/dev/deps.sh install              # dépendances verrouillées du front et du back
 cd back && ./gradlew bootRun          # http://localhost:8080 (Windows : gradlew.bat bootRun)
 cd front && npm start                 # http://localhost:4200, dans un autre terminal
 ```
@@ -109,8 +109,8 @@ déploiement et retour arrière en cas d'échec. Secours à la main : `scripts/d
 | Environnement | À utiliser | Commande |
 |---|---|---|
 | dev, au quotidien | lancement direct (rechargement à chaud) | `./gradlew bootRun`, `npm start` |
-| dev, avant de pousser | Compose | `scripts/app.sh start` |
-| staging | CI (cluster jetable) ; sur le poste : Compose | `scripts/app.sh start staging` |
+| dev, avant de pousser | Compose | `scripts/dev/app.sh start` |
+| staging | CI (cluster jetable) ; sur le poste : Compose | `scripts/dev/app.sh start staging` |
 | production | AWS, le temps d'une session (24 h par défaut) | passage en « release » ; [`docs/DEPLOIEMENT_AWS.md`](./docs/DEPLOIEMENT_AWS.md) |
 
 minikube sert quand le chart change ou pour montrer un retour arrière.
