@@ -81,7 +81,7 @@ end
 
 # Ici et non dans `lint`, réservé à ESLint et hadolint.
 title "ShellCheck des scripts"
-scripts/lint_scripts.sh
+scripts/qualite/lint_scripts.sh
 end
 
 title "Pile ELK : fichier Compose valide"

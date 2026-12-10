@@ -3,9 +3,9 @@
 # images réutiliseront. Utilisé par les jobs `test-front` et `test-back`, et lançable sur un poste.
 # Fonctionnement: construit l'étape `<partie>-build`, extrait son produit dans artifacts/<partie> (front compilé ou
 # JAR), joue les tests (et pour le back Checkstyle et SpotBugs) dans un conteneur de cette étape, puis copie les
-# rapports là où les attendent scripts/coverage_gate.py et SonarQube. Un échec fait échouer le script, après la copie
+# rapports là où les attendent scripts/qualite/coverage_gate.py et SonarQube. Un échec fait échouer le script, après la copie
 # des rapports.
-# Usage: scripts/ci_test.sh <front|back>      (Docker requis)
+# Usage: scripts/qualite/ci_test.sh <front|back>      (Docker requis)
 set -euo pipefail
 
 usage() { echo "Usage: $0 <front|back>" >&2; exit 2; }
@@ -19,7 +19,7 @@ case $part in
   *) usage ;;
 esac
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 image="microcrm-$part-build:ci"
 
 docker build --target "$part-build" --tag "$image" .

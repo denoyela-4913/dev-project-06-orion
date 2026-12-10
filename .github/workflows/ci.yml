@@ -43,7 +43,7 @@ jobs:
   # --- Stage "lint" ---------------------------------------------------------
   # Contrôles rapides, sans compilation, avant les tests (stage 1 du schéma) : ESLint pour le front, hadolint
   # pour le Dockerfile, et rien d'autre (décision du 26/11). Checkstyle et SpotBugs ont besoin du code compilé :
-  # ils s'exécutent dans `test-back` avec `./gradlew check` (scripts/ci_test.sh).
+  # ils s'exécutent dans `test-back` avec `./gradlew check` (scripts/qualite/ci_test.sh).
   lint:
     runs-on: ubuntu-26.04 # cf. justification dans test-front
     steps:
@@ -55,7 +55,7 @@ jobs:
       - run: scripts/ci/lint.sh
 
   # --- Stage "test" ---------------------------------------------------------
-  # Les deux jobs de tests passent par l'étape de compilation du Dockerfile (scripts/ci_test.sh, appelé par leurs scripts) : elle est
+  # Les deux jobs de tests passent par l'étape de compilation du Dockerfile (scripts/qualite/ci_test.sh, appelé par leurs scripts) : elle est
   # construite, les tests tournent dans un conteneur de cette étape, et son produit (front compilé, JAR) est transmis
   # au job `images`, qui ne le régénère pas. Les versions de Node, du JDK et de Gradle sont ainsi écrites une seule
   # fois, dans le Dockerfile. Contrepartie : pas de cache des dépendances d'un run à l'autre dans ces deux jobs

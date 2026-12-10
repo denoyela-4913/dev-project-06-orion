@@ -15,7 +15,7 @@ La compilation et l'assemblage des images sont séparés :
 
 | Étape | Rôle |
 |---|---|
-| `front-build`, `back-build` | compilent (Node, Gradle). Les jobs `test-front` et `test-back` les construisent et y jouent les tests (`scripts/ci/test-front.sh`, `test-back.sh`, par `scripts/ci_test.sh`) |
+| `front-build`, `back-build` | compilent (Node, Gradle). Les jobs `test-front` et `test-back` les construisent et y jouent les tests (`scripts/ci/test-front.sh`, `test-back.sh`, par `scripts/qualite/ci_test.sh`) |
 | `front-dist`, `back-dist` | ne contiennent que le produit : front compilé, JAR |
 | `front`, `back` | images finales, qui lisent le produit dans l'étape `-dist` |
 
