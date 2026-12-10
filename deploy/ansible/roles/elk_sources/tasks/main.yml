@@ -7,11 +7,11 @@
   community.general.archive:
     path:
       - "{{ elk_sources_root }}/deploy/elk"
-      - "{{ elk_sources_root }}/scripts/elk"
+      - "{{ elk_sources_root }}/scripts/elk/*.py"
+      - "{{ elk_sources_root }}/scripts/elk/*.sh"
     exclude_path:
       - "{{ elk_sources_root }}/deploy/elk/.env"
       - "{{ elk_sources_root }}/deploy/elk/certs"
-      - "{{ elk_sources_root }}/scripts/elk/__pycache__"
     dest: "{{ elk_sources_archive }}"
     format: gz
     mode: "0600"
