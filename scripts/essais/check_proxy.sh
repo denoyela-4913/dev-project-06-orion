@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # But: vérifier que le front, quand il fait confiance à un proxy, journalise l'adresse que ce proxy a vue, et pas une
-# adresse écrite par le client. Le cas sans proxy de confiance est contrôlé par scripts/check_logs.sh.
+# adresse écrite par le client. Le cas sans proxy de confiance est contrôlé par scripts/essais/check_logs.sh.
 # Fonctionnement: le front doit tourner avec un TRUSTED_PROXIES couvrant l'adresse d'où part cette requête, qui joue
 # alors le rôle du proxy. X-Forwarded-For porte à gauche une adresse inventée par le « client », à droite celle que le
 # proxy a ajoutée. Le journal d'accès doit donner la seconde comme client_ip, et garder le proxy en remote_ip.
-# Usage: scripts/check_proxy.sh <URL du front> <commande compose...>
+# Usage: scripts/essais/check_proxy.sh <URL du front> <commande compose...>
 #   ex. : TRUSTED_PROXIES=private_ranges scripts/compose.sh dev up -d --wait front
-#         scripts/check_proxy.sh http://localhost:4280 scripts/compose.sh dev
+#         scripts/essais/check_proxy.sh http://localhost:4280 scripts/compose.sh dev
 set -euo pipefail
 
 [[ $# -ge 2 ]] || { echo "Usage: $0 <URL du front> <commande compose...>" >&2; exit 2; }

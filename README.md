@@ -152,16 +152,16 @@ minikube sert quand le chart change ou pour montrer un retour arrière.
 | `elk_setup.py` | comptes, conservation, index et tableaux de bord ; lancé par `elk.sh start` | `elasticsearch\|kibana` |
 | `elk_rapport.py` | état de la pile ELK ; lancé par les rôles Ansible | `[json\|markdown]` |
 | `elk_app.py`, `elk_client.py`, `elk_dashboards.py` | modules des scripts ELK (accès à l'application, appels HTTPS, tableaux de bord), non lancés seuls | `APP_PROJECT`, `ES_PORT`, `KIBANA_PORT` |
-| `test_charge.sh` | charge par paliers sur un cluster, avec k6 | `<espace> [paliers]` ; `DUREE`, `BASE`, `SORTIE` |
+| `essai_charge.sh` | charge par paliers sur un cluster, avec k6 | `<espace> [paliers]` ; `DUREE`, `BASE`, `SORTIE` |
 | `mesurer_chauffe.sh` | CPU et latence du back après un redémarrage (environnement jetable) | `<espace>` ; `BASE`, `VUS`, `DUREE`, `SORTIE` |
 | `charge/lecture.js`, `charge/remplir.sql` | scénario de lecture k6 et jeu de données fictives des deux précédents | variables en tête de `lecture.js` |
-| `test_replicas.sh` | plusieurs instances : même base, perte d'un pod, mise à jour (environnement de test) | `<espace> [release]` |
+| `essai_replicas.sh` | plusieurs instances : même base, perte d'un pod, mise à jour (environnement de test) | `<espace> [release]` |
 | `check_logs.sh` | journaux d'une application Compose : JSON, visites et erreurs avec adresse IP, aucune adresse électronique | `<URL> <commande compose…>` |
 | `check_proxy.sh` | derrière un proxy de confiance, le journal donne l'adresse vue par ce proxy | `<URL> <commande compose…>` |
 | `verify_deployment.sh`, `smoke_test.sh` | test de déploiement | `<espace de noms>` ; `<URL>` |
 | `rollback.sh` | retour arrière puis vérification | `<espace> [release] [révision]` |
 | `backup.sh`, `restore.sh` | sauvegarde, restauration (`lib_volume.sh`) | `<espace>` ; `<archive> <espace>`, `CONFIRM=oui` |
-| `test_recovery.sh` | éprouver les secours (environnement de test) | `<env> <version> [options helm]` |
+| `essai_reprise.sh` | éprouver les secours (environnement de test) | `<env> <version> [options helm]` |
 | `trivy.sh` | scan de sécurité | `repo` ou `image <nom>…` |
 | `e2e.sh` | tests de bout en bout (Playwright) | `[URL]` |
 | `candidate_images.sh`, `publish_images.sh` | livraison sur GHCR | voir l'en-tête |

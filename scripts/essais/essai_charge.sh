@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # But: mesurer le comportement de l'application sous charge dans un cluster (minikube ou kind), pour dimensionner les
-# instances et décider d'un HPA. Lecture seule (scripts/charge/lecture.js).
+# instances et décider d'un HPA. Lecture seule (scripts/essais/charge/lecture.js).
 # Fonctionnement: ouvre un port-forward vers le front, lance k6 une fois par palier (durée fixe), relève toutes les 10 s
 # la consommation des pods (`kubectl top`, metrics-server requis) et résume chaque palier: requêtes, débit, échecs,
 # p95, CPU maximal du back en pourcentage de sa requête (la base du calcul d'un HPA). Écrit aussi un rapport
 # HTML par palier (graphiques du tableau de bord de k6).
-# Usage: scripts/test_charge.sh <espace de noms> [paliers de VUS, défaut « 10 30 60 »]
+# Usage: scripts/essais/essai_charge.sh <espace de noms> [paliers de VUS, défaut « 10 30 60 »]
 # Paramètres: DUREE (défaut 2m), PAUSE, PERSONNES, ORGANISATIONS (voir lecture.js), LOCAL_PORT (défaut 18081), SORTIE
 # (dossier des résultats, défaut un dossier temporaire), BASE (URL du front déjà joignable, par exemple un NodePort:
 # évite le port-forward, qui ne vise qu'un pod).

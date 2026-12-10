@@ -6,8 +6,8 @@
 # ligne d'accès avec méthode, chemin, code, durée et adresse IP, aucune adresse électronique témoin et aucune ligne
 # pour /healthz. Dans le journal du front : ni en-têtes, ni adresse IP annoncée par le client (X-Forwarded-For, sans
 # proxy de confiance déclaré). Le back est arrêté puis relancé.
-# Usage: scripts/check_logs.sh <URL du front> <commande compose...>
-#   ex. : scripts/check_logs.sh http://localhost:4280 scripts/compose.sh dev
+# Usage: scripts/essais/check_logs.sh <URL du front> <commande compose...>
+#   ex. : scripts/essais/check_logs.sh http://localhost:4280 scripts/compose.sh dev
 # Paramètres: SMOKE_INSECURE=1 accepte un certificat non reconnu (autorité interne de Caddy).
 set -euo pipefail
 

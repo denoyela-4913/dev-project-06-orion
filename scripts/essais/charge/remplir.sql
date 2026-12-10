@@ -1,6 +1,6 @@
 -- Jeu de données fictives pour les tests de charge (environnement jetable uniquement) : 1 000 organisations et
 -- 10 000 personnes, dix par organisation. Identifiants à partir de 1 000 000 pour ne pas croiser les séquences.
--- Lancement : kubectl -n microcrm-staging exec -i microcrm-db-0 -- sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < scripts/charge/remplir.sql
+-- Lancement : kubectl -n microcrm-staging exec -i microcrm-db-0 -- sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < scripts/essais/charge/remplir.sql
 begin;
 insert into organization (id, created_at, updated_at, name)
 select 1000000 + n, now(), now(), 'Organisation ' || n from generate_series(1, 1000) as n;

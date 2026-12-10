@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # But: mesurer la chauffe du back (consommation CPU et latence juste après un démarrage), pour régler un HPA.
 # Fonctionnement: redémarre les pods du back, attend 30 s sans trafic, applique une charge constante
-# (scripts/charge/lecture.js) et relève toutes les 5 s le temps CPU cumulé de chaque pod (cgroup v2, `cpu.stat`),
+# (scripts/essais/charge/lecture.js) et relève toutes les 5 s le temps CPU cumulé de chaque pod (cgroup v2, `cpu.stat`),
 # d'où la consommation moyenne sur chaque intervalle, bien plus fine que `kubectl top` (environ une minute). Affiche par
 # tranche de 10 s le CPU par pod, les p95 et p99 et le débit; écrit le résumé et le rapport HTML de k6.
-# Usage: BASE=<URL du front> scripts/mesurer_chauffe.sh <espace de noms>
+# Usage: BASE=<URL du front> scripts/essais/mesurer_chauffe.sh <espace de noms>
 # Paramètres: VUS (défaut 75), DUREE (défaut 4m), PERSONNES, ORGANISATIONS (voir lecture.js), SORTIE (dossier des
 # résultats, défaut un dossier temporaire). Redémarre le back: réservé à un environnement jetable.
 set -euo pipefail
