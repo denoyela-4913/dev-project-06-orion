@@ -15,8 +15,10 @@ mock_provider "aws" {
   }
 }
 
+# Toutes les variables sont fixées ici : `terraform test` lit aussi un terraform.tfvars local, qui ne doit pas changer le résultat.
 variables {
-  github_repository = "exemple/depot"
+  github_repository     = "exemple/depot"
+  github_subject_prefix = ""
 }
 
 run "seul_le_depot_et_l_environnement_prennent_le_role" {
@@ -61,10 +63,21 @@ run "toute_modification_ec2_est_limitee_au_staging" {
   assert {
     condition = alltrue([
       for st in data.aws_iam_policy_document.permissions.statement :
+      st.sid == "Ec2ReglesDeGroupeDeSecurite" ? true :
       anytrue([for a in st.actions : can(regex("^ec2:(Delete|Terminate|Modify|Detach|Attach|Associate|Disassociate|Revoke|Authorize)|^ec2:CreateRoute$", a))]) ?
       anytrue([for c in st.condition : c.variable == "ec2:ResourceTag/Projet"]) : true
     ])
     error_message = "une action EC2 qui modifie ou détruit doit exiger l'étiquette Projet du staging"
+  }
+}
+
+run "les_regles_de_securite_ne_sont_ouvertes_que_sur_leur_propre_type" {
+  assert {
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.permissions.statement :
+      st.sid == "Ec2ReglesDeGroupeDeSecurite" ? alltrue([for r in st.resources : endswith(r, ":security-group-rule/*")]) : true
+    ])
+    error_message = "la déclaration sans étiquette ne vise que security-group-rule/*"
   }
 }
 
