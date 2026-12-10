@@ -11,8 +11,8 @@
 # FRONT_DIGEST (fournis par le job `candidate`).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-# shellcheck source=lib_minikube.sh
-. scripts/lib_minikube.sh
+# shellcheck source=../lib/lib_minikube.sh
+. scripts/lib/lib_minikube.sh
 
 cluster=${STAGING_CLUSTER:-minikube}
 case $cluster in

@@ -33,7 +33,8 @@ def jobs():
 
 
 def job_scripts():
-    return {path.stem for path in (SCRIPTS / "ci").glob("*.sh")}
+    """Les lib_*.sh de ci/ sont incluses par les scripts de job : ce ne sont pas des jobs."""
+    return {path.stem for path in (SCRIPTS / "ci").glob("*.sh") if not path.name.startswith("lib_")}
 
 
 def calls_of(text):
@@ -70,7 +71,7 @@ class CorrespondenceTests(unittest.TestCase):
         self.assertEqual([name for name in lists["all"] if name == "staging" or name.startswith("dev-")], [])
 
     def test_job_scripts_are_executable_and_documented(self):
-        for path in (SCRIPTS / "ci").glob("*.sh"):
+        for path in (SCRIPTS / "ci" / f"{name}.sh" for name in job_scripts()):
             with self.subTest(script=path.name):
                 self.assertTrue(os.access(path, os.X_OK))
                 self.assertIn(f"job `{path.stem}`", path.read_text())

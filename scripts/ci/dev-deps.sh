@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # shellcheck source=lib_dev.sh
-. scripts/lib_dev.sh
+. scripts/ci/lib_dev.sh
 
 # Fichiers que `install` et `lock` ne doivent pas changer.
 locks=(front/package.json front/package-lock.json back/gradle.lockfile)

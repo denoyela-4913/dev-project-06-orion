@@ -12,7 +12,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # shellcheck source=lib_ci.sh
-. scripts/lib_ci.sh
+. scripts/ci/lib_ci.sh
 
 app_env=${ELK_APP_ENV:-staging}
 case $app_env in

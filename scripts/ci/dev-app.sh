@@ -9,9 +9,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 export BACK_IMAGE=microcrm-back:ci-dev FRONT_IMAGE=microcrm-front:ci-dev
 # shellcheck source=lib_ci.sh
-. scripts/lib_ci.sh
+. scripts/ci/lib_ci.sh
 # shellcheck source=lib_dev.sh
-. scripts/lib_dev.sh
+. scripts/ci/lib_dev.sh
 
 app() { COMPOSE_PROJECT="ci-$running" scripts/dev/app.sh "$1" "$running"; }
 
