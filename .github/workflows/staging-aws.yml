@@ -55,7 +55,8 @@ jobs:
     environment: ${{ github.event_name == 'pull_request' && 'staging-aws-plan' || 'staging-aws' }}
     permissions:
       contents: read
-      id-token: write # demander le jeton OIDC ; rien d'autre n'est accordé
+      id-token: write # demander le jeton OIDC
+      statuses: write # noter la version validée, exigée par la production (scripts/aws/staging_aws.sh)
     env:
       GH_TOKEN: ${{ github.token }}
       AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }} # celui de l'environnement du job
