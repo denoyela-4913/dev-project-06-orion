@@ -7,4 +7,7 @@ elk_aws_region: eu-north-1
 elk_aws_name: "microcrm-elk-{{ elk_aws_environment }}"
 # Où les fichiers d'ELK sont déposés sur la machine, et où les rapports sont écrits sur le poste (ignoré par git).
 elk_aws_repo_dir: /opt/orion-elk
+# Collecte des journaux (journaux.yml) : nom de la pile de l'application (variable « name » de deploy/terraform/aws,
+# donné par scripts/aws/elk_aws.sh en elk_journaux_application) et dossier de Filebeat sur son instance.
+elk_journaux_dir: /opt/orion-filebeat
 elk_aws_report_dir: "{{ playbook_dir }}/../../rapports-elk/{{ elk_aws_environment }}"

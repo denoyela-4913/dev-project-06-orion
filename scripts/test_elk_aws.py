@@ -2,6 +2,7 @@
 factices qui notent ce qu'ils reçoivent."""
 
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -15,6 +16,7 @@ ANSIBLE = LOG.format(name="ansible-playbook") + 'echo "cles=${AWS_ACCESS_KEY_ID:
 AWS = LOG.format(name="aws") + '''case "$*" in
   "configure export-credentials"*) echo "export AWS_ACCESS_KEY_ID=temporaire" ;;
   "sts get-caller-identity"*) printf 000000000000 ;;
+  *"Values=running --query"*) printf "%s" "${INSTANCE-i-factice}" ;;
   *describe-instances*|*describe-volumes*|*describe-security-groups*) printf "%s" "$LEFT" ;;
   *get-role*|*head-bucket*) [ -n "$LEFT" ] || exit 255 ;;
 esac
@@ -30,6 +32,16 @@ class ElkAws(unittest.TestCase):
                               ("session-manager-plugin", "#!/bin/sh\n")):
             (folder / name).write_text(content)
             (folder / name).chmod(0o755)
+        # Copie du script : il cherche l'état Terraform à côté de lui, et le test en écrit un faux.
+        for sub_folder in ("scripts/aws", "deploy/terraform/elk", "deploy/ansible"):
+            (folder / "depot" / sub_folder).mkdir(parents=True)
+        for name in ("elk_aws.sh", "env_credentials.sh"):
+            shutil.copy(SCRIPT.parent / name, folder / "depot" / "scripts" / "aws" / name)
+        self.script = folder / "depot" / "scripts" / "aws" / "elk_aws.sh"
+
+    def attach(self, environment="staging"):
+        state = self.script.parents[2] / "deploy" / "terraform" / "elk" / f"{environment}.tfstate"
+        state.write_text('{"resources": [{"type": "aws_vpc_security_group_egress_rule", "name": "app_to_elk"}]}')
 
     def run_script(self, *arguments, **environment):
         folder = self.folder.name
@@ -38,7 +50,7 @@ class ElkAws(unittest.TestCase):
                     "LEFT": ""}, **environment)
         if len(arguments) == 1 and arguments[0] != "supprimer":
             arguments = (*arguments, "staging")
-        return subprocess.run(["bash", str(SCRIPT), *arguments], env=env, capture_output=True, text=True, timeout=30,
+        return subprocess.run(["bash", str(self.script), *arguments], env=env, capture_output=True, text=True, timeout=30,
                               check=False)
 
     def calls(self):
@@ -101,6 +113,64 @@ class ElkAws(unittest.TestCase):
                 result = self.run_script(command)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertTrue(any("ansible-playbook" in line and playbook in line for line in self.calls()))
+
+    def test_sans_option_elk_reste_isole(self):
+        result = self.run_script("create")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("app_name", " ".join(self.calls()))
+        self.assertNotIn("elk_logstash_bind", " ".join(self.calls()))
+
+    def test_application_place_elk_dans_le_reseau_de_l_environnement(self):
+        for environment, application in (("staging", "microcrm-staging"), ("production", "microcrm")):
+            with self.subTest(environment=environment):
+                result = self.run_script("create", environment, "--application")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                apply = [line for line in self.calls() if " apply " in line][-1]
+                self.assertIn(f"app_name={application} ", apply + " ")
+                installer = [line for line in self.calls() if "elk_installer.yml" in line][-1]
+                self.assertIn("elk_logstash_bind=0.0.0.0", installer)
+
+    def test_l_option_n_est_pas_acceptee_ailleurs(self):
+        for arguments in (("destroy", "staging", "--application"), ("create", "staging", "--autre")):
+            with self.subTest(arguments=arguments):
+                self.assertEqual(self.run_script(*arguments).returncode, 2)
+                self.assertEqual(self.calls(), [])
+
+    def test_un_elk_rattache_le_reste(self):
+        # Sans cela, un « create » sans l'option déplacerait la machine et perdrait ses données.
+        self.attach()
+        for command in ("create", "plan", "destroy"):
+            with self.subTest(command=command):
+                result = self.run_script(command)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                terraform = [line for line in self.calls() if line.startswith("terraform") and "init" not in line][-1]
+                self.assertIn("app_name=microcrm-staging", terraform)
+
+    def test_connect_exige_un_elk_rattache(self):
+        result = self.run_script("connect")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--application", result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_connect_lance_la_collecte(self):
+        self.attach()
+        result = self.run_script("connect", APP_STACK="autre-nom")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        call = self.calls()[self.position("journaux.yml")]
+        self.assertIn("elk_journaux_application=autre-nom", call)
+
+    def test_kibana_ouvre_un_tunnel_vers_l_instance(self):
+        result = self.run_script("kibana")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        call = self.calls()[self.position("start-session")]
+        self.assertIn("--target i-factice", call)
+        self.assertIn("5601", call)
+        self.assertIn("microcrm_viewer", result.stdout)
+
+    def test_kibana_sans_machine(self):
+        result = self.run_script("kibana", INSTANCE="")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(any("start-session" in line for line in self.calls()))
 
 
 if __name__ == "__main__":
