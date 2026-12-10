@@ -1,27 +1,7 @@
 # Exceptions du scan Trivy (scripts/trivy.sh repo) : module AWS (deploy/terraform/aws), accordées par l'utilisateur le
-# 02/12/2026, et ELK sur AWS (deploy/ansible/roles/elk_*), accordées le 08/12/2026. Chacune est un choix justifié ci-dessous, à relire avant une vraie production.
+# 02/12/2026, et ELK sur AWS (deploy/terraform/elk), accordées le 08/12/2026. Chacune est un choix justifié ci-dessous, à relire avant une vraie production.
 # Rien d'autre n'est ignoré.
 misconfigurations:
-  - id: AWS-0090
-    paths: [deploy/ansible/roles/elk_creer/tasks/main.yml, deploy/ansible/roles/elk_creer/tasks/main]
-    statement: >-
-      Seau d'échange temporaire du plugin Session Manager : fichiers effacés après transfert, seau supprimé avec ELK. Le
-      versionnage garderait des copies sans utilité.
-  - id: AWS-0090
-    paths: [deploy/ansible/roles/elk_detruire/tasks/main.yml, deploy/ansible/roles/elk_detruire/tasks/main]
-    statement: Fausse alerte, la tâche SUPPRIME le seau (state absent) ; sa configuration est dans elk_creer.
-  - id: AWS-0086
-    paths: [deploy/ansible/roles/elk_detruire/tasks/main.yml, deploy/ansible/roles/elk_detruire/tasks/main]
-    statement: Fausse alerte, la tâche SUPPRIME le seau (state absent) ; le blocage d'accès public est posé par elk_creer.
-  - id: AWS-0087
-    paths: [deploy/ansible/roles/elk_detruire/tasks/main.yml, deploy/ansible/roles/elk_detruire/tasks/main]
-    statement: Fausse alerte, la tâche SUPPRIME le seau (state absent) ; le blocage d'accès public est posé par elk_creer.
-  - id: AWS-0091
-    paths: [deploy/ansible/roles/elk_detruire/tasks/main.yml, deploy/ansible/roles/elk_detruire/tasks/main]
-    statement: Fausse alerte, la tâche SUPPRIME le seau (state absent) ; le blocage d'accès public est posé par elk_creer.
-  - id: AWS-0093
-    paths: [deploy/ansible/roles/elk_detruire/tasks/main.yml, deploy/ansible/roles/elk_detruire/tasks/main]
-    statement: Fausse alerte, la tâche SUPPRIME le seau (state absent) ; le blocage d'accès public est posé par elk_creer.
   - id: AWS-0104
     paths: [deploy/terraform/aws/network.tf]
     statement: >-
@@ -46,3 +26,10 @@ misconfigurations:
     paths: [deploy/terraform/aws/network.tf]
     statement: >-
       Journaux de flux du VPC non activés (coût de stockage, instance unique sans entrée). À activer en production.
+  - id: AWS-0104
+    paths: [deploy/terraform/elk/main.tf]
+    statement: >-
+      Sortie limitée aux ports 80 et 443, comme l'application. Un groupe de sécurité ne filtre pas par nom de domaine et
+      les adresses des dépôts, du registre d'images et des services d'AWS changent. Aucune règle entrante. Pour une
+      production avec de vraies données, filtrer par nom (pare-feu DNS ou proxy sortant).
+

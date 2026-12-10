@@ -1,5 +1,5 @@
 ---
-# Rôle elk_commun : identité AWS et instance d'ELK, pour les quatre playbooks. Tourne sur le poste (localhost).
+# Rôle elk_commun : identité AWS et instance d'ELK, pour les playbooks d'ELK sur AWS. Tourne sur le poste (localhost).
 # Ce qui en sort : elk_commun_bucket (nom du seau d'échange), elk_commun_instance_id (vide si aucune instance) et, si l'instance
 # existe, le groupe d'hôtes `elk_aws` joint par Session Manager (aucun port entrant, aucune clé SSH).
 - name: "Compte AWS (échoue si les identifiants sont expirés : lancer `aws login`)"
@@ -25,7 +25,7 @@
 - name: Une instance est exigée
   ansible.builtin.assert:
     that: elk_commun_instance_id != ''
-    fail_msg: Aucune instance ELK. Lancer d'abord elk_creer.yml.
+    fail_msg: Aucune instance ELK. Lancer d'abord scripts/aws/elk_aws.sh create {{ elk_aws_environment }}.
   when: elk_commun_instance_requise | default(false)
 
 # Connexion par Session Manager : le plugin dépose et reprend ses fichiers par le seau S3 (adressage « virtual »
