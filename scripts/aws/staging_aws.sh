@@ -403,6 +403,15 @@ cmd_destroy() {
   log "OK: plus aucune ressource du staging"
 }
 
+# Statut posé sur le commit de la version : production_aws.sh n'ouvre que les versions qui l'ont.
+record_success() {
+  local sha
+  sha=$(github api "repos/{owner}/{repo}/commits/$to" --jq .sha) &&
+    github api -X POST "repos/{owner}/{repo}/statuses/$sha" -f state=success -f context=staging-aws \
+      -f "description=installée puis mise à niveau depuis $from sur AWS" >/dev/null ||
+    log "ATTENTION : statut staging-aws de $to non enregistré, la production le refusera"
+}
+
 # Fin du cycle complet : détruit même après un échec ou Ctrl+C, sauf demande contraire.
 end_of_cycle() {
   local status=$? destroyed failed_step=$current_step
@@ -424,6 +433,7 @@ end_of_cycle() {
   fi
   if [[ $status -eq 0 ]]; then
     log "RÉSULTAT : réussi, $from puis $to"
+    record_success
   else
     log "RÉSULTAT : ÉCHEC pendant « $failed_step » (voir les traces ci-dessus)"
   fi
