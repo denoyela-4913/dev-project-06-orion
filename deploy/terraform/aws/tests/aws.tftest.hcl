@@ -119,6 +119,23 @@ run "l_echange_est_chiffre_par_une_cle_propre_a_l_environnement" {
   }
 }
 
+run "le_plafond_du_role_de_la_machine_est_facultatif" {
+  assert {
+    condition     = aws_iam_role.instance.permissions_boundary == null
+    error_message = "sans nom de plafond (production appliquée à la main), le rôle n'en a pas"
+  }
+}
+
+run "le_plafond_du_role_de_la_machine_est_pose_quand_il_est_donne" {
+  variables {
+    permissions_boundary_name = "microcrm-staging-limite-instance"
+  }
+  assert {
+    condition     = aws_iam_role.instance.permissions_boundary == "arn:aws:iam::000000000000:policy/microcrm-staging-limite-instance"
+    error_message = "le staging doit créer son rôle avec le plafond, sans quoi la CI est refusée"
+  }
+}
+
 run "une_instance_arm_est_refusee" {
   command = plan
   variables {
