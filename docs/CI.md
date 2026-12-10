@@ -20,7 +20,8 @@ flowchart LR
   images & compose-test & e2e & scan & infra-check --> staging
   candidate & staging --> release
   candidate & staging & release --> notify
-  release -.->|"passage en release, à la main"| production["Passage en production"]
+  release -.->|"passage en release, à la main"| production["Passage en production, sur AWS"]
+  production -.->|"à l'échéance ou à la main"| arret["Arrêt de la production AWS"]
   deploy["PR ou fusion sur main qui change deploy/ ou scripts/aws/"] -.-> aws["Staging AWS"]
 
   classDef local fill:#d9f2d9,stroke:#2e7d32,color:#000
@@ -28,7 +29,7 @@ flowchart LR
   classDef apart fill:#ffe6cc,stroke:#d79b00,color:#000
   class lint,test-front,test-back,test-postgres,coverage,infra-check,images,compose-test,e2e,scan,staging local
   class sonar-front,sonar-back,sonar-infra,candidate,release,notify github
-  class production,deploy,aws apart
+  class production,arret,deploy,aws apart
 ```
 
 La CI ne se déclenche pas quand seule la documentation change (`**.md`, `docs/`).
@@ -49,5 +50,6 @@ La CI ne se déclenche pas quand seule la documentation change (`**.md`, `docs/`
 | Staging AWS (`staging-aws.yml`) | quand `deploy/` ou `scripts/aws/` change : PR (`plan` seul) et fusion sur `main` (cycle complet, après approbation) ; ou à la main | installe sur un staging AWS jetable la version en production, la met à niveau, vérifie les données, détruit tout | `aws login`, puis `scripts/aws/staging_aws.sh plan` (ne crée rien) ou `all` (**facturé**, détruit à la fin). Utilise vos droits, pas ceux du rôle de la CI. [Détail](DEPLOIEMENT_AWS.md) |
 | Scripts développeur (`dev-scripts.yml`) | le lundi, ou à la main | exécute réellement les scripts développeur, sans rien publier | README, « Tester la CI à la main » |
 | Scan de sécurité (`security-scan.yml`) | le lundi, ou à la main | rescanne `main` | `scripts/trivy.sh repo && scripts/build_images.sh && scripts/trivy.sh image microcrm-front:ci microcrm-back:ci` |
-| Passage en production (`promote.yml`) | une pré-version devient « release » | installe ses images sur un cluster jetable | `KUBE_CONTEXT=minikube ENVIRONMENTS=production scripts/deploy_demo.sh <version> ghcr.io/<propriétaire>/<dépôt>/` |
+| Passage en production (`promote.yml`) | une pré-version devient « release » | ouvre une session de la production AWS éphémère avec ses images | `scripts/aws/production_aws.sh start <version>` (**facturé**). [Détail](DEPLOIEMENT_AWS.md) |
+| Arrêt de la production AWS (`production-aws-stop.yml`) | toutes les heures (si l'échéance est passée), ou à la main | sauvegarde la base, puis détruit la machine | `scripts/aws/production_aws.sh stop` |
 | Livraison manuelle de secours (`manual-delivery.yml`) | à la main | publie et déploie une version | [`DEPLOIEMENT.md`](DEPLOIEMENT.md), « Livraison manuelle de secours » |
