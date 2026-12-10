@@ -3,6 +3,7 @@ accès (aws, GitHub, SSM, Terraform) sont remplacés par des fonctions qui noten
 
 import os
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -49,6 +50,12 @@ class ProductionAwsTest(unittest.TestCase):
         result = subprocess.run(["bash", str(SCRIPT), "supprimer"], capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 2)
         self.assertIn("Usage", result.stderr)
+
+    def test_la_sortie_de_terraform_est_gardee(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = self.run_code(f'root="{folder}"; open_detail stop; echo trace >>"$detail"; cat "$detail"')
+        self.assert_ok(result)
+        self.assertEqual(result.stdout.strip(), "trace")
 
     def test_la_pile_visee_est_la_production(self):
         result = self.run_code('echo "$name $port $tf_dir"')

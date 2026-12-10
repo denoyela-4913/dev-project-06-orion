@@ -246,6 +246,14 @@ cmd_status() {
   if [[ "$end" =~ ^[0-9]+$ ]]; then log "échéance : $(date -d "@$end" '+%Y-%m-%d %H:%M %Z')"; else log "échéance : aucune"; fi
 }
 
+# La sortie de Terraform (des centaines de lignes) va dans un fichier (ignoré par git), dont tf_logged montre la fin en
+# cas d'échec.
+open_detail() {
+  mkdir -p "$root/logs/production-aws"
+  detail="$root/logs/production-aws/$(date -u +%Y%m%dT%H%M%SZ)-$1.terraform.log"
+  : >"$detail"
+}
+
 production_main() {
   local command=${1:-}
   case $command in
@@ -257,6 +265,7 @@ production_main() {
   esac
   shift
   check_tools
+  open_detail "$command"
   trap close_tunnel EXIT
   "cmd_$command" "$@"
 }
