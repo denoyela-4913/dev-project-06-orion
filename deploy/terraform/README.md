@@ -17,7 +17,7 @@ deploy/terraform/
 Chaque environnement a son dossier, donc **son propre état** : une erreur en dev ne peut pas modifier la
 production. `dev` a son propre quota et ses réglages. **`staging` est identique à `production`** (même quota, même
 `values-prodlike.yaml` du chart) : seules diffèrent les valeurs propres à une installation (origine publique,
-domaine, Secret TLS). `scripts/check_parity.sh` le vérifie en CI.
+domaine, Secret TLS). `scripts/deploy/check_parity.sh` le vérifie en CI.
 
 ## Utilisation
 
@@ -27,11 +27,11 @@ cp terraform.tfvars.example terraform.tfvars     # puis l'adapter
 terraform init
 terraform plan
 terraform apply
-../../../../scripts/verify_deployment.sh "$(terraform output -raw namespace)"
+../../../../scripts/deploy/verify_deployment.sh "$(terraform output -raw namespace)"
 ```
 
 Si les pods de la nouvelle version ne deviennent pas prêts, Helm revient à la révision précédente
-(`atomic = true`) et `apply` échoue. Après un retour arrière fait à la main (`scripts/rollback.sh`), l'état
+(`atomic = true`) et `apply` échoue. Après un retour arrière fait à la main (`scripts/deploy/rollback.sh`), l'état
 Terraform décrit encore l'ancienne demande : le prochain `apply` réappliquera la version configurée.
 
 ## Vérifications

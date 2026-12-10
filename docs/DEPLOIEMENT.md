@@ -91,7 +91,7 @@ les bons fichiers et isole chaque environnement (nom de projet `microcrm-<env>`)
 
 ```bash
 scripts/compose.sh dev up -d --build --wait      # http://localhost:4280 (API aussi sur :8080)
-scripts/smoke_test.sh http://localhost:4280      # test de déploiement
+scripts/deploy/smoke_test.sh http://localhost:4280      # test de déploiement
 scripts/compose.sh dev down                      # arrêt ; ajouter -v pour effacer les volumes
 ```
 
@@ -119,7 +119,7 @@ Pour lancer des images déjà construites : `FRONT_IMAGE=… BACK_IMAGE=… scri
 
 ## 3. Test de déploiement
 
-`scripts/smoke_test.sh <URL du front>` vérifie à travers le front : santé du back et du front, page et routes de
+`scripts/deploy/smoke_test.sh <URL du front>` vérifie à travers le front : santé du back et du front, page et routes de
 l'application, réglage `/api`, lecture de l'API, puis création et suppression d'une personne avec l'en-tête
 `Origin` d'un navigateur (détecte un réglage CORS faux). `SMOKE_INSECURE=1` accepte le certificat interne.
 
@@ -128,7 +128,7 @@ l'application, réglage `/api`, lecture de l'API, puis création et suppression 
 Chart : `deploy/helm/microcrm/`. Une valeur commune (`values.yaml`), un fichier partagé par staging et production
 (`values-prodlike.yaml`), et un fichier par environnement. **Le staging est identique à la production** :
 `values-staging.yaml` et `values-production.yaml` ne portent que l'origine publique, le domaine et le Secret TLS.
-`scripts/check_parity.sh` le vérifie en CI pour Helm, Terraform et Compose. Un réglage de ces deux environnements
+`scripts/deploy/check_parity.sh` le vérifie en CI pour Helm, Terraform et Compose. Un réglage de ces deux environnements
 s'écrit donc dans le fichier partagé.
 
 | | dev | staging | production |
@@ -138,7 +138,7 @@ s'écrit donc dans le fichier partagé.
 | Ingress et TLS (coupé sur le cluster de démonstration) | non | oui (domaine à fixer) | oui (domaine à fixer) |
 | NetworkPolicy (back joignable du front seul) | non | oui | oui |
 
-Exception : `scripts/helm-deploy.sh` (minikube, sans Terraform) n'a pas de PostgreSQL. En dev comme en staging, il
+Exception : `scripts/deploy/helm-deploy.sh` (minikube, sans Terraform) n'a pas de PostgreSQL. En dev comme en staging, il
 ajoute `values-sans-terraform.yaml` : une seule instance du back, HSQLDB sur un volume de 5 Gi.
 
 Tous les pods tournent sans root, système de fichiers en lecture seule, sans aucune capacité Linux, avec un
@@ -151,7 +151,7 @@ Les images viennent d'un registre donné par `images.repositoryPrefix` (jamais �
 Prérequis : `kubectl` et `helm` (3 ou 4), le contexte `kubectl` pointant sur le cluster.
 
 ```bash
-scripts/deploy.sh staging 0.1.0 --set images.repositoryPrefix=ghcr.io/<propriétaire>/<dépôt>/
+scripts/deploy/deploy.sh staging 0.1.0 --set images.repositoryPrefix=ghcr.io/<propriétaire>/<dépôt>/
 ```
 
 `deploy.sh` enchaîne : sauvegarde des données (si une version tourne avec un volume), `helm upgrade --install`
@@ -160,10 +160,10 @@ si ce test échoue. Il ne dépend pas de la CI : c'est la **livraison manuelle d
 
 | Script | Rôle |
 |---|---|
-| `scripts/verify_deployment.sh <espace>` | test de déploiement d'une release installée |
-| `scripts/rollback.sh <espace> [release] [révision]` | retour arrière puis vérification |
-| `scripts/backup.sh <espace> [release]` | PostgreSQL : `pg_dump` (fichier `.dump` dans `backups/`, **sans coupure**) ; volume HSQLDB (installation sans Terraform) : copie à froid, coupure d'environ une minute |
-| `CONFIRM=oui scripts/restore.sh <sauvegarde> <espace>` | **remplace** les données (`pg_restore --clean`, back arrêté le temps de la restauration) |
+| `scripts/deploy/verify_deployment.sh <espace>` | test de déploiement d'une release installée |
+| `scripts/deploy/rollback.sh <espace> [release] [révision]` | retour arrière puis vérification |
+| `scripts/deploy/backup.sh <espace> [release]` | PostgreSQL : `pg_dump` (fichier `.dump` dans `backups/`, **sans coupure**) ; volume HSQLDB (installation sans Terraform) : copie à froid, coupure d'environ une minute |
+| `CONFIRM=oui scripts/deploy/restore.sh <sauvegarde> <espace>` | **remplace** les données (`pg_restore --clean`, back arrêté le temps de la restauration) |
 
 Un retour arrière ne touche pas aux données : si une version a modifié le schéma, restaurer la sauvegarde. Les
 sauvegardes contiennent des données personnelles : elles sont créées lisibles par leur seul propriétaire,
@@ -192,7 +192,7 @@ Aucune des deux versions ne modifie le schéma de la base : un retour arrière a
 
 ### Raccourcis sur minikube, et essai (27/11/2026)
 
-`scripts/install-dev.sh`, `install-staging.sh`, `upgrade-dev.sh`, `upgrade-staging.sh` et `helm-deploy.sh` (cf.
+`scripts/deploy/install-dev.sh`, `install-staging.sh`, `upgrade-dev.sh`, `upgrade-staging.sh` et `helm-deploy.sh` (cf.
 README). Essai sur un runner GitHub jetable (minikube 1.39.0, run `46070319151`, workflow temporaire non fusionné),
 réussi : installation en dev et accès par `open`, seconde installation refusée, mise à niveau après un changement de
 code, désinstallation ; en staging, installation, mise à niveau avec sauvegarde, `rollback.sh`, désinstallation ;
@@ -279,7 +279,7 @@ cluster neuf.
 ## 7. Déploiement de démonstration
 
 Les jobs `staging` (dev puis staging) et le workflow de production créent chacun un cluster **kind** dans le runner
-et lancent `scripts/deploy_demo.sh` (le job `staging` passe par `scripts/ci/staging.sh`) : pour chaque
+et lancent `scripts/deploy/deploy_demo.sh` (le job `staging` passe par `scripts/ci/staging.sh`) : pour chaque
 environnement, `terraform apply`, contrôle que les pods désignent les empreintes attendues quand elles sont fournies,
 test de déploiement par port-forward, puis `terraform destroy`.
 Sur staging, `scripts/essais/essai_reprise.sh` éprouve en plus la sauvegarde et la restauration, l'annulation d'une version
@@ -294,7 +294,7 @@ hébergement est en attente (backlog).
 Rejouer en local sur un cluster de test (sans empreintes, les images doivent y être chargées) :
 
 ```bash
-KUBE_CONTEXT=<contexte de test> scripts/deploy_demo.sh <version> [préfixe de registre]
+KUBE_CONTEXT=<contexte de test> scripts/deploy/deploy_demo.sh <version> [préfixe de registre]
 ```
 
 Variables facultatives : `ENVIRONMENTS="dev staging"`, `BACK_DIGEST` et `FRONT_DIGEST` (ensemble).
@@ -313,7 +313,7 @@ ni `images-digests.env`. Il ne respecte pas la règle « staging d'abord » et n
 | Situation | Que faire |
 |---|---|
 | L'automatisation n'a pas livré, GitHub Actions fonctionne | onglet *Actions*, workflow **Livraison manuelle de secours** : version `X.Y.Z`, cocher *publish* pour construire, scanner et publier |
-| GitHub Actions est indisponible | depuis un poste : `scripts/build_images.sh`, `scripts/trivy.sh image …`, `docker login ghcr.io`, `scripts/publish_images.sh ghcr.io/<propriétaire>/<dépôt>/ X.Y.Z`, puis `scripts/deploy.sh <env> X.Y.Z --set images.repositoryPrefix=…` |
+| GitHub Actions est indisponible | depuis un poste : `scripts/build_images.sh`, `scripts/trivy.sh image …`, `docker login ghcr.io`, `scripts/publish_images.sh ghcr.io/<propriétaire>/<dépôt>/ X.Y.Z`, puis `scripts/deploy/deploy.sh <env> X.Y.Z --set images.repositoryPrefix=…` |
 
 ## 8. Dans la CI
 
@@ -326,7 +326,7 @@ Enchaînement des jobs et workflows : [`CI.md`](CI.md). Rejouer un job sur un po
   sans root, mot de passe généré par Terraform et monté en fichier, NetworkPolicy: seul le back de la release la
   joint), **hors de la release Helm**: un `helm rollback` ou `uninstall` ne la touche pas. **Le mot de passe est dans
   l'état Terraform** (local aujourd'hui): un état distant chiffré est nécessaire avant tout vrai hébergement.
-  Une installation sans Terraform (`scripts/helm-deploy.sh`) garde HSQLDB sur un volume. Une seule instance de
+  Une installation sans Terraform (`scripts/deploy/helm-deploy.sh`) garde HSQLDB sur un volume. Une seule instance de
   PostgreSQL reste un point de panne unique. **Deux instances du back** (et du front) en staging et production: mise à jour
   `RollingUpdate` sans coupure (`maxUnavailable: 0`), PodDisruptionBudget, arrêt en douceur, garde-fou du chart sur les
   connexions ((instances + 1) × pool ≤ `max_connections`). Pas d'autoscaling (HPA) avant les tests de charge. Essayé sur minikube le 02/12 (sauvegarde, restauration, annulation, retour arrière).

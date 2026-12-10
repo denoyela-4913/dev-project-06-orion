@@ -107,7 +107,7 @@ Puis :
    Vérifier ensuite dans un terminal (`terraform -chdir=deploy/terraform/aws output -raw shell_command`) :
    `sudo microcrm status` (deux services « healthy »).
 3. Ouvrir le tunnel (`terraform output -raw tunnel_command`) et, dans un autre terminal, depuis la racine du dépôt :
-   `SMOKE_INSECURE=1 scripts/smoke_test.sh https://localhost:4443`.
+   `SMOKE_INSECURE=1 scripts/deploy/smoke_test.sh https://localhost:4443`.
 4. Dans le navigateur : <https://localhost:4443>. Le certificat vient de l'autorité interne de Caddy : avertissement
    attendu.
 

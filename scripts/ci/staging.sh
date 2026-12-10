@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # But: job `staging` de la CI : déployer dev puis staging avec Terraform et le chart Helm, vérifier chacun, puis
-# éprouver les secours sur staging (scripts/deploy_demo.sh).
+# éprouver les secours sur staging (scripts/deploy/deploy_demo.sh).
 # Fonctionnement:
 #   - PLANNED=true (une version est prévue) : le cluster tire les images candidates sur GHCR par leur empreinte ;
 #   - sinon : les images locales microcrm-<partie>:ci sont chargées dans le cluster.
@@ -62,4 +62,4 @@ state_on_failure() {
 }
 trap state_on_failure EXIT
 
-ENVIRONMENTS="dev staging" KUBE_CONTEXT=$context scripts/deploy_demo.sh "$version" "$prefix"
+ENVIRONMENTS="dev staging" KUBE_CONTEXT=$context scripts/deploy/deploy_demo.sh "$version" "$prefix"

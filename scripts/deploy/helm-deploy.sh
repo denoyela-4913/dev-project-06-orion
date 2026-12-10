@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # But: installer ou mettre à jour MicroCRM sur minikube avec Helm, en une commande.
 # Fonctionnement (install et upgrade): construit les images, les charge dans minikube, puis appelle
-# scripts/deploy.sh (sauvegarde, `helm upgrade --install`, test de déploiement, retour arrière en cas d'échec).
-# Usage: scripts/helm-deploy.sh <install|upgrade|status|open|uninstall> <dev|staging>
+# scripts/deploy/deploy.sh (sauvegarde, `helm upgrade --install`, test de déploiement, retour arrière en cas d'échec).
+# Usage: scripts/deploy/helm-deploy.sh <install|upgrade|status|open|uninstall> <dev|staging>
 #   install    première installation (refusée si la release existe déjà)
 #   upgrade    nouvelle version d'une release installée
 #   status     release, pods et services
@@ -10,7 +10,7 @@
 #   uninstall  supprime la release ; le volume de données de staging est conservé
 # Raccourcis: install-dev.sh, upgrade-dev.sh, install-staging.sh, upgrade-staging.sh.
 # Paramètres: SKIP_BUILD=1 (réutilise les images `microcrm-*:local` déjà construites), LOCAL_PORT (open, défaut 8080).
-# L'ingress est coupé: sur le poste, l'accès passe par `open`. Pour un autre cluster, utiliser scripts/deploy.sh.
+# L'ingress est coupé: sur le poste, l'accès passe par `open`. Pour un autre cluster, utiliser scripts/deploy/deploy.sh.
 set -euo pipefail
 
 usage() { echo "Usage: $0 <install|upgrade|status|open|uninstall> <dev|staging>" >&2; exit 2; }
@@ -22,7 +22,7 @@ case $env_name in dev | staging) ;; *) usage ;; esac
 
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lib_minikube.sh
-. "$here/lib_minikube.sh"
+. "$here/../lib_minikube.sh"
 require_minikube
 
 release=microcrm
@@ -52,14 +52,14 @@ case $action in
       exit 1
     fi
     if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
-      IMAGE_TAG=local "$here/build_images.sh"
+      IMAGE_TAG=local "$here/../build_images.sh"
     fi
     tag=$(local_image_tag local)
     load_into_minikube local "$tag"
     # Sans Terraform : réglages de values-sans-terraform.yaml (HSQLDB sur un volume). La base séparée vient avec les
-    # environnements Terraform (scripts/deploy_demo.sh).
+    # environnements Terraform (scripts/deploy/deploy_demo.sh).
     "$here/deploy.sh" "$env_name" "$tag" --set ingress.enabled=false \
-      --values "$here/../deploy/helm/microcrm/values-sans-terraform.yaml"
-    echo "Pour ouvrir l'application : scripts/helm-deploy.sh open $env_name"
+      --values "$here/../../deploy/helm/microcrm/values-sans-terraform.yaml"
+    echo "Pour ouvrir l'application : scripts/deploy/helm-deploy.sh open $env_name"
     ;;
 esac

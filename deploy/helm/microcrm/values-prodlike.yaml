@@ -1,6 +1,6 @@
 # Staging ET production : tout ce qui définit le comportement et la taille de l'application. Le staging doit être
 # identique à la production : un réglage de ces deux environnements s'écrit ici, jamais dans values-staging.yaml
-# ou values-production.yaml, qui ne portent que les valeurs propres à une installation. scripts/check_parity.sh
+# ou values-production.yaml, qui ne portent que les valeurs propres à une installation. scripts/deploy/check_parity.sh
 # le vérifie.
 # Les données sont dans PostgreSQL, à part de la release (module Terraform `database`) : plus de volume pour le back.
 database:

@@ -47,9 +47,9 @@ class UsageTests(ScriptCase):
         for command in (
             ("app.sh",),
             ("app.sh", "start", "production"),
-            ("helm-deploy.sh", "install"),
-            ("helm-deploy.sh", "install", "production"),
-            ("helm-deploy.sh", "delete", "dev"),
+            ("deploy/helm-deploy.sh", "install"),
+            ("deploy/helm-deploy.sh", "install", "production"),
+            ("deploy/helm-deploy.sh", "delete", "dev"),
             ("ci_local.sh",),
             ("ci_local.sh", "lint", "unknown"),
             ("deps.sh", "remove"),
@@ -65,20 +65,20 @@ class UsageTests(ScriptCase):
 class HelmDeployTests(ScriptCase):
     def test_another_cluster_is_never_touched(self):
         self.fake("kubectl", "echo production-cluster")
-        result = self.run_script("helm-deploy.sh", "uninstall", "staging")
+        result = self.run_script("deploy/helm-deploy.sh", "uninstall", "staging")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("minikube", result.stderr)
         self.assertNotIn("helm", self.calls())
 
     def test_install_refuses_an_existing_release(self):
-        result = self.run_script("install-dev.sh")
+        result = self.run_script("deploy/install-dev.sh")
         self.assertEqual(result.returncode, 1)
         self.assertIn("upgrade", result.stderr)
         self.assertNotIn("docker build", self.calls())
 
     def test_upgrade_requires_an_existing_release(self):
         self.fake("helm", "exit 1")
-        result = self.run_script("upgrade-staging.sh")
+        result = self.run_script("deploy/upgrade-staging.sh")
         self.assertEqual(result.returncode, 1)
         self.assertIn("install", result.stderr)
         self.assertNotIn("docker build", self.calls())

@@ -4,7 +4,7 @@
 # coupure; fichier `.dump`. Volume HSQLDB: sauvegarde à froid, car copier les fichiers d'une base en cours d'écriture ne garantit pas leur
 # cohérence. Le back est arrêté (0 instance), un pod temporaire monte le volume et son contenu est copié, puis le
 # back est relancé, même si la copie échoue. Coupure de service le temps de la copie et du redémarrage du back.
-# Usage: scripts/backup.sh <espace de noms> [release]
+# Usage: scripts/deploy/backup.sh <espace de noms> [release]
 # Paramètres: BACKUP_DIR (défaut ./backups). Sans volume (données en mémoire), le script le dit et réussit.
 set -euo pipefail
 

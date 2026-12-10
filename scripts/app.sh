@@ -4,7 +4,7 @@
 #   start   construit les images, démarre, attend que l'application réponde et affiche son adresse
 #   stop    arrête les conteneurs ; les données de staging (volumes) sont conservées
 # Cet environnement complet (Compose) convient à l'usage courant. Pour régler les ports ou lancer le back ou le front
-# seul : scripts/run_all.sh, run_back.sh, run_front.sh. Pour Kubernetes: scripts/helm-deploy.sh. Pour développer avec
+# seul : scripts/run_all.sh, run_back.sh, run_front.sh. Pour Kubernetes: scripts/deploy/helm-deploy.sh. Pour développer avec
 # rechargement à chaud: voir le README.
 set -euo pipefail
 

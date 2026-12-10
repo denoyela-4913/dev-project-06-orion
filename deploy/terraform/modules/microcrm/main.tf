@@ -1,4 +1,4 @@
-# La release Helm de l'application. Le chart est celui du dépôt : même gabarits que scripts/deploy.sh.
+# La release Helm de l'application. Le chart est celui du dépôt : même gabarits que scripts/deploy/deploy.sh.
 
 locals {
   chart = "${path.module}/../../../helm/microcrm"
@@ -26,7 +26,7 @@ resource "helm_release" "microcrm" {
   namespace = var.namespace
   chart     = local.chart
 
-  # Même ordre que scripts/deploy.sh : réglages partagés par staging et production, puis ceux de l'environnement.
+  # Même ordre que scripts/deploy/deploy.sh : réglages partagés par staging et production, puis ceux de l'environnement.
   values = concat(
     var.environment == "dev" ? [] : [file("${local.chart}/values-prodlike.yaml")],
     [

@@ -42,9 +42,9 @@ back_image() { kubectl -n "$namespace" get deployment microcrm-back -o jsonpath=
 
 step "Sauvegarde puis restauration"
 add_person AvantSauvegarde
-BACKUP_DIR="$work" "$here/../backup.sh" "$namespace"
+BACKUP_DIR="$work" "$here/../deploy/backup.sh" "$namespace"
 add_person ApresSauvegarde
-CONFIRM=oui "$here/../restore.sh" "$(ls "$work"/*.tar.gz "$work"/*.dump 2>/dev/null)" "$namespace"
+CONFIRM=oui "$here/../deploy/restore.sh" "$(ls "$work"/*.tar.gz "$work"/*.dump 2>/dev/null)" "$namespace"
 has_person AvantSauvegarde || fail "la donnée sauvegardée a disparu"
 if has_person ApresSauvegarde; then fail "la donnée ajoutée après la sauvegarde est encore là"; fi
 echo "Données restaurées à l'état sauvegardé."
@@ -56,20 +56,20 @@ step "Version qui ne démarre pas: annulation par Helm"
 # retour à la version précédente, soumis au même délai, aboutisse.
 # Les empreintes sont effacées (après "$@", la dernière valeur l'emporte): sinon elles désigneraient toujours les
 # images installées, et la version absente ne serait jamais demandée.
-if SKIP_BACKUP=1 DEPLOY_TIMEOUT=60s "$here/../deploy.sh" "$env_name" 0.0.0-absente "$@" \
+if SKIP_BACKUP=1 DEPLOY_TIMEOUT=60s "$here/../deploy/deploy.sh" "$env_name" 0.0.0-absente "$@" \
   --set images.digests.back= --set images.digests.front=; then
   fail "le déploiement d'une image absente aurait dû échouer"
 fi
 [[ "$(back_image)" = "$image_before" ]] || fail "l'image du back n'a pas été rétablie: $(back_image)"
-"$here/../verify_deployment.sh" "$namespace"
+"$here/../deploy/verify_deployment.sh" "$namespace"
 has_person AvantSauvegarde || fail "données perdues après l'annulation"
 
 step "Version qui échoue au test de déploiement: retour arrière"
 # Le service du front change de port: les pods sont prêts, mais l'application n'est plus joignable comme attendu.
-if SKIP_BACKUP=1 SMOKE_TIMEOUT=20 "$here/../deploy.sh" "$env_name" "$version" "$@" --set service.port=8099; then
+if SKIP_BACKUP=1 SMOKE_TIMEOUT=20 "$here/../deploy/deploy.sh" "$env_name" "$version" "$@" --set service.port=8099; then
   fail "le déploiement injoignable aurait dû échouer"
 fi
-"$here/../verify_deployment.sh" "$namespace"
+"$here/../deploy/verify_deployment.sh" "$namespace"
 has_person AvantSauvegarde || fail "données perdues après le retour arrière"
 
 echo

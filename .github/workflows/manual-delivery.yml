@@ -74,11 +74,11 @@ jobs:
             docker tag "${prefix}microcrm-$target:$VERSION" "microcrm-$target:$VERSION"
           done
           kind load docker-image --name orion "microcrm-front:$VERSION" "microcrm-back:$VERSION"
-          scripts/deploy_demo.sh "$VERSION"
+          scripts/deploy/deploy_demo.sh "$VERSION"
       - name: Notifier le résultat
         if: ${{ !cancelled() }}
         env:
           STATUS: ${{ job.status }}
           NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: scripts/notify.sh "$([[ "$STATUS" = success ]] && echo success || echo failure)" "livraison manuelle de la version $VERSION"
+        run: scripts/deploy/notify.sh "$([[ "$STATUS" = success ]] && echo success || echo failure)" "livraison manuelle de la version $VERSION"

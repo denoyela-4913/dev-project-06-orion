@@ -9,7 +9,7 @@
 | Base PostgreSQL | Testcontainers, profil `postgres` | schéma créé par Flyway et validé contre les entités, séquences, données d'exemple absentes, scénarios de l'API rejoués | `PostgresSchemaTests`, `PostgresApiScenarioTests` | `test-postgres` (`./gradlew testPostgres`, Docker requis) |
 | Fonctionnels back | `@SpringBootTest` sur un port réel, client HTTP | scénarios de l'API avec les appels du front : cycle de vie, liens, suppression, refus | `ApiScenarioTests` | `test-back` |
 | Bout en bout | Playwright, Chromium | l'application assemblée (front, proxy, back) pilotée dans un navigateur | `e2e/tests` | `e2e` |
-| Déploiement | `scripts/smoke_test.sh` | santé, routes, API, écriture, refus d'une origine étrangère | – | `compose-test`, `staging`, production |
+| Déploiement | `scripts/deploy/smoke_test.sh` | santé, routes, API, écriture, refus d'une origine étrangère | – | `compose-test`, `staging`, production |
 | Journaux | `StructuredLogMaskingTests`, `scripts/essais/check_logs.sh` | masquage des adresses dans les messages et les traces ; sur l'application déployée : JSON, visites et erreurs présentes avec l'adresse IP, aucune adresse électronique, adresse IP inventée par le client écartée | `back/src/test/java`, `scripts/essais/check_logs.sh` | `test-back`, `compose-test` |
 | Secours | `scripts/essais/essai_reprise.sh` | restauration, annulation, retour arrière | – | `staging` (production : essai ponctuel du 27/11, cf. `DEPLOIEMENT.md`) |
 | Scripts | `unittest` | couverture (`coverage_gate.py`), version et notes (`release.py`), lancement des conteneurs et construction des images, garde-fous des scripts de lancement et de CI locale, correspondance entre jobs et scripts | `scripts/tests/**` | `coverage` |

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# But: restaurer les données du back d'une release à partir d'une sauvegarde de scripts/backup.sh.
+# But: restaurer les données du back d'une release à partir d'une sauvegarde de scripts/deploy/backup.sh.
 # Fonctionnement: arrête le back, REMPLACE les données par celles de la sauvegarde (`pg_restore --clean` pour un fichier
 # `.dump`, contenu du volume pour une archive HSQLDB), relance le back.
-# Usage: scripts/restore.sh <archive.tar.gz> <espace de noms> [release]
+# Usage: scripts/deploy/restore.sh <archive.tar.gz> <espace de noms> [release]
 # Paramètres: CONFIRM=oui est exigé, car les données actuelles du volume sont effacées.
 set -euo pipefail
 
