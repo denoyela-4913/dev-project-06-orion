@@ -43,7 +43,7 @@ lundi par le workflow *Scripts développeur* (`dev-deps`, `dev-app`, `dev-run`, 
 ## Couverture
 
 Seuils **bloquants** : 80 % pour le front et pour le back, sur tout le code et sur le code nouveau (job `coverage`,
-`scripts/coverage_gate.py`). La couverture vient des tests unitaires et fonctionnels ; les tests de bout en bout
+`scripts/qualite/coverage_gate.py`). La couverture vient des tests unitaires et fonctionnels ; les tests de bout en bout
 n'y comptent pas. Sonar ignore les templates HTML.
 
 Ce que la couverture ne mesure pas : la justesse des assertions. Règle du projet : tout correctif a un test qui

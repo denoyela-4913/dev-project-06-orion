@@ -48,8 +48,8 @@ class RunTests(ScriptCase):
             ("run_front.sh", "--unknown"),
             ("run_front.sh", "--api-url", "http://x", "--upstream", "back:8080"),
             ("run_all.sh", "--front-port", "8080"),
-            ("ci_test.sh",),
-            ("ci_test.sh", "database"),
+            ("qualite/ci_test.sh",),
+            ("qualite/ci_test.sh", "database"),
         ):
             with self.subTest(command=command):
                 result = self.run_script(*command)
@@ -110,9 +110,9 @@ class CiTestTests(ScriptCase):
 
     def run_copy(self, docker):
         self.fake("docker", docker)
-        copy = self.bin / "repo" / "scripts" / "ci_test.sh"
+        copy = self.bin / "repo" / "scripts" / "qualite" / "ci_test.sh"
         copy.parent.mkdir(parents=True)
-        copy.write_bytes((SCRIPTS / "ci_test.sh").read_bytes())
+        copy.write_bytes((SCRIPTS / "qualite" / "ci_test.sh").read_bytes())
         copy.chmod(0o755)
         return self.run_script(str(copy), "back")
 
