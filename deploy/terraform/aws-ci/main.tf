@@ -96,8 +96,24 @@ data "aws_iam_policy_document" "permissions" {
     condition {
       test     = "StringEquals"
       variable = "ec2:CreateAction"
-      values   = ["CreateVpc", "CreateSubnet", "CreateInternetGateway", "CreateRouteTable", "CreateSecurityGroup", "RunInstances"]
+      values = [
+        "CreateVpc", "CreateSubnet", "CreateInternetGateway", "CreateRouteTable", "CreateSecurityGroup", "RunInstances",
+        "AuthorizeSecurityGroupEgress", "AuthorizeSecurityGroupIngress",
+      ]
     }
+  }
+
+  # Règles d'un groupe de sécurité (premier essai du 09/12 : `AuthorizeSecurityGroupEgress` refusé sur `security-group-rule/*`).
+  # Ces actions touchent deux types de ressources : le groupe (étiquette `Projet` exigée, déclaration ci-dessous) et la règle, qui n'existe pas
+  # encore à sa création et ne peut donc pas porter d'étiquette à tester. La règle est autorisée sans condition : elle ne vit que dans un
+  # groupe, et seuls les groupes du staging sont accessibles. Ses étiquettes se posent à la création (voir `CreateAction` plus haut).
+  statement {
+    sid = "Ec2ReglesDeGroupeDeSecurite"
+    actions = [
+      "ec2:AuthorizeSecurityGroupEgress", "ec2:AuthorizeSecurityGroupIngress",
+      "ec2:RevokeSecurityGroupEgress", "ec2:RevokeSecurityGroupIngress", "ec2:ModifySecurityGroupRules",
+    ]
+    resources = ["arn:aws:ec2:${var.region}:${local.account}:security-group-rule/*"]
   }
 
   statement {
