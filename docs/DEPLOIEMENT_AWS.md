@@ -69,8 +69,8 @@ conserver** (sans lui, Terraform ne sait plus ce qu'il a créé). Un état dista
 | nouvelle version | `sudo microcrm deploy <empreinte front> <empreinte back>` : sauvegarde, mise à jour, retour arrière en cas d'échec (les données ne sont pas rétablies d'office) |
 
 **Ne jamais recréer l'instance pour mettre à jour** : les données sont sur son disque. Terraform ignore donc les
-changements de l'image Ubuntu et du script de démarrage ; une évolution des fichiers Compose ou de l'outil `microcrm`
-doit être copiée sur l'instance à la main (pas encore automatisé).
+changements de l'image Ubuntu ; une évolution des fichiers Compose ou de l'outil `microcrm` s'installe en rejouant
+`scripts/aws/configure_app.sh` avec les empreintes en service (pas encore essayé sur une instance qui a des données).
 
 **Chiffrement.** Le compartiment par lequel Ansible passe ses fichiers est chiffré par une clé propre à chaque
 environnement (`alias/<nom>-ansible`), créée et détruite avec lui. Après `terraform destroy`, la clé reste 7 jours « en
