@@ -21,7 +21,7 @@ flowchart LR
   candidate & staging --> release
   candidate & staging & release --> notify
   release -.->|"passage en release, à la main"| production["Passage en production"]
-  deploy["PR ou fusion sur main qui change deploy/"] -.-> aws["Staging AWS"]
+  deploy["PR ou fusion sur main qui change deploy/ ou scripts/aws/"] -.-> aws["Staging AWS"]
 
   classDef local fill:#d9f2d9,stroke:#2e7d32,color:#000
   classDef github fill:#e6e6e6,stroke:#666,color:#000
@@ -46,7 +46,7 @@ La CI ne se déclenche pas quand seule la documentation change (`**.md`, `docs/`
 
 | Workflow | Déclenchement | Rôle | À la main |
 |---|---|---|---|
-| Staging AWS (`staging-aws.yml`) | quand `deploy/` change : PR (`plan` seul) et fusion sur `main` (cycle complet, après approbation) ; ou à la main | installe sur un staging AWS jetable la version en production, la met à niveau, vérifie les données, détruit tout | `aws login`, puis `scripts/aws/staging_aws.sh plan` (ne crée rien) ou `all` (**facturé**, détruit à la fin). Utilise vos droits, pas ceux du rôle de la CI. [Détail](DEPLOIEMENT_AWS.md) |
+| Staging AWS (`staging-aws.yml`) | quand `deploy/` ou `scripts/aws/` change : PR (`plan` seul) et fusion sur `main` (cycle complet, après approbation) ; ou à la main | installe sur un staging AWS jetable la version en production, la met à niveau, vérifie les données, détruit tout | `aws login`, puis `scripts/aws/staging_aws.sh plan` (ne crée rien) ou `all` (**facturé**, détruit à la fin). Utilise vos droits, pas ceux du rôle de la CI. [Détail](DEPLOIEMENT_AWS.md) |
 | Scripts développeur (`dev-scripts.yml`) | le lundi, ou à la main | exécute réellement les scripts développeur, sans rien publier | README, « Tester la CI à la main » |
 | Scan de sécurité (`security-scan.yml`) | le lundi, ou à la main | rescanne `main` | `scripts/trivy.sh repo && scripts/build_images.sh && scripts/trivy.sh image microcrm-front:ci microcrm-back:ci` |
 | Passage en production (`promote.yml`) | une pré-version devient « release » | installe ses images sur un cluster jetable | `KUBE_CONTEXT=minikube ENVIRONMENTS=production scripts/deploy_demo.sh <version> ghcr.io/<propriétaire>/<dépôt>/` |

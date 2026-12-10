@@ -177,7 +177,7 @@ staging est validé, une **pré-version** est publiée (images sur GHCR, release
 release déploie en production les mêmes images, désignées par leur empreinte. La promotion sait installer la production, pas encore la mettre à
 niveau (pour cela : `scripts/deploy.sh`). Détail : [`docs/DEPLOIEMENT.md`](./docs/DEPLOIEMENT.md).
 
-Quand `deploy/` change, le workflow *Staging AWS* répète à part la mise à niveau de la production sur un staging
+Quand `deploy/` ou `scripts/aws/` change, le workflow *Staging AWS* répète à part la mise à niveau de la production sur un staging
 jetable. Enchaînement des jobs et autres workflows : [`docs/CI.md`](./docs/CI.md).
 
 ## Tester la CI à la main
