@@ -22,6 +22,12 @@ variable "name" {
   default     = "microcrm-elk"
 }
 
+# Pile de l'application dont ELK reçoit les journaux (sa variable `name` : microcrm-staging, ou microcrm). Vide : aucune.
+variable "app_name" {
+  type    = string
+  default = ""
+}
+
 # 8 Gio de mémoire au minimum (étude de dimensionnement), x86 comme les images. `m7i-flex.large` : 2 processeurs, 8 Gio.
 # Choisi parce que le compte est en offre gratuite d'AWS, qui refuse les autres types (essai du 07/12/2026 : t3.large
 # refusé, « not eligible for Free Tier ») ; seul type éligible à 8 Gio.
