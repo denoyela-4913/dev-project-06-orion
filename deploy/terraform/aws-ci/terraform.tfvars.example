@@ -7,3 +7,9 @@ github_repository = "propriétaire/dépôt"
 
 # Rôle d'essai : les droits de la CI depuis ce poste (docs/DEPLOIEMENT_AWS.md).
 # create_test_role = true
+
+# Rôle de la production : mêmes fichiers, avec son propre état et son propre fichier de variables (ignoré par git),
+# `terraform apply -state=production.tfstate -var-file=production.tfvars` :
+#   name                    = "microcrm"
+#   production              = true
+#   github_environment      = "production-aws"

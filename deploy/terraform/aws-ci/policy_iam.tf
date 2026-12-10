@@ -26,10 +26,24 @@ data "aws_iam_policy_document" "instance_boundary" {
   }
 }
 
+# La machine de production envoie elle-même l'alerte d'échéance.
+data "aws_iam_policy_document" "instance_boundary_all" {
+  source_policy_documents = [data.aws_iam_policy_document.instance_boundary.json]
+
+  dynamic "statement" {
+    for_each = var.production ? [1] : []
+    content {
+      sid       = "AlerteDEcheance"
+      actions   = ["sns:Publish"]
+      resources = ["arn:aws:sns:${var.region}:${local.account}:${var.name}-alertes"]
+    }
+  }
+}
+
 resource "aws_iam_policy" "instance_boundary" {
   name        = "${var.name}-limite-instance"
   description = "Plafond des droits du role de la machine du staging" # ASCII : AWS refuse les accents ici
-  policy      = data.aws_iam_policy_document.instance_boundary.json
+  policy      = data.aws_iam_policy_document.instance_boundary_all.json
 }
 
 # Rôle et profil de la machine du staging.

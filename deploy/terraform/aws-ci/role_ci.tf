@@ -8,7 +8,7 @@ data "aws_iam_policy_document" "trust" {
 
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [local.oidc_provider_arn]
     }
 
     condition {
@@ -42,6 +42,7 @@ locals {
     data.aws_iam_policy_document.storage,
     data.aws_iam_policy_document.monitoring,
     data.aws_iam_policy_document.access,
+    data.aws_iam_policy_document.production,
   ]
   ci_statements = flatten(local.ci_documents[*].statement)
 }

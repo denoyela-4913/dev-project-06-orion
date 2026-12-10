@@ -13,14 +13,15 @@ data "aws_iam_policy_document" "storage" {
       "s3:GetLifecycleConfiguration", "s3:PutLifecycleConfiguration",
       "s3:GetReplicationConfiguration", "s3:GetAccelerateConfiguration",
     ]
-    resources = ["arn:aws:s3:::${var.name}-sauvegardes-*", "arn:aws:s3:::${var.name}-ansible-*"]
+    # En production, le seau des sauvegardes est permanent : la CI ne le crée, ne le règle ni ne le supprime.
+    resources = concat(["arn:aws:s3:::${var.name}-ansible-*"], var.production ? [] : ["arn:aws:s3:::${var.name}-sauvegardes-*"])
   }
 
   # Vider le compartiment avant de le supprimer : toutes les versions et marqueurs de suppression, rien d'autre sur les objets.
   statement {
     sid       = "ViderLeCompartiment"
     actions   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
-    resources = ["arn:aws:s3:::${var.name}-sauvegardes-*/*", "arn:aws:s3:::${var.name}-ansible-*/*"]
+    resources = concat(["arn:aws:s3:::${var.name}-ansible-*/*"], var.production ? [] : ["arn:aws:s3:::${var.name}-sauvegardes-*/*"])
   }
 
   # Ansible dépose ses fichiers dans le compartiment d'échange, et la machine les reprend par des adresses signées avec les

@@ -16,6 +16,9 @@ mock_provider "aws" {
   mock_resource "aws_iam_policy" {
     defaults = { arn = "arn:aws:iam::000000000000:policy/microcrm-staging-limite-instance" }
   }
+  mock_data "aws_iam_openid_connect_provider" {
+    defaults = { arn = "arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com" }
+  }
   mock_data "aws_iam_session_context" {
     defaults = { issuer_arn = "arn:aws:iam::000000000000:role/administrateur" }
   }
@@ -26,6 +29,7 @@ variables {
   github_repository     = "exemple/depot"
   github_subject_prefix = ""
   create_test_role      = false
+  production            = false
 }
 
 run "seul_le_depot_et_l_environnement_prennent_le_role" {
@@ -206,5 +210,32 @@ run "les_controles_portent_sur_toutes_les_declarations" {
   assert {
     condition     = length(local.ci_statements) == 29 && length(distinct(local.ci_statements[*].sid)) == 29
     error_message = "29 déclarations attendues, aux noms distincts : mettre à jour ce nombre en ajoutant un droit"
+  }
+}
+
+run "le_role_de_production_ne_peut_ni_vider_ni_supprimer_les_sauvegardes" {
+  variables {
+    name               = "microcrm"
+    production         = true
+    github_environment = "production-aws"
+  }
+  assert {
+    condition = alltrue([
+      for st in local.ci_statements :
+      anytrue([for a in st.actions : can(regex("^s3:(DeleteBucket$|DeleteObjectVersion|CreateBucket|Put.*Lifecycle|PutBucket)", a))])
+      ? alltrue([for r in st.resources : !strcontains(r, "-sauvegardes-")]) : true
+    ])
+    error_message = "le seau permanent des sauvegardes ne se gère pas depuis la CI"
+  }
+  assert {
+    condition = alltrue([
+      for st in local.ci_statements : anytrue([for r in st.resources : strcontains(r, "-sauvegardes-")])
+      ? alltrue([for r in st.resources : endswith(r, "/sessions/echeance")]) : true
+    ])
+    error_message = "des sauvegardes, la CI ne touche que l'échéance"
+  }
+  assert {
+    condition     = length(aws_iam_openid_connect_provider.github) == 0 && length(aws_iam_role.plan) == 0
+    error_message = "ni second fournisseur OIDC ni rôle de plan"
   }
 }
