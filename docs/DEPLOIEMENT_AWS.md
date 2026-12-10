@@ -58,6 +58,10 @@ Puis :
 `terraform.tfstate`, créé sur le poste, décrit les ressources et contient l'adresse d'alerte : ignoré par Git, **à
 conserver** (sans lui, Terraform ne sait plus ce qu'il a créé). Un état distant chiffré est à prévoir ensuite.
 
+## Journaux dans ELK
+
+Pour rassembler les journaux de l'application dans ELK, sur AWS : [`ELK_AWS.md`](ELK_AWS.md).
+
 ## Exploiter (sur l'instance)
 
 | Action | Commande |

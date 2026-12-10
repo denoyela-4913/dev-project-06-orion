@@ -200,7 +200,7 @@ les outils qu'ils appellent. Autres commandes de test : [`docs/TESTS.md`](./docs
 | `check_parity.sh` | staging identique à la production | aucun |
 | `deploy.sh` | déployer une version : sauvegarde, Helm, test, retour arrière | `<env> <version> [options helm]` |
 | `deploy_demo.sh` | démonstration CD avec Terraform | `<version> [préfixe]` ; `KUBE_CONTEXT` |
-| `elk.sh` | pile ELK : démarrer, arrêter, état, journaux ([`deploy/elk/README.md`](./deploy/elk/README.md)) | `start\|stop\|destroy\|status\|logs\|init\|dora [--index]` |
+| `elk.sh` | pile ELK : démarrer, arrêter, état, journaux ([`deploy/elk/README.md`](./deploy/elk/README.md)) | `start\|stop\|destroy\|status\|logs\|init\|sign-agent\|dora [--index]` |
 | `elk_check.py` | essais et mesures de la pile ELK en marche, dev ou staging ; arrête puis relance Logstash | `<URL du front>` ; `APP_PROJECT` |
 | `dora_collect.py` | métriques DORA depuis l'historique GitHub | `[--index]` ; `elk.sh dora` |
 | `elk_sizing.py` | débit soutenu : pertes, retard, mémoire, disque | `<URL>` ; `SIZING_STEPS` |
