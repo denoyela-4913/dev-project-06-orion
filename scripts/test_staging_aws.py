@@ -196,5 +196,19 @@ class StagingAwsTest(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), "0")
 
 
+class StagingStatusTest(unittest.TestCase):
+    def cycle_end(self, previous):
+        return run('github() { echo "APPEL github $*" >&2; echo abc123; }; to=v1.2.3 from=v1.2.2 KEEP=1; '
+                   f'{previous}; end_of_cycle')
+
+    def test_un_cycle_reussi_est_note_sur_la_version(self):
+        result = self.cycle_end("true")
+        self.assertIn("repos/{owner}/{repo}/commits/v1.2.3", result.stdout + result.stderr)
+
+    def test_un_cycle_en_echec_n_est_pas_note(self):
+        result = self.cycle_end("(exit 3)")
+        self.assertNotIn("statuses", result.stdout + result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
