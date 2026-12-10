@@ -22,6 +22,12 @@ variable "instance_type" {
   }
 }
 
+variable "permissions_boundary_name" {
+  description = "Nom d'une politique du compte qui plafonne les droits du rôle de la machine (le staging créé par la CI l'exige : deploy/terraform/aws-ci). Vide : pas de plafond."
+  type        = string
+  default     = ""
+}
+
 variable "tunnel_port" {
   description = "Port du poste par lequel le tunnel Session Manager sert l'application (https://localhost:<port>)."
   type        = number

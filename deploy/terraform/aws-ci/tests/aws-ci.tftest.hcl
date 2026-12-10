@@ -13,6 +13,9 @@ mock_provider "aws" {
   mock_resource "aws_iam_role" {
     defaults = { id = "exemple" }
   }
+  mock_resource "aws_iam_policy" {
+    defaults = { arn = "arn:aws:iam::000000000000:policy/microcrm-staging-limite-instance" }
+  }
   mock_data "aws_iam_session_context" {
     defaults = { issuer_arn = "arn:aws:iam::000000000000:role/administrateur" }
   }
@@ -158,5 +161,42 @@ run "les_cles_du_staging_seulement" {
       st.sid == "EtiqueterUneCleALaCreation" && anytrue([for c in st.condition : c.test == "Null" && c.variable == "aws:ResourceTag/Projet"])
     ])
     error_message = "une clé déjà étiquetée (production) ne peut pas être réétiquetée en staging"
+  }
+}
+
+run "les_droits_iam_ne_visent_que_le_role_de_la_machine" {
+  assert {
+    # Un préfixe `microcrm-staging-*` visait aussi le rôle de la CI, qui pouvait alors réécrire ses propres droits.
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.permissions.statement :
+      anytrue([for a in st.actions : startswith(a, "iam:")]) ?
+      alltrue([for r in st.resources : endswith(r, "/microcrm-staging-instance")]) : true
+    ])
+    error_message = "toute action IAM doit désigner exactement le rôle ou le profil de la machine"
+  }
+}
+
+run "le_role_de_la_machine_est_plafonne" {
+  assert {
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.permissions.statement :
+      anytrue([for a in st.actions : contains(["iam:CreateRole", "iam:PutRolePolicy", "iam:AttachRolePolicy"], a)]) ?
+      anytrue([for c in st.condition : c.variable == "iam:PermissionsBoundary" && one(c.values) == aws_iam_policy.instance_boundary.arn]) : true
+    ])
+    error_message = "créer ce rôle ou lui donner des droits exige le plafond"
+  }
+  assert {
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.permissions.statement :
+      !anytrue([for a in st.actions : contains(["iam:DeleteRolePermissionsBoundary", "iam:PutRolePermissionsBoundary", "iam:CreatePolicyVersion", "iam:*", "*"], a)])
+    ])
+    error_message = "la CI ne doit pouvoir ni retirer ni modifier le plafond"
+  }
+  assert {
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.instance_boundary.statement :
+      alltrue([for a in st.actions : can(regex("^(ssm|ssmmessages|ec2messages):|^s3:(PutObject|GetObject|ListBucket)$", a))])
+    ])
+    error_message = "le plafond se limite à Session Manager et aux sauvegardes du staging"
   }
 }

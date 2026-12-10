@@ -160,7 +160,9 @@ modifié, lancer à la main).
 **Droits : deux rôles.** Le code d'une PR s'exécute avec le rôle de son job : celui des PR ne peut donc presque rien.
 - `microcrm-staging-ci-plan` (PR) : lit les zones de disponibilité et l'image Ubuntu publique, rien d'autre. Aucune
   écriture, aucun accès au compartiment, aux instances ni à Session Manager. Session d'1 h.
-- `microcrm-staging-ci` (cycle complet) : limité au préfixe `microcrm-staging` pour IAM, S3, SNS, CloudWatch et le budget.
+- `microcrm-staging-ci` (cycle complet) : en IAM, seulement le rôle et le profil `microcrm-staging-instance`, dont les droits
+  sont plafonnés par la politique `microcrm-staging-limite-instance` (Session Manager et sauvegardes du staging), que la CI
+  ne peut ni retirer ni modifier. Limité au préfixe `microcrm-staging` pour S3, SNS, CloudWatch et le budget.
   Pour EC2, tout ce qui modifie ou détruit exige l'étiquette `Projet=microcrm-staging` (la production, étiquetée
   autrement, est hors de portée) ; une étiquette ne se pose qu'à la création ; seuls les types d'instance de
   `allowed_instance_types` (par défaut `t3.small`, `t3.medium`) peuvent être lancés. Seule la création de ressources réseau

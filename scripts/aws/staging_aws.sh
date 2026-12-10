@@ -168,7 +168,8 @@ tf() {
     export TF_VAR_alert_email=${ALERT_EMAIL:-aucune@example.net}
   fi
   terraform -chdir="$tf_dir" "$action" -no-color -input=false -state="$state" \
-    -var "name=$name" -var "region=$region" -var "tunnel_port=$port" "$@"
+    -var "name=$name" -var "region=$region" -var "tunnel_port=$port" \
+    -var "permissions_boundary_name=$name-limite-instance" "$@"
 }
 
 # La sortie de Terraform (des centaines de lignes) va dans un second fichier : le journal reste relisible.

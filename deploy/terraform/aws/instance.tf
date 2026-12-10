@@ -8,6 +8,8 @@ data "aws_ssm_parameter" "ubuntu" {
 
 resource "aws_iam_role" "instance" {
   name = "${var.name}-instance"
+  # Le staging créé par la CI doit le porter (deploy/terraform/aws-ci) ; modifiable seulement par un administrateur.
+  permissions_boundary = var.permissions_boundary_name == "" ? null : "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.permissions_boundary_name}"
 
   assume_role_policy = jsonencode({
     Version   = "2012-10-17"
