@@ -42,7 +42,7 @@ title "app.sh en dev"
 running=dev
 output=$(app start | tee /dev/stderr)
 grep -qF 'http://localhost:4280' <<<"$output" || fail "start n'affiche pas l'adresse"
-scripts/smoke_test.sh http://localhost:4280
+scripts/deploy/smoke_test.sh http://localhost:4280
 curl --silent --show-error --fail --max-time 10 --output /dev/null http://localhost:8080/organizations ||
   fail "l'API n'est pas joignable sur le port 8080"
 pass "l'API répond sur le port 8080"
@@ -56,13 +56,13 @@ title "app.sh en staging"
 running=staging
 base=https://localhost:4443
 app start
-SMOKE_INSECURE=1 scripts/smoke_test.sh "$base"
+SMOKE_INSECURE=1 scripts/deploy/smoke_test.sh "$base"
 email=temoin-app@example.net
 id=$(add_person "$base/api" "$email" "$base")
 check_status_and_logs
 check_stop
 app start
-SMOKE_INSECURE=1 scripts/smoke_test.sh "$base"
+SMOKE_INSECURE=1 scripts/deploy/smoke_test.sh "$base"
 has_person "$base/api" "$id" "$email"
 check_stop
 compose_down

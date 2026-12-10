@@ -2,7 +2,7 @@
 # But: test de déploiement (santé HTTP) d'une instance déployée, à travers le front.
 # Fonctionnement: vérifie la santé du front et du back, les réglages du front, la lecture de l'API, un cycle
 # création/suppression d'une personne et le refus d'une origine étrangère. Sort en erreur au premier contrôle en échec.
-# Usage: scripts/smoke_test.sh <URL du front>     ex.: scripts/smoke_test.sh http://localhost:4280
+# Usage: scripts/deploy/smoke_test.sh <URL du front>     ex.: scripts/deploy/smoke_test.sh http://localhost:4280
 # Paramètres: SMOKE_TIMEOUT (attente maximale du démarrage, en secondes, défaut 120) ; SMOKE_INSECURE=1 accepte
 # un certificat non reconnu (autorité interne de Caddy).
 set -euo pipefail

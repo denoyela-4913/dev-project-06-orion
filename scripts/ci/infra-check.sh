@@ -22,7 +22,7 @@ done
 end
 
 title "Staging identique à la production, hors valeurs d'installation"
-scripts/check_parity.sh
+scripts/deploy/check_parity.sh
 end
 
 # helm-deploy.sh ne sert que dans le workflow « Scripts développeur » : son rendu est contrôlé ici sur chaque branche.

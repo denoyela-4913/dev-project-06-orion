@@ -1,4 +1,4 @@
-# Installation sans Terraform (scripts/helm-deploy.sh, minikube), ajoutée aux valeurs de l'environnement. Pas de base
+# Installation sans Terraform (scripts/deploy/helm-deploy.sh, minikube), ajoutée aux valeurs de l'environnement. Pas de base
 # PostgreSQL (module Terraform `database`) : le back garde HSQLDB sur un volume. scripts/ci/infra-check.sh rend le
 # chart avec ce fichier.
 # Une seule instance du back, même en staging (2 dans values-prodlike.yaml) : HSQLDB est interne au processus.

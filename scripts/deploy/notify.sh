@@ -4,7 +4,7 @@
 # le publie en commentaire du commit (GitHub prévient par courriel les personnes abonnées); si NOTIFY_WEBHOOK_URL
 # est défini, l'envoie aussi à ce webhook au format `{"text": …}` (compatible Slack, Mattermost, Teams via
 # passerelle). Aucun canal externe n'est encore choisi.
-# Usage: scripts/notify.sh <success|failure> <message>
+# Usage: scripts/deploy/notify.sh <success|failure> <message>
 # Paramètres: NOTIFY_COMMIT, NOTIFY_WEBHOOK_URL, GITHUB_REPOSITORY, GITHUB_SHA, GH_TOKEN, RUN_URL.
 set -euo pipefail
 

@@ -3,9 +3,9 @@
 # livraison manuelle de secours: elle ne dépend que de kubectl et helm, pas de la CI.
 # Fonctionnement: 1) sauvegarde des données si une version est déjà installée avec des données conservées;
 # 2) `helm upgrade --install` qui annule de lui-même si les pods ne deviennent pas prêts; 3) test de déploiement
-# (scripts/smoke_test.sh) à travers un port-forward; 4) en cas d'échec du test, `helm rollback`.
-# Usage: scripts/deploy.sh <dev|staging|production> <version> [options helm...]
-# Exemple: scripts/deploy.sh staging 0.1.0 --set images.repositoryPrefix=ghcr.io/<propriétaire>/<dépôt>/
+# (scripts/deploy/smoke_test.sh) à travers un port-forward; 4) en cas d'échec du test, `helm rollback`.
+# Usage: scripts/deploy/deploy.sh <dev|staging|production> <version> [options helm...]
+# Exemple: scripts/deploy/deploy.sh staging 0.1.0 --set images.repositoryPrefix=ghcr.io/<propriétaire>/<dépôt>/
 # Pour désigner les images par leur empreinte (celles de images-digests.env d'une release), ajouter
 # --set images.digests.back=sha256:… --set images.digests.front=sha256:…
 # Paramètres: NAMESPACE (défaut microcrm-<env>), RELEASE (défaut microcrm), DEPLOY_TIMEOUT (défaut 5m),
@@ -22,7 +22,7 @@ case $env_name in dev | staging | production) ;; *) usage ;; esac
 [[ $version =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]] || { echo "Version invalide: $version" >&2; exit 2; }
 
 here="$(cd "$(dirname "$0")" && pwd)"
-chart="$here/../deploy/helm/microcrm"
+chart="$here/../../deploy/helm/microcrm"
 release=${RELEASE:-microcrm}
 namespace=${NAMESPACE:-microcrm-$env_name}
 timeout=${DEPLOY_TIMEOUT:-5m}

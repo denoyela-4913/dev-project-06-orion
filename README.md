@@ -89,16 +89,16 @@ cd front && npm start                 # http://localhost:4200, dans un autre ter
 
 ```shell
 minikube start
-scripts/install-dev.sh               # première installation (ou install-staging.sh)
-scripts/helm-deploy.sh status dev
-scripts/helm-deploy.sh open dev      # http://localhost:8080, Ctrl+C pour arrêter
-scripts/upgrade-dev.sh               # après un changement de code
-scripts/helm-deploy.sh uninstall dev
+scripts/deploy/install-dev.sh               # première installation (ou install-staging.sh)
+scripts/deploy/helm-deploy.sh status dev
+scripts/deploy/helm-deploy.sh open dev      # http://localhost:8080, Ctrl+C pour arrêter
+scripts/deploy/upgrade-dev.sh               # après un changement de code
+scripts/deploy/helm-deploy.sh uninstall dev
 ```
 
 Ces scripts ne visent que minikube. La mise à niveau passe par `deploy.sh` : sauvegarde (en staging), test de
-déploiement et retour arrière en cas d'échec. Secours à la main : `scripts/rollback.sh microcrm-staging`,
-`scripts/backup.sh microcrm-staging`, `CONFIRM=oui scripts/restore.sh <archive> microcrm-staging`. Après
+déploiement et retour arrière en cas d'échec. Secours à la main : `scripts/deploy/rollback.sh microcrm-staging`,
+`scripts/deploy/backup.sh microcrm-staging`, `CONFIRM=oui scripts/deploy/restore.sh <archive> microcrm-staging`. Après
 `uninstall` en staging, le volume de données est conservé.
 
 **Terraform** (dev puis staging créés, vérifiés et détruits, secours compris) :

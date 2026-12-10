@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # But: lancer le test de déploiement (santé HTTP) sur une release installée dans un cluster, sans ingress.
-# Fonctionnement: ouvre un port-forward vers le service du front, lance scripts/smoke_test.sh, ferme le tout.
-# Usage: scripts/verify_deployment.sh <espace de noms> [release]
+# Fonctionnement: ouvre un port-forward vers le service du front, lance scripts/deploy/smoke_test.sh, ferme le tout.
+# Usage: scripts/deploy/verify_deployment.sh <espace de noms> [release]
 # Paramètres: LOCAL_PORT (défaut 18080), SMOKE_TIMEOUT (cf. smoke_test.sh).
 set -euo pipefail
 

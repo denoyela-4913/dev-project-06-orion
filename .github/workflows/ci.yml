@@ -254,7 +254,7 @@ jobs:
           compression-level: 0
 
   # Test de déploiement des images avec Docker Compose, dans les trois environnements : santé, application, API à
-  # travers le front, écriture avec l'origine du navigateur (scripts/smoke_test.sh).
+  # travers le front, écriture avec l'origine du navigateur (scripts/deploy/smoke_test.sh).
   compose-test:
     needs: [images]
     # `!cancelled()` : sans fonction de statut, ce job serait sauté quand un job plus haut a été sauté (Sonar sur
@@ -386,7 +386,7 @@ jobs:
   # Déploiement de dev puis de staging avec Terraform et le chart Helm sur un cluster kind créé dans le runner,
   # test de santé HTTP de chacun, puis épreuve des secours sur staging (sauvegarde et restauration, annulation
   # d'une version qui ne démarre pas, retour arrière d'une version qui échoue au test). Le staging est identique à
-  # la production (scripts/check_parity.sh). Le cluster est jetable : aucun hébergement permanent n'est choisi
+  # la production (scripts/deploy/check_parity.sh). Le cluster est jetable : aucun hébergement permanent n'est choisi
   #. C'est la validation exigée avant la release.
   # Quand une version est prévue (`main`), le cluster lit les images candidates sur GHCR par leur empreinte : ce
   # sont celles que la release désignera et que la production déploiera. Sinon (PR, ou `main` sans nouvelle
@@ -538,7 +538,7 @@ jobs:
           message="démonstration dev et staging, version ${VERSION:-inconnue}"
           if [[ "$RELEASE" = "success" ]]; then message="$message (pré-version publiée, production en attente)"; fi
           if [[ "$RELEASE" = "failure" ]]; then message="$message (publication de la pré-version en échec)"; fi
-          scripts/notify.sh "$status" "$message"
+          scripts/deploy/notify.sh "$status" "$message"
 
   # --- Analyse de qualité ---------------------------------------------------
   # Trois projets SonarQube Cloud pour le même dépôt (support des monorepos), un scan par projet, en parallèle :

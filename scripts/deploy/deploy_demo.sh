@@ -4,7 +4,7 @@
 # Fonctionnement: pour chaque environnement demandé (dev, staging puis production par défaut): `terraform apply`,
 # contrôle des images déployées si leurs empreintes sont données, test de déploiement, et sur staging
 # scripts/essais/essai_reprise.sh. Chaque environnement est détruit après sa vérification pour libérer le cluster.
-# Usage: scripts/deploy_demo.sh <version des images> [préfixe de registre]
+# Usage: scripts/deploy/deploy_demo.sh <version des images> [préfixe de registre]
 # Les images doivent être déjà présentes dans le cluster (ou lisibles dans le registre).
 # Paramètres: KUBECONFIG, KUBE_CONTEXT (obligatoire: évite de viser par erreur un autre cluster),
 # IMAGE_PULL_SECRET, RECOVERY=0 pour sauter les secours, ENVIRONMENTS (liste, défaut « dev staging production »),
@@ -38,7 +38,7 @@ trap 'rm -rf "$state"' EXIT
 for environment in "${environments[@]}"; do
   echo
   echo "===== Environnement $environment: version $version ====="
-  directory="$here/../deploy/terraform/environments/$environment"
+  directory="$here/../../deploy/terraform/environments/$environment"
   variables=(-var "kubeconfig_path=$kubeconfig" -var "kube_context=$context" -var "image_tag=$version"
     -var "image_repository_prefix=$prefix")
   if [[ -n "$back_digest" ]]; then
@@ -70,9 +70,9 @@ for environment in "${environments[@]}"; do
       options+=(--set "images.digests.back=$back_digest" --set "images.digests.front=$front_digest")
     fi
     if [[ -n "${IMAGE_PULL_SECRET:-}" ]]; then options+=(--set "imagePullSecrets[0].name=$IMAGE_PULL_SECRET"); fi
-    "$here/essais/essai_reprise.sh" staging "$version" "${options[@]}"
+    "$here/../essais/essai_reprise.sh" staging "$version" "${options[@]}"
     # Plusieurs instances du back, sur la base commune (values-prodlike.yaml): perte d'un pod, mise à jour sans coupure.
-    "$here/essais/essai_replicas.sh" "microcrm-$environment"
+    "$here/../essais/essai_replicas.sh" "microcrm-$environment"
   fi
 
   terraform -chdir="$directory" destroy -input=false -auto-approve "${variables[@]}" >/dev/null

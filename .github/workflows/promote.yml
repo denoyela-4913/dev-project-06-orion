@@ -91,4 +91,4 @@ jobs:
           status=failure
           if [[ "$STATUS" = "success" ]]; then status=success; fi
           # Le commit commenté est celui de la version, pas celui de la branche par défaut.
-          GITHUB_SHA=$(git rev-parse HEAD) scripts/notify.sh "$status" "production AWS, version $TAG"
+          GITHUB_SHA=$(git rev-parse HEAD) scripts/deploy/notify.sh "$status" "production AWS, version $TAG"

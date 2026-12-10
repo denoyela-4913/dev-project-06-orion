@@ -86,4 +86,4 @@ jobs:
         run: |
           status=failure
           if [[ "$STATUS" = "success" ]]; then status=success; fi
-          scripts/notify.sh "$status" "arrêt de la production AWS ($ACTION)"
+          scripts/deploy/notify.sh "$status" "arrêt de la production AWS ($ACTION)"

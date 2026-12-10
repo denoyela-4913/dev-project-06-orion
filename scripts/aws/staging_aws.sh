@@ -282,7 +282,7 @@ close_tunnel() {
 # authentifié par AWS : valider ce certificat n'apporterait rien. Seul endroit du script où c'est désactivé.
 tunnel_curl() { curl --silent --insecure "$@"; } # NOSONAR : raison ci-dessus
 
-smoke() { SMOKE_INSECURE=1 "$root/scripts/smoke_test.sh" "$url"; }
+smoke() { SMOKE_INSECURE=1 "$root/scripts/deploy/smoke_test.sh" "$url"; }
 
 # check_images <empreinte front> <empreinte back> : les conteneurs EN MARCHE doivent venir de ces images. Le test de
 # santé ne dit pas quelle version répond : sans ce contrôle, rien ne prouve que la mise à niveau a eu lieu.

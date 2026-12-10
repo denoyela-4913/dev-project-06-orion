@@ -6,11 +6,11 @@
 #     fait donc échouer le contrôle;
 #   - Terraform: les deux dossiers ne diffèrent que par le nom de l'environnement (commentaires ignorés);
 #   - Compose: la configuration résolue avec le même fichier de valeurs doit être identique.
-# Usage: scripts/check_parity.sh
+# Usage: scripts/deploy/check_parity.sh
 # Prérequis: helm et docker compose.
 set -euo pipefail
 
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 chart="$root/deploy/helm/microcrm"
 status=0
 

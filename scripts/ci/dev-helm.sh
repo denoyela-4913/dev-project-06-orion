@@ -45,7 +45,7 @@ base=http://localhost:$port
 
 # `open` ne rend pas la main : lancé en arrière-plan, puis arrêté. Il remplace son processus par kubectl.
 open_app() {
-  LOCAL_PORT=$port scripts/helm-deploy.sh open "$1" >/dev/null &
+  LOCAL_PORT=$port scripts/deploy/helm-deploy.sh open "$1" >/dev/null &
   forward=$!
 }
 close_app() {
@@ -65,12 +65,12 @@ for env_name in dev staging; do
   "scripts/install-$env_name.sh"
   first=$(image_of "$namespace")
   refuses "Déjà installé" env SKIP_BUILD=1 "scripts/install-$env_name.sh"
-  state=$(scripts/helm-deploy.sh status "$env_name")
+  state=$(scripts/deploy/helm-deploy.sh status "$env_name")
   grep -q 'STATUS: deployed' <<<"$state" || fail "status ne montre pas une release déployée : $state"
   grep -q 'pod/microcrm-back' <<<"$state" || fail "status ne montre pas le pod du back"
   pass "status montre la release et ses pods"
   open_app "$env_name"
-  scripts/smoke_test.sh "$base"
+  scripts/deploy/smoke_test.sh "$base"
   if [[ $env_name == staging ]]; then
     email=temoin-helm@example.net
     id=$(add_person "$base/api" "$email" "$base")
@@ -85,7 +85,7 @@ for env_name in dev staging; do
   [[ $(revision_of "$namespace") == 2 ]] || fail "révision Helm attendue : 2"
   pass "nouvelle image déployée : $second"
   open_app "$env_name"
-  scripts/smoke_test.sh "$base"
+  scripts/deploy/smoke_test.sh "$base"
   if [[ $env_name == staging ]]; then
     has_person "$base/api" "$id" "$email"
     archive=$(find "$backups" -name "$namespace-*.tar.gz" -size +0 | head -n 1)
@@ -95,7 +95,7 @@ for env_name in dev staging; do
   close_app
 
   echo "--- $env_name : désinstallation"
-  scripts/helm-deploy.sh uninstall "$env_name"
+  scripts/deploy/helm-deploy.sh uninstall "$env_name"
   if helm status microcrm -n "$namespace" >/dev/null 2>&1; then fail "la release existe encore"; fi
   if [[ $env_name == staging ]]; then
     kubectl -n "$namespace" get persistentvolumeclaim microcrm-data >/dev/null ||

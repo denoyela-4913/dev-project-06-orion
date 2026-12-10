@@ -6,7 +6,7 @@ module "platform" {
   namespace   = "microcrm-staging"
   environment = "staging"
 
-  # Identique à la production (scripts/check_parity.sh).
+  # Identique à la production (scripts/deploy/check_parity.sh).
   quota = {
     pods            = 20
     requests_cpu    = "2"

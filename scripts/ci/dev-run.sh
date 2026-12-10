@@ -91,7 +91,7 @@ run_all() {
 custom=(--front-port 15000 --back-port 15001 --https --data "$volume")
 base=https://localhost:15000
 run_all "${custom[@]}"
-SMOKE_INSECURE=1 scripts/smoke_test.sh "$base"
+SMOKE_INSECURE=1 scripts/deploy/smoke_test.sh "$base"
 get --output /dev/null http://localhost:15001/actuator/health/readiness
 email=temoin-run@example.net
 id=$(add_person "$base/api" "$email" "$base")
@@ -112,11 +112,11 @@ scripts/run_back.sh --name ci-run-back --stop
 
 echo "--- run_all.sh : ports par défaut, HTTPS"
 run_all
-scripts/smoke_test.sh http://localhost:4280
+scripts/deploy/smoke_test.sh http://localhost:4280
 get --output /dev/null http://localhost:8080/actuator/health/readiness
 run_all --stop
 run_all --https
-SMOKE_INSECURE=1 scripts/smoke_test.sh https://localhost:4280
+SMOKE_INSECURE=1 scripts/deploy/smoke_test.sh https://localhost:4280
 run_all --stop
 
 echo "--- run_all.sh : un front qui ne démarre pas arrête aussi le back"
