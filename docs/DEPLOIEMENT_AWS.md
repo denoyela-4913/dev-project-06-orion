@@ -72,6 +72,10 @@ conserver** (sans lui, Terraform ne sait plus ce qu'il a créé). Un état dista
 changements de l'image Ubuntu et du script de démarrage ; une évolution des fichiers Compose ou de l'outil `microcrm`
 doit être copiée sur l'instance à la main (pas encore automatisé).
 
+**Chiffrement.** Le compartiment par lequel Ansible passe ses fichiers est chiffré par une clé propre à chaque
+environnement (`alias/<nom>-ansible`), créée et détruite avec lui. Après `terraform destroy`, la clé reste 7 jours « en
+attente de suppression », sans être facturée.
+
 ## Répéter la mise en production (staging jetable)
 
 `scripts/aws/staging_aws.sh` rejoue sur AWS le passage d'une version à la suivante, puis détruit tout :

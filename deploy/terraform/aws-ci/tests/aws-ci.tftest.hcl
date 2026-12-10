@@ -141,3 +141,22 @@ run "le_role_d_essai_a_les_droits_de_la_ci_et_n_est_pris_que_par_son_createur" {
     error_message = "seul le rôle de la personne qui applique le module peut le prendre"
   }
 }
+
+run "les_cles_du_staging_seulement" {
+  assert {
+    # Hors création, toute action sur une clé exige l'étiquette Projet du staging : la clé de la production est hors de portée.
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.permissions.statement :
+      contains(st.actions, "kms:ScheduleKeyDeletion") || contains(st.actions, "kms:Decrypt") ?
+      anytrue([for c in st.condition : c.variable == "aws:ResourceTag/Projet" && one(c.values) == "microcrm-staging"]) : true
+    ])
+    error_message = "supprimer ou utiliser une clé exige l'étiquette du staging"
+  }
+  assert {
+    condition = anytrue([
+      for st in data.aws_iam_policy_document.permissions.statement :
+      st.sid == "EtiqueterUneCleALaCreation" && anytrue([for c in st.condition : c.test == "Null" && c.variable == "aws:ResourceTag/Projet"])
+    ])
+    error_message = "une clé déjà étiquetée (production) ne peut pas être réétiquetée en staging"
+  }
+}
