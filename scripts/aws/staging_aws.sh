@@ -150,6 +150,28 @@ resolve_versions() {
   repository=$(github repo view --json nameWithOwner --jq .nameWithOwner)
 }
 
+# --- Un seul staging à la fois ------------------------------------------------------------------------------------
+# Le poste et la CI utilisent les mêmes noms de ressources, avec chacun leur état Terraform. Un second staging échouerait
+# en partie, et sa destruction pourrait supprimer des ressources du premier (rubrique SNS, alarmes : « recréées » sans
+# erreur). Refusé avant de créer quoi que ce soit. Reste une fenêtre de quelques secondes si les deux démarrent ensemble.
+check_no_other_staging() {
+  local found runs
+  # Notre propre staging (reprise de `create` après un échec ou KEEP=1) : l'état le connaît.
+  if [[ -f "$state" ]] && terraform -chdir="$tf_dir" state list -state="$state" 2>/dev/null | grep -qv '^data\.'; then
+    return 0
+  fi
+  # En CI, le verrou `concurrency` du workflow sépare les cycles, et le lancement en cours est le nôtre.
+  if [[ -z "${GITHUB_ACTIONS:-}" ]]; then
+    runs=$(github run list --workflow staging-aws.yml --status in_progress --json databaseId,event \
+      --jq '.[] | select(.event != "pull_request") | .databaseId') || fail "GitHub injoignable : impossible de savoir si la CI utilise le staging"
+    [[ -z "$runs" ]] || fail "un cycle staging-aws tourne en CI (lancement $runs) : attendre sa fin"
+  fi
+  # Le réseau est créé en premier : il signale un staging même à peine commencé.
+  found=$(aws ec2 describe-vpcs --region "$region" --filters "Name=tag:Projet,Values=$name" \
+    --query 'Vpcs[].VpcId' --output text) || fail "impossible de lire les réseaux AWS"
+  [[ -z "$found" ]] || fail "un staging existe déjà, créé ailleurs (réseau $found) : le détruire là où il a été créé"
+}
+
 # --- Terraform -----------------------------------------------------------------------------------------------------
 check_alert_email() {
   [[ -n "${ALERT_EMAIL:-}" || -f "$tf_dir/terraform.tfvars" ]] ||
@@ -293,6 +315,7 @@ cmd_create() {
   step "Création du staging AWS avec la version de départ"
   check_alert_email
   check_session
+  check_no_other_staging
   resolve_versions
   tf_init
   tf_logged apply -auto-approve
@@ -408,6 +431,9 @@ end_of_cycle() {
 }
 
 cmd_all() {
+  # Avant le piège de fin : un refus ne doit rien détruire.
+  credentials
+  check_no_other_staging
   trap end_of_cycle EXIT
   # Sans code d'erreur explicite, un cycle interrompu serait annoncé « réussi ».
   trap 'exit 130' INT

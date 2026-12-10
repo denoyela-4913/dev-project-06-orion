@@ -52,6 +52,43 @@ class StagingAwsTest(unittest.TestCase):
         self.assertEqual(asked, ["essai", "essai"])
         self.assertIn("reste=aucun", result.stdout)
 
+    def garde(self, avant='', aws='aws() { :; }', github='github() { :; }'):
+        """check_no_other_staging, sans état local (sauf si `avant` en pose un)."""
+        return run(f'state=/inexistant; credentials() {{ :; }}; {aws}; {github}; {avant} '
+                   'check_no_other_staging; echo "LIBRE"')
+
+    def test_garde_libre_quand_rien_n_existe(self):
+        result = self.garde()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("LIBRE", result.stdout)
+
+    def test_garde_refuse_si_un_staging_existe_ailleurs(self):
+        result = self.garde(aws='aws() { echo vpc-123; }')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("LIBRE", result.stdout)
+        self.assertIn("vpc-123", result.stderr)
+
+    def test_garde_refuse_si_un_cycle_tourne_en_ci(self):
+        result = self.garde(github='github() { echo 4242; }')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("4242", result.stderr)
+
+    def test_en_ci_la_garde_ne_se_prend_pas_pour_un_autre_cycle(self):
+        result = self.garde(avant='GITHUB_ACTIONS=true;', github='github() { echo 4242; }')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_garde_laisse_reprendre_son_propre_staging(self):
+        with tempfile.NamedTemporaryFile() as state:
+            result = self.garde(avant=f'state={state.name}; terraform() {{ echo aws_vpc.this; }};',
+                                aws='aws() { echo vpc-123; }')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_un_refus_de_la_garde_ne_detruit_rien(self):
+        result = run('credentials() { :; }; check_no_other_staging() { fail "déjà pris"; }; '
+                     'cmd_destroy() { echo "DESTRUCTION"; }; cmd_all')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("DESTRUCTION", result.stdout)
+
     def test_ne_vide_jamais_un_compartiment_de_production(self):
         result = run("empty_bucket microcrm-sauvegardes-compte-eu-north-1")
         self.assertNotEqual(result.returncode, 0)
@@ -63,27 +100,27 @@ class StagingAwsTest(unittest.TestCase):
         self.assertNotIn("SUITE", result.stdout)
 
     def test_un_echec_en_cours_de_cycle_detruit_quand_meme(self):
-        result = run('cmd_create() { fail "panne simulée"; }; cmd_destroy() { echo "DESTRUCTION"; }; cmd_all')
+        result = run('credentials() { :; }; check_no_other_staging() { :; }; cmd_create() { fail "panne simulée"; }; cmd_destroy() { echo "DESTRUCTION"; }; cmd_all')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("DESTRUCTION", result.stdout)
         self.assertIn("RÉSULTAT : ÉCHEC", result.stdout)
 
     def test_une_destruction_ratee_est_signalee(self):
-        result = run('from=a to=b; cmd_create() { :; }; cmd_test() { :; }; cmd_upgrade() { :; }; '
+        result = run('credentials() { :; }; check_no_other_staging() { :; }; from=a to=b; cmd_create() { :; }; cmd_test() { :; }; cmd_upgrade() { :; }; '
                      'cmd_destroy() { false; echo "SUITE"; }; cmd_all')
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("SUITE", result.stdout)
         self.assertIn("RÉSULTAT : ÉCHEC", result.stdout)
 
     def test_keep_garde_le_staging(self):
-        result = run('from=a to=b KEEP=1; cmd_create() { :; }; cmd_test() { :; }; cmd_upgrade() { :; }; '
+        result = run('credentials() { :; }; check_no_other_staging() { :; }; from=a to=b KEEP=1; cmd_create() { :; }; cmd_test() { :; }; cmd_upgrade() { :; }; '
                      'cmd_destroy() { echo "DESTRUCTION"; }; cmd_all')
         self.assertEqual(result.returncode, 0)
         self.assertNotIn("DESTRUCTION", result.stdout)
         self.assertIn("FACTURÉ", result.stdout)
 
     def test_la_creation_configure_la_machine_avec_la_version_de_depart(self):
-        result = run('from_front=sha256:aa from_back=sha256:bb repository=Exemple/Depot; check_alert_email() { :; }; '
+        result = run('check_no_other_staging() { :; }; from_front=sha256:aa from_back=sha256:bb repository=Exemple/Depot; check_alert_email() { :; }; '
                      'check_session() { :; }; resolve_versions() { :; }; tf_init() { :; }; tf_logged() { :; }; '
                      'terraform() { echo aws_instance.app; }; wait_for_instance() { echo "PRETE"; }; remote() { echo "DISTANT $1"; }; '
                      'configure() { echo "ANSIBLE $1 $2"; }; cmd_create')
@@ -111,7 +148,7 @@ class StagingAwsTest(unittest.TestCase):
 
     def test_ctrl_c_detruit_et_garde_les_traces(self):
         with tempfile.TemporaryDirectory() as folder:
-            code = (f'. "{SCRIPT}"; root="{folder}"; cmd_create() {{ log "EN COURS"; sleep 20; }}; '
+            code = (f'. "{SCRIPT}"; root="{folder}"; credentials() {{ :; }}; check_no_other_staging() {{ :; }}; cmd_create() {{ log "EN COURS"; sleep 20; }}; '
                     'cmd_destroy() { echo "DESTRUCTION compte 123456789012"; }; open_journal all; cmd_all')
             process = subprocess.Popen(["bash", "-c", code], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                        start_new_session=True)
