@@ -1,0 +1,53 @@
+# CI/CD : enchaînement des jobs et autres workflows
+
+Ce qui s'enchaîne sur GitHub, ce qui ne se rejoue pas sur un poste, et les workflows à part. Les jobs rejouables, leur
+commande et les logiciels requis sont dans le README, [« Tester la CI à la main »](../README.md#tester-la-ci-à-la-main).
+
+## Workflow « CI » (`.github/workflows/ci.yml`)
+
+En vert : rejouable sur un poste. En gris : seulement dans GitHub. En orange : workflow à part.
+
+```mermaid
+flowchart LR
+  lint --> test-front & test-back & test-postgres
+  test-front & test-back --> coverage
+  test-front --> sonar-front
+  test-back --> sonar-back
+  test-front & test-back & test-postgres & coverage & sonar-front & sonar-back & sonar-infra --> images
+  images --> compose-test & e2e & scan
+  images & compose-test & e2e & scan & infra-check --> candidate
+  candidate --> staging
+  images & compose-test & e2e & scan & infra-check --> staging
+  candidate & staging --> release
+  candidate & staging & release --> notify
+  release -.->|"passage en release, à la main"| production["Passage en production"]
+  deploy["PR ou fusion sur main qui change deploy/"] -.-> aws["Staging AWS"]
+
+  classDef local fill:#d9f2d9,stroke:#2e7d32,color:#000
+  classDef github fill:#e6e6e6,stroke:#666,color:#000
+  classDef apart fill:#ffe6cc,stroke:#d79b00,color:#000
+  class lint,test-front,test-back,test-postgres,coverage,infra-check,images,compose-test,e2e,scan,staging local
+  class sonar-front,sonar-back,sonar-infra,candidate,release,notify github
+  class production,deploy,aws apart
+```
+
+La CI ne se déclenche pas quand seule la documentation change (`**.md`, `docs/`).
+
+## Jobs non rejouables
+
+| Job | Rôle | Pourquoi | Ce qu'on peut faire à la main |
+|---|---|---|---|
+| `sonar-front`, `sonar-back`, `sonar-infra` | analyse SonarCloud (PR et `main`) | jeton réservé à la CI | lire le résultat sur SonarCloud ; `scripts/sonar-export.sh -p front` (ou `back`, `infra`) |
+| `candidate` | calcule la prochaine version et publie les images candidates (`main`) | publie sur le registre | `python3 scripts/release.py` montre la version calculée (écrit `release-notes.md`) |
+| `release` | publie la pré-version et le chart (`main`) | publie sur GitHub | aucun |
+| `notify` | notifie le résultat | service de GitHub | aucun |
+
+## Autres workflows
+
+| Workflow | Déclenchement | Rôle | À la main |
+|---|---|---|---|
+| Staging AWS (`staging-aws.yml`) | quand `deploy/` change : PR (`plan` seul) et fusion sur `main` (cycle complet, après approbation) ; ou à la main | installe sur un staging AWS jetable la version en production, la met à niveau, vérifie les données, détruit tout | `aws login`, puis `scripts/aws/staging_aws.sh plan` (ne crée rien) ou `all` (**facturé**, détruit à la fin). Utilise vos droits, pas ceux du rôle de la CI. [Détail](DEPLOIEMENT_AWS.md) |
+| Scripts développeur (`dev-scripts.yml`) | le lundi, ou à la main | exécute réellement les scripts développeur, sans rien publier | README, « Tester la CI à la main » |
+| Scan de sécurité (`security-scan.yml`) | le lundi, ou à la main | rescanne `main` | `scripts/trivy.sh repo && scripts/build_images.sh && scripts/trivy.sh image microcrm-front:ci microcrm-back:ci` |
+| Passage en production (`promote.yml`) | une pré-version devient « release » | installe ses images sur un cluster jetable | `KUBE_CONTEXT=minikube ENVIRONMENTS=production scripts/deploy_demo.sh <version> ghcr.io/<propriétaire>/<dépôt>/` |
+| Livraison manuelle de secours (`manual-delivery.yml`) | à la main | publie et déploie une version | [`DEPLOIEMENT.md`](DEPLOIEMENT.md), « Livraison manuelle de secours » |

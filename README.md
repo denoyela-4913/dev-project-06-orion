@@ -28,7 +28,7 @@ Ce [monorepo](https://en.wikipedia.org/wiki/Monorepo) contient :
 | `deploy/` | Docker Compose, chart Helm, Terraform |
 | `scripts/` | tests de déploiement, déploiement, secours, release, qualité |
 | `.github/workflows/` | pipeline CI/CD (GitHub Actions) |
-| `docs/` | procédures : déploiement, déploiement sur AWS, sécurité, tests |
+| `docs/` | procédures : CI/CD, déploiement, déploiement sur AWS, sécurité, tests |
 
 Les scripts sont dans `scripts/`. Ils s'arrêtent à la première erreur et sortent en code 2 quand les arguments
 sont faux. L'en-tête de chaque fichier détaille son fonctionnement, ses options et ses variables.
@@ -115,69 +115,6 @@ déploiement et retour arrière en cas d'échec. Secours à la main : `scripts/r
 
 minikube sert quand le chart change ou pour montrer un retour arrière.
 
-## Tester la CI à la main
-
-**Un job rejouable porte le nom de son script** : le job `compose-test` de la CI lance `scripts/ci/compose-test.sh`,
-et `scripts/ci_local.sh compose-test` lance le même.
-
-| Job et script de `scripts/ci/` | Contrôle | Après |
-|---|---|---|
-| `lint` | hadolint, ESLint | – |
-| `test-front`, `test-back` | tests dans l'étape de compilation (back : avec Checkstyle et SpotBugs) | – |
-| `test-postgres` | l'application sur un vrai PostgreSQL jetable (Testcontainers : schéma Flyway validé, scénarios de l'API rejoués) ; JDK 21 et Docker | – |
-| `coverage` | tests des scripts, seuils de couverture | les deux tests |
-| `infra-check` | Helm, parité, ShellCheck, Terraform | – |
-| `images` | images front et back | – |
-| `compose-test` | déploiement et journaux (sans adresse électronique) des trois environnements | `images` |
-| `e2e` | parcours dans un navigateur | `images` |
-| `scan` | Trivy sur le dépôt et les images | `images` |
-| `staging` | dev et staging avec Terraform, secours compris | `images` ; minikube |
-
-`sonar-*`, `candidate`, `release` et `notify` dépendent de GitHub et ne se rejouent pas. Les contrôles s'écrivent
-dans les scripts, pas dans `ci.yml`, qui ne décrit que les déclencheurs, les outils, les artefacts et les droits.
-
-**Sur le poste**, avant de pousser :
-
-```shell
-scripts/ci_local.sh all                               # tous les jobs rejouables sauf staging
-scripts/ci_local.sh test-front test-back coverage     # ou seulement certains jobs
-scripts/ci_local.sh images e2e
-scripts/ci_local.sh images staging                    # sur minikube
-```
-
-Les outils manquants sont signalés avant de commencer. `images` reprend les produits des tests si `test-front` et
-`test-back` font partie de la même commande ; sinon le Dockerfile compile, pour ne jamais tester un ancien produit. Les ports de Compose
-doivent être libres. Ni Sonar ni la publication ne sont rejoués.
-
-**Sur GitHub**, sur la branche choisie, sans PR et sans rien publier (le staging est joué, pas les analyses Sonar) :
-
-```shell
-gh workflow run ci.yml --ref <branche>     # ou onglet Actions, « Run workflow »
-gh run watch
-```
-
-**Scripts développeur** : la CI n'a pas besoin d'eux ; le workflow *Scripts développeur* (`dev-scripts.yml`) les
-exécute réellement chaque lundi à 04 h 30 UTC, sans rien publier. Même règle de noms.
-
-| Job et script de `scripts/ci/` | Scripts exécutés | Sur le poste |
-|---|---|---|
-| `dev-deps` | `deps.sh` : les verrous ne doivent pas changer | Node, JDK 21 |
-| `dev-app` | `app.sh` en dev et staging, données de staging conservées | Docker ; ports 4280, 4281, 4443, 8080 libres |
-| `dev-run` | `run_back.sh`, `run_front.sh`, `run_all.sh` | Docker ; ports 4280, 8080, 14280, 14443, 15000, 15001, 18081 libres |
-| `dev-elk` | `elk.sh` : relance, 17 essais, collecte DORA, tableaux de bord dans un navigateur | Docker, `gh` ; ports 4281, 4443, 5601, 9200 libres (staging) ; environ 5 Gio de mémoire |
-| `dev-helm` | `helm-deploy.sh`, `install-*.sh`, `upgrade-*.sh` | minikube démarré, sans espace `microcrm-dev` ni `microcrm-staging` |
-
-```shell
-scripts/ci_local.sh dev-deps dev-app dev-run     # hors de `all` ; ajouter dev-helm avec minikube
-gh workflow run dev-scripts.yml --ref <branche>  # après avoir modifié un de ces scripts : rien ne le lance sur une PR
-```
-
-`dev-app` et `dev-run` utilisent des noms, volumes et images réservés. `dev-helm`, comme `helm-deploy.sh`,
-reconstruit les images `microcrm-*:local`, et ne supprime que les espaces de noms qu'il a créés.
-
-Chaque script de `scripts/ci/` se lance aussi seul. `ci_test.sh <front|back>` et `build_images.sh [artifacts]` sont
-les outils qu'ils appellent. Autres commandes de test : [`docs/TESTS.md`](./docs/TESTS.md).
-
 ## Référence des scripts
 
 | Script | But | Paramètres |
@@ -228,6 +165,72 @@ La documentation complète (infrastructure, CI/CD, plan de déploiement continu,
 staging est validé, une **pré-version** est publiée (images sur GHCR, release GitHub). La passer au statut de
 release déploie en production les mêmes images, désignées par leur empreinte. La promotion sait installer la production, pas encore la mettre à
 niveau (pour cela : `scripts/deploy.sh`). Détail : [`docs/DEPLOIEMENT.md`](./docs/DEPLOIEMENT.md).
+
+Quand `deploy/` change, le workflow *Staging AWS* répète à part la mise à niveau de la production sur un staging
+jetable. Enchaînement des jobs et autres workflows : [`docs/CI.md`](./docs/CI.md).
+
+## Tester la CI à la main
+
+**Un job rejouable porte le nom de son script** : le job `compose-test` de la CI lance `scripts/ci/compose-test.sh`,
+et `scripts/ci_local.sh compose-test` lance le même.
+
+| Job et script de `scripts/ci/` | Contrôle | Après | Il faut |
+|---|---|---|---|
+| `lint` | hadolint, ESLint | – | Docker, npm |
+| `test-front`, `test-back` | tests dans l'étape de compilation (back : avec Checkstyle et SpotBugs) | – | Docker |
+| `test-postgres` | l'application sur un vrai PostgreSQL jetable (Testcontainers : schéma Flyway validé, scénarios de l'API rejoués) | – | Docker, JDK 21 |
+| `coverage` | tests des scripts, seuils de couverture | les deux tests | Python 3, Git |
+| `infra-check` | Helm, parité, ShellCheck, Ansible, Terraform | – | Docker, Helm, Terraform |
+| `images` | images front et back | – | Docker |
+| `compose-test` | déploiement et journaux (sans adresse électronique) des trois environnements | `images` | Docker, openssl |
+| `e2e` | parcours dans un navigateur | `images` | Docker |
+| `scan` | Trivy sur le dépôt et les images | `images` | Docker |
+| `staging` | dev et staging avec Terraform, secours compris | `images` ; minikube démarré | Docker, Helm, Terraform, kubectl, minikube, Python 3 |
+
+`sonar-*`, `candidate`, `release` et `notify` dépendent de GitHub et ne se rejouent pas. Les contrôles s'écrivent
+dans les scripts, pas dans `ci.yml`, qui ne décrit que les déclencheurs, les outils, les artefacts et les droits.
+
+**Sur le poste**, avant de pousser :
+
+```shell
+scripts/ci_local.sh all                               # tous les jobs rejouables sauf staging
+scripts/ci_local.sh test-front test-back coverage     # ou seulement certains jobs
+scripts/ci_local.sh images e2e
+scripts/ci_local.sh images staging                    # sur minikube
+```
+
+Les outils manquants sont signalés avant de commencer. `images` reprend les produits des tests si `test-front` et
+`test-back` font partie de la même commande ; sinon le Dockerfile compile, pour ne jamais tester un ancien produit. Les ports de Compose
+doivent être libres. Ni Sonar ni la publication ne sont rejoués.
+
+**Sur GitHub**, sur la branche choisie, sans PR et sans rien publier (le staging est joué, pas les analyses Sonar) :
+
+```shell
+gh workflow run ci.yml --ref <branche>     # ou onglet Actions, « Run workflow »
+gh run watch
+```
+
+**Scripts développeur** : la CI n'a pas besoin d'eux ; le workflow *Scripts développeur* (`dev-scripts.yml`) les
+exécute réellement chaque lundi à 04 h 30 UTC, sans rien publier. Même règle de noms.
+
+| Job et script de `scripts/ci/` | Scripts exécutés | Sur le poste |
+|---|---|---|
+| `dev-deps` | `deps.sh` : les verrous ne doivent pas changer | Node, JDK 21 |
+| `dev-app` | `app.sh` en dev et staging, données de staging conservées | Docker ; ports 4280, 4281, 4443, 8080 libres |
+| `dev-run` | `run_back.sh`, `run_front.sh`, `run_all.sh` | Docker ; ports 4280, 8080, 14280, 14443, 15000, 15001, 18081 libres |
+| `dev-elk` | `elk.sh` : relance, 17 essais, collecte DORA, tableaux de bord dans un navigateur | Docker, `gh` ; ports 4281, 4443, 5601, 9200 libres (staging) ; environ 5 Gio de mémoire |
+| `dev-helm` | `helm-deploy.sh`, `install-*.sh`, `upgrade-*.sh` | minikube démarré, sans espace `microcrm-dev` ni `microcrm-staging` |
+
+```shell
+scripts/ci_local.sh dev-deps dev-app dev-run     # hors de `all` ; ajouter dev-helm avec minikube
+gh workflow run dev-scripts.yml --ref <branche>  # après avoir modifié un de ces scripts : rien ne le lance sur une PR
+```
+
+`dev-app` et `dev-run` utilisent des noms, volumes et images réservés. `dev-helm`, comme `helm-deploy.sh`,
+reconstruit les images `microcrm-*:local`, et ne supprime que les espaces de noms qu'il a créés.
+
+Chaque script de `scripts/ci/` se lance aussi seul. `ci_test.sh <front|back>` et `build_images.sh [artifacts]` sont
+les outils qu'ils appellent. Autres commandes de test : [`docs/TESTS.md`](./docs/TESTS.md).
 
 ## Images Docker
 

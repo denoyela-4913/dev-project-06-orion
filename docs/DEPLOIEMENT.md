@@ -320,19 +320,7 @@ ni `images-digests.env`. Il ne respecte pas la règle « staging d'abord » et n
 
 ## 8. Dans la CI
 
-Un job rejouable lance le script de même nom dans `scripts/ci/` (cf. README, « Tester la CI à la main »).
-
-| Étape du schéma | Jobs |
-|---|---|
-| 1. lint | `lint` |
-| 2. test et couverture | `test-front`, `test-back` (avec Checkstyle et SpotBugs), et `infra-check` (chart, scripts, Terraform) |
-| 3. qualité | `sonar-front`, `sonar-back`, `sonar-infra`, `coverage` |
-| 4. build | `images`, `compose-test` (la compilation a lieu dans `test-front` et `test-back`) |
-| 5. scan | `scan` ; rescan hebdomadaire : workflow *Scan de sécurité* |
-| 6. candidate (`main`) | `candidate` |
-| 7. validation en staging (PR et `main`) | `staging` |
-| 8. pré-version (`main`) | `release`, `notify` |
-| 9. production (changement de statut de la release) | workflow *Passage en production* |
+Enchaînement des jobs et workflows : [`CI.md`](CI.md). Rejouer un job sur un poste : README, « Tester la CI à la main ».
 
 ## 9. Limites connues
 
