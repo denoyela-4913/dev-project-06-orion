@@ -1,7 +1,7 @@
 # ELK sur AWS : recevoir et récupérer les journaux
 
 Mode d'emploi pour lancer ELK à côté de l'application sur AWS, ici le **staging**, en tirer les résultats et les
-ranger. Pour la production, remplacer `staging` par `production`. Détail des ressources créées :
+ranger. Pour la production, voir « Sur la production » plus bas. Détail des ressources créées :
 [`deploy/ansible/README.md`](../deploy/ansible/README.md), « ELK sur AWS » ; contenu de la pile :
 [`deploy/elk/README.md`](../deploy/elk/README.md).
 
@@ -36,6 +36,23 @@ scripts/aws/staging_aws.sh test                            # un peu de trafic, �
 
 `connect` se termine par un essai de la liaison : s'il réussit, les journaux arrivent. Les trois commandes `elk_aws.sh`
 sont rejouables.
+
+## Sur la production
+
+L'application est déjà en place ([`DEPLOIEMENT_AWS.md`](DEPLOIEMENT_AWS.md)) : `staging_aws.sh` n'intervient pas.
+
+```bash
+scripts/aws/elk_aws.sh create production --application
+scripts/aws/elk_aws.sh connect production                  # rien n'est redémarré dans l'application
+scripts/aws/elk_aws.sh report production                   # rapports-elk/production/
+scripts/aws/elk_aws.sh kibana production
+scripts/aws/elk_aws.sh destroy production                  # l'ELK seul ; l'application reste en place
+```
+
+- Les journaux déjà écrits et encore présents sur la machine sont repris, pas seulement les nouveaux.
+- L'état Terraform de cet ELK est écrit dans le dossier d'où la commande est lancée
+  (`deploy/terraform/elk/production.tfstate`) : lancer toutes les commandes depuis le même.
+- Pour supprimer l'application de production, détruire cet ELK d'abord.
 
 ## Récupérer les résultats
 
@@ -81,7 +98,7 @@ scripts/aws/elk_aws.sh destroy staging
 scripts/aws/staging_aws.sh destroy
 ```
 
-Chacune des deux destructions contrôle ce qui reste et échoue en le listant. En production, seul l'ELK se détruit.
+Chacune des deux destructions contrôle ce qui reste et échoue en le listant. En production, voir ci-dessus.
 
 ## En cas de problème
 
