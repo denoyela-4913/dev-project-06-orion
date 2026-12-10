@@ -8,6 +8,6 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 status=0
-scripts/trivy.sh repo || status=1
-scripts/trivy.sh image microcrm-front:ci microcrm-back:ci || status=1
+scripts/release/trivy.sh repo || status=1
+scripts/release/trivy.sh image microcrm-front:ci microcrm-back:ci || status=1
 exit "$status"

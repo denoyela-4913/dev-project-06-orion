@@ -9,10 +9,10 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 if [[ -n "${IMAGE_ARTIFACTS:-}" ]]; then
-  exec scripts/build_images.sh "$IMAGE_ARTIFACTS"
+  exec scripts/release/build_images.sh "$IMAGE_ARTIFACTS"
 fi
 if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
   echo "ÉCHEC: IMAGE_ARTIFACTS est obligatoire dans GitHub Actions (produits des jobs de tests)" >&2
   exit 1
 fi
-exec scripts/build_images.sh
+exec scripts/release/build_images.sh

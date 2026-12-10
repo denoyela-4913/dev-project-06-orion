@@ -1,4 +1,4 @@
-# Exceptions du scan Trivy (scripts/trivy.sh repo) : module AWS (deploy/terraform/aws), accordées par l'utilisateur le
+# Exceptions du scan Trivy (scripts/release/trivy.sh repo) : module AWS (deploy/terraform/aws), accordées par l'utilisateur le
 # 02/12/2026, et ELK sur AWS (deploy/terraform/elk), accordées le 08/12/2026, et ce qui est gardé de la production AWS
 # (deploy/terraform/aws-production-base), accordées le 10/12/2026. Chacune est un choix justifié ci-dessous, à relire avant une vraie production.
 # Rien d'autre n'est ignoré.

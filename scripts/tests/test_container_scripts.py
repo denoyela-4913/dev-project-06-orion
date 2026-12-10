@@ -144,25 +144,25 @@ class BuildImagesTests(ScriptCase):
     def test_missing_artifacts_stop_before_any_build(self):
         empty = self.bin / "empty"
         empty.mkdir()
-        self.assertEqual(self.run_script("build_images.sh", str(empty)).returncode, 1)
+        self.assertEqual(self.run_script("release/build_images.sh", str(empty)).returncode, 1)
         self.assertEqual(self.calls(), "")
 
     def test_artifacts_replace_the_dist_stages(self):
         directory = self.artifacts()
-        result = self.run_script("build_images.sh", directory)
+        result = self.run_script("release/build_images.sh", directory)
         self.assertEqual(result.returncode, 0, result.stderr)
         for part in ("front", "back"):
             self.assertIn(f"--build-context {part}-dist={directory}/{part}", self.calls())
 
     def test_a_compilation_despite_the_artifacts_fails(self):
         self.fake("docker", 'echo "#5 [front-build 3/4] RUN npm ci"')
-        result = self.run_script("build_images.sh", self.artifacts())
+        result = self.run_script("release/build_images.sh", self.artifacts())
         self.assertEqual(result.returncode, 1)
         self.assertIn("recompilé", result.stderr)
 
     def test_without_artifacts_the_build_stages_compile(self):
         self.fake("docker", 'echo "#5 [front-build 3/4] RUN npm ci"')
-        result = self.run_script("build_images.sh")
+        result = self.run_script("release/build_images.sh")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("--build-context", self.calls())
 

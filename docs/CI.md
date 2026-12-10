@@ -38,8 +38,8 @@ La CI ne se déclenche pas quand seule la documentation change (`**.md`, `docs/`
 
 | Job | Rôle | Pourquoi | Ce qu'on peut faire à la main |
 |---|---|---|---|
-| `sonar-front`, `sonar-back`, `sonar-infra` | analyse SonarCloud (PR et `main`) | jeton réservé à la CI | lire le résultat sur SonarCloud ; `scripts/sonar-export.sh -p front` (ou `back`, `infra`) |
-| `candidate` | calcule la prochaine version et publie les images candidates (`main`) | publie sur le registre | `python3 scripts/release.py` montre la version calculée (écrit `release-notes.md`) |
+| `sonar-front`, `sonar-back`, `sonar-infra` | analyse SonarCloud (PR et `main`) | jeton réservé à la CI | lire le résultat sur SonarCloud ; `scripts/release/sonar-export.sh -p front` (ou `back`, `infra`) |
+| `candidate` | calcule la prochaine version et publie les images candidates (`main`) | publie sur le registre | `python3 scripts/release/release.py` montre la version calculée (écrit `release-notes.md`) |
 | `release` | publie la pré-version et le chart (`main`) | publie sur GitHub | aucun |
 | `notify` | notifie le résultat | service de GitHub | aucun |
 
@@ -49,7 +49,7 @@ La CI ne se déclenche pas quand seule la documentation change (`**.md`, `docs/`
 |---|---|---|---|
 | Staging AWS (`staging-aws.yml`) | quand `deploy/` ou `scripts/aws/` change : PR (`plan` seul) et fusion sur `main` (cycle complet, après approbation) ; ou à la main | installe sur un staging AWS jetable la version en production, la met à niveau, vérifie les données, détruit tout | `aws login`, puis `scripts/aws/staging_aws.sh plan` (ne crée rien) ou `all` (**facturé**, détruit à la fin). Utilise vos droits, pas ceux du rôle de la CI. [Détail](DEPLOIEMENT_AWS.md) |
 | Scripts développeur (`dev-scripts.yml`) | le lundi, ou à la main | exécute réellement les scripts développeur, sans rien publier | README, « Tester la CI à la main » |
-| Scan de sécurité (`security-scan.yml`) | le lundi, ou à la main | rescanne `main` | `scripts/trivy.sh repo && scripts/build_images.sh && scripts/trivy.sh image microcrm-front:ci microcrm-back:ci` |
+| Scan de sécurité (`security-scan.yml`) | le lundi, ou à la main | rescanne `main` | `scripts/release/trivy.sh repo && scripts/release/build_images.sh && scripts/release/trivy.sh image microcrm-front:ci microcrm-back:ci` |
 | Passage en production (`promote.yml`) | une pré-version devient « release » | ouvre une session de la production AWS éphémère avec ses images | `scripts/aws/production_aws.sh start <version>` (**facturé**). [Détail](DEPLOIEMENT_AWS.md) |
 | Arrêt de la production AWS (`production-aws-stop.yml`) | toutes les heures (si l'échéance est passée), ou à la main | sauvegarde la base, puis détruit la machine | `scripts/aws/production_aws.sh stop` |
 | Livraison manuelle de secours (`manual-delivery.yml`) | à la main | publie et déploie une version | [`DEPLOIEMENT.md`](DEPLOIEMENT.md), « Livraison manuelle de secours » |

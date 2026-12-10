@@ -4,8 +4,8 @@
 # Fonctionnement: lance l'image officielle de Trivy, épinglée par digest. Aucune action GitHub de Trivy n'est
 # utilisée: en mars 2026, la chaîne de publication de Trivy a été compromise et des tags de ses actions ont été
 # réécrits (avis GHSA-69fq-xp46-6x23). La 0.76.2 est postérieure, et sa release est immuable.
-# Usage: scripts/trivy.sh repo                   dépendances (verrous), secrets et configurations du dépôt
-#        scripts/trivy.sh image <nom>...         images Docker présentes sur la machine
+# Usage: scripts/release/trivy.sh repo                   dépendances (verrous), secrets et configurations du dépôt
+#        scripts/release/trivy.sh image <nom>...         images Docker présentes sur la machine
 # Échec (code 1): une vulnérabilité CRITIQUE ou HAUTE qui a un correctif, un secret, ou une erreur de
 # configuration critique ou haute (critère d'acceptation du document de normalisation). Le reste est affiché.
 # Paramètres: TRIVY_CACHE_DIR (cache de la base de vulnérabilités, défaut ~/.cache/orion-trivy).
@@ -19,7 +19,7 @@ usage() { echo "Usage: $0 repo | image <nom>..." >&2; exit 2; }
 mode=$1
 shift
 
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 cache="${TRIVY_CACHE_DIR:-$HOME/.cache/orion-trivy}"
 mkdir -p "$cache"
 

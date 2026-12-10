@@ -13,7 +13,7 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: scripts/sonar-export.sh [-b branche] [-o dossier] [-p partie] [-k clé_projet]
+Usage: scripts/release/sonar-export.sh [-b branche] [-o dossier] [-p partie] [-k clé_projet]
 
   -b  branche à exporter                        (défaut: main)
   -o  dossier de sortie, créé si besoin         (défaut: dossier courant)

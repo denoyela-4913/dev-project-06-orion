@@ -6,5 +6,5 @@ import sys
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent.parent
-DOSSIERS = ("elk", ".",)
+DOSSIERS = ("release", "elk", ".",)
 sys.path.extend(str(SCRIPTS / dossier) for dossier in DOSSIERS)

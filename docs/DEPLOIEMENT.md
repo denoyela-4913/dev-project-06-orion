@@ -21,7 +21,7 @@ La compilation et l'assemblage des images sont séparés :
 
 - **À la main**, le produit vient de l'étape de compilation : `docker build --target back .` suffit.
 - **En CI**, `test-front` et `test-back` publient ce produit en artefact (`dist-front`, `dist-back`). Le job
-  `images` lance `scripts/ci/images.sh`, qui appelle `scripts/build_images.sh artifacts` : l'option
+  `images` lance `scripts/ci/images.sh`, qui appelle `scripts/release/build_images.sh artifacts` : l'option
   `--build-context front-dist=…` remplace l'étape `-dist` par l'artefact, BuildKit saute la compilation, et le
   script échoue si elle a lieu quand même. L'image contient ainsi le produit sorti de l'étape où les tests ont
   tourné.
@@ -219,7 +219,7 @@ Les images sont construites **une seule fois**. À partir du staging, elles sont
 | 3. pré-version (`main`) | `release` | **seulement si le staging a réussi** : étiquette `X.Y.Z` ajoutée aux mêmes empreintes, puis **pré-version** GitHub (tag `vX.Y.Z`, notes, chart Helm, `images-digests.env`) |
 | 4. production | `promote.yml` | déclenché quand **une personne** change le statut de la pré-version en release ; déploie les empreintes de `images-digests.env`, sans rien reconstruire |
 
-Version (`scripts/release.py`, tests dans `scripts/tests/test_release.py`) :
+Version (`scripts/release/release.py`, tests dans `scripts/tests/test_release.py`) :
 
 | Commits depuis le dernier tag | Version |
 |---|---|
@@ -249,10 +249,10 @@ empreintes de `images-digests.env`, le test de déploiement a réussi.
 
 Jusqu'au 10/12/2026, la promotion installait sur un cluster jetable (`deploy_demo.sh`), sans mise à niveau ni sauvegarde.
 
-`scripts/candidate_images.sh` envoie les candidates puis ajoute l'étiquette de version ; il vérifie que l'empreinte
+`scripts/release/candidate_images.sh` envoie les candidates puis ajoute l'étiquette de version ; il vérifie que l'empreinte
 n'a pas changé et refuse de réattribuer une version à d'autres images. Pas d'étiquette `latest` sur les images.
 Les étiquettes `candidate-*` restent sur GHCR, publiques comme les versions : leur nettoyage n'est pas automatisé.
-Pour connaître la prochaine version sans rien publier : `python3 scripts/release.py` (écrit `release-notes.md`,
+Pour connaître la prochaine version sans rien publier : `python3 scripts/release/release.py` (écrit `release-notes.md`,
 ignoré par git).
 
 ### Montées de version et retours arrière sur une production conservée (03/12/2026)
@@ -313,7 +313,7 @@ ni `images-digests.env`. Il ne respecte pas la règle « staging d'abord » et n
 | Situation | Que faire |
 |---|---|
 | L'automatisation n'a pas livré, GitHub Actions fonctionne | onglet *Actions*, workflow **Livraison manuelle de secours** : version `X.Y.Z`, cocher *publish* pour construire, scanner et publier |
-| GitHub Actions est indisponible | depuis un poste : `scripts/build_images.sh`, `scripts/trivy.sh image …`, `docker login ghcr.io`, `scripts/publish_images.sh ghcr.io/<propriétaire>/<dépôt>/ X.Y.Z`, puis `scripts/deploy/deploy.sh <env> X.Y.Z --set images.repositoryPrefix=…` |
+| GitHub Actions est indisponible | depuis un poste : `scripts/release/build_images.sh`, `scripts/release/trivy.sh image …`, `docker login ghcr.io`, `scripts/release/publish_images.sh ghcr.io/<propriétaire>/<dépôt>/ X.Y.Z`, puis `scripts/deploy/deploy.sh <env> X.Y.Z --set images.repositoryPrefix=…` |
 
 ## 8. Dans la CI
 

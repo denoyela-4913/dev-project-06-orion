@@ -9,7 +9,7 @@
 # construisent, y jouent les tests et en extraient le produit (scripts/ci_test.sh). `front-dist` et `back-dist` ne
 # contiennent que ce produit, et les images le lisent chez elles. À la main, il vient de l'étape de compilation. En
 # CI, `docker build --build-context front-dist=<dossier>` remplace l'étape par l'artefact du job de tests :
-# BuildKit saute alors la compilation, et l'image contient le produit testé (scripts/build_images.sh).
+# BuildKit saute alors la compilation, et l'image contient le produit testé (scripts/release/build_images.sh).
 # `USER 10001` (numérique, hadolint DL3066) : Kubernetes (`runAsNonRoot`) ne peut pas vérifier un nom.
 
 # Node 24.22.3 (LTS, fin de support 30/04/2028), Debian 12. Remplace `node` (latest).
