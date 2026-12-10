@@ -2,7 +2,7 @@
 
 Écrits en code plutôt qu'exportés à la main : ils se relisent en PR, et scripts/tests/test_elk_dashboards.py vérifie que
 chaque champ utilisé existe dans les index. Visualisations « aggregation-based » de Kibana. Importés par
-scripts/elk_setup.py ; leur affichage est contrôlé par e2e/elk/captures.mjs.
+scripts/elk/elk_setup.py ; leur affichage est contrôlé par e2e/elk/captures.mjs.
 """
 
 import json
@@ -132,7 +132,7 @@ DORA_PANELS = [
     note("microcrm-dora-limites", "À lire : démonstration",
          "**Rétablissement (MTTR)** : non mesurable tant qu'aucun incident n'est déclaré. **Taux d'échec** : "
          "déploiements du pipeline en échec seulement ; les incidents déclarés sont pris en compte par le rapport "
-         "`scripts/elk.sh dora`, pas par ce tableau. **Production** : très peu de déploiements, sur un cluster "
+         "`scripts/elk/elk.sh dora`, pas par ce tableau. **Production** : très peu de déploiements, sur un cluster "
          "jetable."),
 ]
 # identifiant, titre, période affichée, panneaux
@@ -152,7 +152,7 @@ def dashboard(identifier, title, since, panels):
                      "gridData": {"i": key, "x": 24 * (position % 2), "y": 15 * (position // 2), "w": 24, "h": 15}})
         references.append({"name": f"{key}:panel_{key}", "type": "visualization", "id": panel["id"]})
     return {"type": "dashboard", "id": identifier, "references": references, "attributes": {
-        "title": title, "description": "Généré par scripts/elk_dashboards.py", "version": 1,
+        "title": title, "description": "Généré par scripts/elk/elk_dashboards.py", "version": 1,
         "panelsJSON": json.dumps(grid), "timeRestore": True, "timeFrom": since, "timeTo": "now",
         "optionsJSON": json.dumps({"useMargins": True, "hidePanelTitles": False}),
         "kibanaSavedObjectMeta": {"searchSourceJSON": json.dumps({"query": {"query": "", "language": "kuery"},

@@ -1,7 +1,7 @@
 ---
-# Rôle elk : prépare les secrets puis démarre la pile ELK, en s'appuyant sur scripts/elk.sh.
+# Rôle elk : prépare les secrets puis démarre la pile ELK, en s'appuyant sur scripts/elk/elk.sh.
 # `creates` : la première commande est sautée si le fichier indiqué existe déjà.
-# Les mots de passe et certificats sont créés par scripts/elk.sh sur la machine (deploy/elk/.env, non suivi par Git).
+# Les mots de passe et certificats sont créés par scripts/elk/elk.sh sur la machine (deploy/elk/.env, non suivi par Git).
 # Ils ne passent ni par le dépôt (public) ni par Ansible : aucun secret à chiffrer.
 # `elk_repo_dir` : dossier du dépôt (ou des fichiers d'ELK déposés par le rôle elk_sources). Par défaut, le dépôt qui
 # contient le playbook, ce qui convient à ansible-pull.
@@ -18,13 +18,13 @@
 
 - name: Mots de passe et certificats d'ELK
   ansible.builtin.command:
-    cmd: "{{ elk_repo_dir | default(playbook_dir ~ '/../..') }}/scripts/elk.sh init"
+    cmd: "{{ elk_repo_dir | default(playbook_dir ~ '/../..') }}/scripts/elk/elk.sh init"
     creates: "{{ elk_repo_dir | default(playbook_dir ~ '/../..') }}/deploy/elk/.env"
   register: elk_init
 
 - name: Pile ELK démarrée
   ansible.builtin.command:
-    cmd: "{{ elk_repo_dir | default(playbook_dir ~ '/../..') }}/scripts/elk.sh start"
+    cmd: "{{ elk_repo_dir | default(playbook_dir ~ '/../..') }}/scripts/elk/elk.sh start"
   # Renseigné quand ELK est dans le réseau de l'application : Logstash publie alors son port pour le Filebeat de
   # celle-ci (deploy/elk/compose.remote.yaml). Vide : aucun port publié.
   environment:

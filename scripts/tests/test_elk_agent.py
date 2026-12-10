@@ -28,16 +28,16 @@ class AgentCompose(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("openssl"), "openssl absent")
 class SignatureDuCertificatDeLAgent(unittest.TestCase):
-    """Une copie de scripts/elk.sh signe, avec sa propre autorité, une demande faite ailleurs."""
+    """Une copie de scripts/elk/elk.sh signe, avec sa propre autorité, une demande faite ailleurs."""
 
     @classmethod
     def setUpClass(cls):
         cls.folder = tempfile.TemporaryDirectory()
         cls.root = Path(cls.folder.name)
-        (cls.root / "scripts").mkdir()
+        (cls.root / "scripts" / "elk").mkdir(parents=True)
         (cls.root / "deploy" / "elk").mkdir(parents=True)
-        shutil.copy(ROOT / "scripts" / "elk.sh", cls.root / "scripts")
-        subprocess.run(["bash", cls.root / "scripts" / "elk.sh", "init"], check=True, capture_output=True, timeout=120)
+        shutil.copy(ROOT / "scripts" / "elk" / "elk.sh", cls.root / "scripts" / "elk")
+        subprocess.run(["bash", cls.root / "scripts" / "elk" / "elk.sh", "init"], check=True, capture_output=True, timeout=120)
 
     @classmethod
     def tearDownClass(cls):
@@ -51,7 +51,7 @@ class SignatureDuCertificatDeLAgent(unittest.TestCase):
                          "-keyout", "agent.key", "-out", "agent.csr",
                          # Une demande qui voudrait être une autorité ne doit pas l'obtenir.
                          "-addext", "basicConstraints=CA:TRUE", check=True)
-        signed = self.run_command("bash", "scripts/elk.sh", "sign-agent", input=(self.root / "agent.csr").read_text())
+        signed = self.run_command("bash", "scripts/elk/elk.sh", "sign-agent", input=(self.root / "agent.csr").read_text())
         self.assertEqual(signed.returncode, 0, signed.stderr)
         (self.root / "agent.crt").write_text(signed.stdout)
         verified = self.run_command("openssl", "verify", "-purpose", "sslclient", "-CAfile",

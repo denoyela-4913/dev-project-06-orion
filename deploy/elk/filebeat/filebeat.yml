@@ -14,7 +14,7 @@ filebeat.inputs:
           message_key: log
           add_error_key: true
       # Docker découpe une ligne de plus de 16 Ko : seul le dernier morceau finit par un saut de ligne. Les morceaux
-      # qui n'en ont pas sont recollés au suivant, sans rien ajouter entre eux (essai T10 de scripts/elk_check.py).
+      # qui n'en ont pas sont recollés au suivant, sans rien ajouter entre eux (essai T10 de scripts/elk/elk_check.py).
       - multiline:
           type: pattern
           pattern: '\n$'

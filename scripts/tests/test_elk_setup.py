@@ -1,4 +1,4 @@
-"""Attente de l'authentification d'Elasticsearch (scripts/elk_setup.py), sans Elasticsearch."""
+"""Attente de l'authentification d'Elasticsearch (scripts/elk/elk_setup.py), sans Elasticsearch."""
 
 import unittest
 

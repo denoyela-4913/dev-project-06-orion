@@ -1,4 +1,4 @@
-"""Calculs des métriques DORA (scripts/dora_collect.py), sur des données fabriquées : ni GitHub, ni Elasticsearch."""
+"""Calculs des métriques DORA (scripts/elk/dora_collect.py), sur des données fabriquées : ni GitHub, ni Elasticsearch."""
 
 import unittest
 

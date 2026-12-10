@@ -2,8 +2,8 @@
 # But: piloter la pile ELK (deploy/elk), projet Compose séparé de l'application.
 # Fonctionnement: au premier démarrage, crée les mots de passe (deploy/elk/.env) et les certificats TLS
 # (deploy/elk/certs), non suivis par Git. Démarre Elasticsearch, crée comptes, conservation et modèles d'index
-# (scripts/elk_setup.py), puis Logstash, Kibana et Filebeat.
-# Usage: scripts/elk.sh <commande>
+# (scripts/elk/elk_setup.py), puis Logstash, Kibana et Filebeat.
+# Usage: scripts/elk/elk.sh <commande>
 #   start             met en place et démarre la pile (relançable sans risque)
 #   stop              arrête la pile ; les données sont gardées
 #   destroy           arrête la pile et supprime ses volumes ; mots de passe et certificats sont gardés
@@ -22,7 +22,7 @@ usage() { echo "Usage: $0 <start|stop|destroy|status|logs|init|sign-agent|dora> 
 command_name=$1
 shift
 
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 elk="$root/deploy/elk"
 certs="$elk/certs"
 
@@ -99,9 +99,9 @@ case $command_name in
     init_secrets
     init_certificates
     compose up -d --wait --wait-timeout 300 elasticsearch
-    python3 "$root/scripts/elk_setup.py" elasticsearch
+    python3 "$root/scripts/elk/elk_setup.py" elasticsearch
     compose up -d --wait --wait-timeout 600
-    python3 "$root/scripts/elk_setup.py" kibana
+    python3 "$root/scripts/elk/elk_setup.py" kibana
     echo "ELK prêt : https://localhost:${KIBANA_PORT:-5601} (comptes et mots de passe : deploy/elk/.env)"
     ;;
   # Certificat client d'un Filebeat d'une autre machine : demande sur l'entrée, certificat sur la sortie. Sa clé reste
@@ -114,6 +114,6 @@ case $command_name in
   destroy) compose down -v ;;
   status) compose ps ;;
   logs) compose logs "$@" ;;
-  dora) python3 "$root/scripts/dora_collect.py" "$@" ;;
+  dora) python3 "$root/scripts/elk/dora_collect.py" "$@" ;;
   *) usage ;;
 esac

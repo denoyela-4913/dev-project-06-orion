@@ -1,4 +1,4 @@
-"""Cohérence des tableaux de bord (scripts/elk_dashboards.py) avec les index, sans Kibana."""
+"""Cohérence des tableaux de bord (scripts/elk/elk_dashboards.py) avec les index, sans Kibana."""
 
 import json
 import re

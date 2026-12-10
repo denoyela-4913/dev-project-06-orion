@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # But: job `dev-elk` du contrôle hebdomadaire (dev-scripts.yml) : démarrer l'application, par défaut en **staging**
 # (mêmes fichiers Compose que la production, HTTPS), et la pile ELK, puis les
-# éprouver réellement : relance d'une pile installée, trafic d'essai, 17 essais (scripts/elk_check.py), collecte DORA
+# éprouver réellement : relance d'une pile installée, trafic d'essai, 17 essais (scripts/elk/elk_check.py), collecte DORA
 # et affichage des tableaux de bord dans un navigateur.
 # Usage: scripts/ci/dev-elk.sh     ou  scripts/ci_local.sh dev-elk
 #   Docker, openssl, Python 3, curl et `gh` connecté requis ; historique Git complet avec les tags ; ports 4280,
@@ -28,10 +28,10 @@ cleanup() {
     if [[ $status -ne 0 ]]; then
       end
       echo "--- État et journaux d'ELK après l'échec"
-      scripts/elk.sh status || true
-      scripts/elk.sh logs --tail 60 || true
+      scripts/elk/elk.sh status || true
+      scripts/elk/elk.sh logs --tail 60 || true
     fi
-    scripts/elk.sh destroy >/dev/null 2>&1 || true
+    scripts/elk/elk.sh destroy >/dev/null 2>&1 || true
   fi
   # compose_cleanup lit le code de sortie qui le précède : il est rétabli avant l'appel.
   if (exit "$status"); then compose_cleanup; else compose_cleanup; fi
@@ -46,33 +46,33 @@ end
 
 title "Pile ELK : première installation"
 elk_started=oui
-scripts/elk.sh start
+scripts/elk/elk.sh start
 end
 
 # Une relance avec des données présentes a déjà fait échouer Kibana (mémoire insuffisante).
 title "Pile ELK : relance d'une pile installée"
-scripts/elk.sh stop
-scripts/elk.sh start
+scripts/elk/elk.sh stop
+scripts/elk/elk.sh start
 end
 
 title "Trafic d'essai"
-TRAFFIC_SECONDS=${TRAFFIC_SECONDS:-90} python3 scripts/elk_traffic.py "$url"
+TRAFFIC_SECONDS=${TRAFFIC_SECONDS:-90} python3 scripts/elk/elk_traffic.py "$url"
 end
 
 title "Essais de la pile"
 status=0
-python3 scripts/elk_check.py "$url" >artifacts/elk/report.md || status=$?
+python3 scripts/elk/elk_check.py "$url" >artifacts/elk/report.md || status=$?
 cat artifacts/elk/report.md
 [[ $status -eq 0 ]]
 end
 
 title "Métriques DORA"
-scripts/elk.sh dora --index >artifacts/dora/report.md
+scripts/elk/elk.sh dora --index >artifacts/dora/report.md
 cat artifacts/dora/report.md
 end
 
 title "Tableaux de bord dans un navigateur"
-scripts/elk_captures.sh
+scripts/elk/elk_captures.sh
 end
 
 compose_down

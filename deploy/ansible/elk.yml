@@ -1,6 +1,6 @@
 ---
 # Machine d'ELK : au moins 8 Gio (étude de dimensionnement). Mots de passe et certificats créés sur la machine.
-# À lancer à part de application.yml, depuis un clone du dépôt (le rôle `elk` appelle scripts/elk.sh) :
+# À lancer à part de application.yml, depuis un clone du dépôt (le rôle `elk` appelle scripts/elk/elk.sh) :
 #   ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini deploy/ansible/elk.yml
 # Essayé sur AWS le 07/12/2026, (README.md, « ELK sur AWS »). Le rôle `elk` règle vm.max_map_count.
 - name: Pile ELK

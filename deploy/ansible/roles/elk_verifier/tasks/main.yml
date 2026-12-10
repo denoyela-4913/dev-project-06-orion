@@ -1,10 +1,10 @@
 ---
 # Rôle elk_verifier : contrôle l'état d'ELK sur l'instance (hôte du groupe elk_aws) et échoue au premier écart.
-# Ne modifie rien. Les contrôles sont ceux de scripts/elk_rapport.py : noyau, disque, quatre services sains, grappe
+# Ne modifie rien. Les contrôles sont ceux de scripts/elk/elk_rapport.py : noyau, disque, quatre services sains, grappe
 # Elasticsearch verte ou jaune, tas Java, Kibana disponible.
-- name: État d'ELK (scripts/elk_rapport.py)
+- name: État d'ELK (scripts/elk/elk_rapport.py)
   ansible.builtin.command:
-    cmd: "python3 {{ elk_aws_repo_dir }}/scripts/elk_rapport.py json"
+    cmd: "python3 {{ elk_aws_repo_dir }}/scripts/elk/elk_rapport.py json"
   register: elk_verifier_sortie
   changed_when: false
   # Les mots de passe sont lus par le script sur la machine ; sa sortie n'en contient aucun.

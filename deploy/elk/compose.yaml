@@ -1,6 +1,6 @@
 # Pile ELK de MicroCRM : projet Compose séparé de l'application (deploy/elk/README.md). L'application ne dépend pas d'elle.
-# À lancer avec scripts/elk.sh, qui crée d'abord les certificats et les mots de passe (deploy/elk/.env, non suivi),
-# puis les comptes, la durée de conservation et les modèles d'index (scripts/elk_setup.py).
+# À lancer avec scripts/elk/elk.sh, qui crée d'abord les certificats et les mots de passe (deploy/elk/.env, non suivi),
+# puis les comptes, la durée de conservation et les modèles d'index (scripts/elk/elk_setup.py).
 # Chiffrement : TLS sur chaque liaison. Le disque n'est pas chiffré (second temps) : données d'essai seulement.
 # Elastic 9.5.7, images épinglées par empreinte. Dependabot ne les suit pas : les quatre se mettent à jour ensemble.
 name: microcrm-elk
@@ -19,7 +19,7 @@ services:
       discovery.type: single-node
       ES_JAVA_OPTS: -Xms1g -Xmx1g
       # Mot de passe du compte d'administration « elastic ».
-      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?lancer scripts/elk.sh}
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?lancer scripts/elk/elk.sh}
       # Apprentissage automatique hors périmètre : mémoire économisée.
       xpack.ml.enabled: "false"
       xpack.security.enabled: "true"
@@ -52,7 +52,7 @@ services:
     image: docker.elastic.co/logstash/logstash:9.5.7@sha256:f5a6622629188d48b9e45ddc659384b35e097931ca2ea09df4394508ba900c21
     environment:
       LS_JAVA_OPTS: -Xms512m -Xmx512m
-      LOGSTASH_PASSWORD: ${LOGSTASH_PASSWORD:?lancer scripts/elk.sh}
+      LOGSTASH_PASSWORD: ${LOGSTASH_PASSWORD:?lancer scripts/elk/elk.sh}
     volumes:
       - ./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
       - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
@@ -80,10 +80,10 @@ services:
       SERVER_SSL_CERTIFICATE: /usr/share/kibana/config/certs/node.crt
       ELASTICSEARCH_HOSTS: https://elasticsearch:9200
       ELASTICSEARCH_USERNAME: kibana_system
-      ELASTICSEARCH_PASSWORD: ${KIBANA_PASSWORD:?lancer scripts/elk.sh}
+      ELASTICSEARCH_PASSWORD: ${KIBANA_PASSWORD:?lancer scripts/elk/elk.sh}
       ELASTICSEARCH_SSL_CERTIFICATEAUTHORITIES: /usr/share/kibana/config/certs/ca.crt
       ELASTICSEARCH_SSL_VERIFICATIONMODE: full
-      XPACK_SECURITY_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY:?lancer scripts/elk.sh}
+      XPACK_SECURITY_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY:?lancer scripts/elk/elk.sh}
       XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY}
       XPACK_REPORTING_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY}
       TELEMETRY_OPTIN: "false"

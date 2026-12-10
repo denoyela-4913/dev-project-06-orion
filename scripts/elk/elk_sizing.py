@@ -28,7 +28,7 @@ from pathlib import Path
 import elk_check
 import elk_client as client
 
-REPORT = Path(__file__).resolve().parent.parent / "artifacts" / "elk" / "sizing.json"
+REPORT = Path(__file__).resolve().parents[2] / "artifacts" / "elk" / "sizing.json"
 SERVICES = ("elasticsearch", "logstash", "kibana", "filebeat")
 MAX_LAG_SECONDS = 60
 SAMPLE_SECONDS = 30

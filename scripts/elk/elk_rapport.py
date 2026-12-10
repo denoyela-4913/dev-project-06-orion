@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """But: dire dans quel état est la pile ELK de la machine, en un rapport lisible (Markdown) ou exploitable (JSON).
 
-Usage (sur la machine d'ELK, après scripts/elk.sh start ; lancé par les rôles Ansible elk_verifier et elk_rapport) :
+Usage (sur la machine d'ELK, après scripts/elk/elk.sh start ; lancé par les rôles Ansible elk_verifier et elk_rapport) :
   elk_rapport.py [json|markdown]     défaut : json
 Le rapport contient une liste de contrôles (`checks`) ; le code de sortie est 0 même si un contrôle échoue : c'est
 l'appelant qui décide (le rôle elk_verifier échoue, le rôle elk_rapport garde le rapport tel quel).

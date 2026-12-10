@@ -1,4 +1,4 @@
-"""Calculs du dimensionnement d'ELK (scripts/elk_sizing.py), sans pile ni application."""
+"""Calculs du dimensionnement d'ELK (scripts/elk/elk_sizing.py), sans pile ni application."""
 
 import unittest
 

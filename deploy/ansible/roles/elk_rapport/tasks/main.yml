@@ -11,7 +11,7 @@
 
 - name: Rapport d'ELK (Markdown et JSON)
   ansible.builtin.command:
-    cmd: "python3 {{ elk_aws_repo_dir }}/scripts/{{ item.0.script }} {{ item.1 }}"
+    cmd: "python3 {{ elk_aws_repo_dir }}/scripts/elk/{{ item.0.script }} {{ item.1 }}"
   # Deux rapports : l'état d'ELK, et les journaux de l'application qu'il a reçus.
   loop: "{{ elk_rapport_contenus | product(['markdown', 'json']) | list }}"
   vars:

@@ -17,7 +17,7 @@ APP_PROJECT = os.environ.get("APP_PROJECT", "microcrm-dev")
 # Les conteneurs d'essai ne doivent pas être pris pour le front : certains partent de son image, étiquettes comprises.
 TEST_LABELS = ("--label", "com.docker.compose.project=elk-essai", "--label", "com.docker.compose.service=essai")
 CADDY_ROOT = "/home/app/.local/share/caddy/pki/authorities/local/root.crt"
-COMPOSE = Path(__file__).resolve().parent.parent / "deploy" / "elk" / "compose.yaml"
+COMPOSE = Path(__file__).resolve().parents[2] / "deploy" / "elk" / "compose.yaml"
 
 
 def docker(*arguments):
