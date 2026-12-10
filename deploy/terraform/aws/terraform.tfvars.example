@@ -1,10 +1,7 @@
 # Copier en terraform.tfvars (ignoré par Git) et compléter. Aucun identifiant AWS dans ce fichier.
-image_prefix = "ghcr.io/<propriétaire>/<dépôt>/"
 
-# Empreintes du fichier images-digests.env de la version choisie :
-#   gh release download vX.Y.Z --pattern images-digests.env -O -
-front_digest = "sha256:<64 caractères>"
-back_digest  = "sha256:<64 caractères>"
+# La version à installer ne se règle pas ici : elle est donnée à Ansible (scripts/aws/configure_app.sh,
+# docs/DEPLOIEMENT_AWS.md).
 
 alert_email = "<votre adresse>"
 

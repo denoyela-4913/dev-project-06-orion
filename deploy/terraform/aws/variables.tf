@@ -22,36 +22,6 @@ variable "instance_type" {
   }
 }
 
-variable "image_prefix" {
-  description = "Registre et dépôt des images, avec la barre finale : ghcr.io/<propriétaire>/<dépôt>/ (en minuscules)."
-  type        = string
-
-  validation {
-    condition     = can(regex("^ghcr\\.io/[a-z0-9._-]+/[a-z0-9._-]+/$", var.image_prefix))
-    error_message = "Attendu : ghcr.io/<propriétaire>/<dépôt>/ en minuscules."
-  }
-}
-
-# Les images sont désignées par leur empreinte, celles que le staging a validées (fichier images-digests.env de la
-# version publiée sur GitHub) : on déploie exactement ce qui a été testé.
-variable "front_digest" {
-  type = string
-
-  validation {
-    condition     = can(regex("^sha256:[0-9a-f]{64}$", var.front_digest))
-    error_message = "Empreinte attendue : sha256:<64 caractères hexadécimaux>."
-  }
-}
-
-variable "back_digest" {
-  type = string
-
-  validation {
-    condition     = can(regex("^sha256:[0-9a-f]{64}$", var.back_digest))
-    error_message = "Empreinte attendue : sha256:<64 caractères hexadécimaux>."
-  }
-}
-
 variable "tunnel_port" {
   description = "Port du poste par lequel le tunnel Session Manager sert l'application (https://localhost:<port>)."
   type        = number

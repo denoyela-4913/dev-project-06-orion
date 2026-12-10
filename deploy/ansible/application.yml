@@ -1,6 +1,7 @@
 ---
 # Configure la machine de l'application. Rejouable : un second passage ne doit rien changer (changed=0).
-# Lancement sur la machine : ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini deploy/ansible/application.yml
+# Lancement depuis le poste ou la CI, par Session Manager : scripts/aws/configure_app.sh <empreintes> (après
+# `terraform apply`). Aussi possible sur la machine : ansible-pull avec deploy/ansible/inventory.ini.
 #
 # Vocabulaire : un « playbook » (ce fichier) dit sur quelles machines appliquer quels « rôles » ; un rôle (roles/<nom>/)
 # regroupe les tâches d'un sujet ; une tâche décrit un état voulu, qu'Ansible n'applique que s'il manque.
@@ -12,6 +13,14 @@
 - name: Application MicroCRM
   hosts: orion # groupe défini dans inventory.ini : la machine locale
   become: true # tâches exécutées en root (paquets, services, fichiers sous /etc et /opt)
+  pre_tasks:
+    # Au premier passage, cloud-init finit encore d'initialiser la machine et tient le verrou des paquets.
+    - name: Fin du premier démarrage de la machine
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      # Code 2 : cloud-init a fini avec des avertissements sans conséquence ici.
+      failed_when: microcrm_cloud_init.rc not in [0, 2]
+      register: microcrm_cloud_init
   # L'ordre compte : chaque rôle s'appuie sur ceux qui le précèdent.
   roles:
     - docker # Docker et Compose

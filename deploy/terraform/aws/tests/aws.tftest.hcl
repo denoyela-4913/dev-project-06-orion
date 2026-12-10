@@ -21,10 +21,7 @@ mock_provider "aws" {
 }
 
 variables {
-  image_prefix = "ghcr.io/exemple/depot/"
-  front_digest = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
-  back_digest  = "sha256:1111111111111111111111111111111111111111111111111111111111111111"
-  alert_email  = "alerte@example.net"
+  alert_email = "alerte@example.net"
 }
 
 run "rien_n_est_ouvert_et_tout_est_chiffre" {
@@ -73,28 +70,35 @@ run "le_budget_voit_la_depense_meme_couverte_par_des_credits" {
   }
 }
 
-run "l_application_n_ecoute_que_localement_et_par_empreinte" {
+run "la_machine_est_nue_ansible_la_configure" {
   assert {
-    condition     = strcontains(aws_instance.app.user_data, "BIND_ADDRESS=127.0.0.1")
-    error_message = "l'application ne doit écouter que sur l'interface locale"
-  }
-  assert {
-    condition     = strcontains(aws_instance.app.user_data, "ghcr.io/exemple/depot/microcrm-back@sha256:1111")
-    error_message = "les images doivent être désignées par leur empreinte"
-  }
-  assert {
-    # Limite d'EC2 pour les données de démarrage.
-    condition     = length(aws_instance.app.user_data) < 16000
-    error_message = "données de démarrage trop volumineuses"
+    condition     = aws_instance.app.user_data == null
+    error_message = "aucun script de démarrage : la configuration est celle de deploy/ansible, et elle seule"
   }
 }
 
-run "une_etiquette_est_refusee" {
-  command = plan
-  variables {
-    back_digest = "latest"
+run "le_compartiment_d_echange_d_ansible_est_prive_et_se_vide_seul" {
+  assert {
+    condition = alltrue([
+      aws_s3_bucket_public_access_block.transfer.block_public_acls,
+      aws_s3_bucket_public_access_block.transfer.block_public_policy,
+      aws_s3_bucket_public_access_block.transfer.ignore_public_acls,
+      aws_s3_bucket_public_access_block.transfer.restrict_public_buckets,
+    ])
+    error_message = "le compartiment d'échange ne doit jamais être public"
   }
-  expect_failures = [var.back_digest]
+  assert {
+    condition     = aws_s3_bucket_lifecycle_configuration.transfer.rule[0].expiration[0].days == 1
+    error_message = "les fichiers d'échange ne sont pas gardés"
+  }
+  assert {
+    condition     = aws_s3_bucket.transfer.force_destroy
+    error_message = "il doit pouvoir être détruit avec le reste : il ne contient rien à garder"
+  }
+  assert {
+    condition     = !strcontains(aws_iam_role_policy.backups.policy, "ansible")
+    error_message = "l'instance n'a aucun droit sur ce compartiment : Ansible passe par des adresses signées"
+  }
 }
 
 run "une_instance_arm_est_refusee" {

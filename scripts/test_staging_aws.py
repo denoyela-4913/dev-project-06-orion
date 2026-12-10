@@ -38,6 +38,20 @@ class StagingAwsTest(unittest.TestCase):
         self.assertIn("reste=de-l-etape", result.stdout)
         self.assertIn("rôle pris par OIDC", result.stdout)
 
+    def test_un_profil_choisi_sert_aux_identifiants_puis_disparait(self):
+        # Avec AWS_PROFILE encore défini, Terraform et Ansible reprennent le profil au lieu des identifiants chargés, et
+        # Terraform ne sait pas prendre un rôle à partir d'une session `aws login` (rôle d'essai, 10/12/2026).
+        with tempfile.TemporaryDirectory() as folder:
+            helper = Path(folder) / "scripts" / "aws" / "env_credentials.sh"
+            helper.parent.mkdir(parents=True)
+            helper.write_text('echo "${AWS_PROFILE:-aucun}" >>"$root/demandes"\n')
+            result = run(f'export AWS_PROFILE=essai; . "{SCRIPT}"; root="{folder}"; aws() {{ :; }}; '
+                         'credentials; credentials; echo "reste=${AWS_PROFILE:-aucun}"')
+            asked = (Path(folder) / "demandes").read_text().split()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(asked, ["essai", "essai"])
+        self.assertIn("reste=aucun", result.stdout)
+
     def test_ne_vide_jamais_un_compartiment_de_production(self):
         result = run("empty_bucket microcrm-sauvegardes-compte-eu-north-1")
         self.assertNotEqual(result.returncode, 0)
@@ -68,6 +82,15 @@ class StagingAwsTest(unittest.TestCase):
         self.assertNotIn("DESTRUCTION", result.stdout)
         self.assertIn("FACTURÉ", result.stdout)
 
+    def test_la_creation_configure_la_machine_avec_la_version_de_depart(self):
+        result = run('from_front=sha256:aa from_back=sha256:bb repository=Exemple/Depot; check_alert_email() { :; }; '
+                     'check_session() { :; }; resolve_versions() { :; }; tf_init() { :; }; tf_logged() { :; }; '
+                     'terraform() { echo aws_instance.app; }; wait_for_instance() { echo "PRETE"; }; remote() { echo "DISTANT $1"; }; '
+                     'configure() { echo "ANSIBLE $1 $2"; }; cmd_create')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertLess(result.stdout.index("PRETE"), result.stdout.index("ANSIBLE sha256:aa sha256:bb"))
+        self.assertLess(result.stdout.index("ANSIBLE"), result.stdout.index("DISTANT microcrm status"))
+
     def test_images_attendues_en_service(self):
         result = run('remote() { echo "x/microcrm-front@sha256:aa"; echo "x/microcrm-back@sha256:bb"; }; '
                      'check_images sha256:aa sha256:bb')
@@ -84,7 +107,7 @@ class StagingAwsTest(unittest.TestCase):
         result = run('ALERT_EMAIL=a@example.net; terraform() { echo "TERRAFORM $*"; }; tf destroy -auto-approve')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("destroy", result.stdout)
-        self.assertIn("front_digest=sha256:" + "0" * 64, result.stdout)
+        self.assertNotIn("digest", result.stdout)
 
     def test_ctrl_c_detruit_et_garde_les_traces(self):
         with tempfile.TemporaryDirectory() as folder:
