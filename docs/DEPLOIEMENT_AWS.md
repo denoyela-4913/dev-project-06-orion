@@ -160,6 +160,23 @@ modifié, lancer à la main).
 Ces droits sont un premier jet, **jamais essayé sur le compte** : au premier lancement, un `AccessDenied` indique l'action
 à ajouter (un type d'instance, par exemple, se change dans `allowed_instance_types`).
 
+### Essayer avec les droits de la CI, depuis un poste
+
+Un droit manquant ne se voit qu'à l'usage. Le rôle d'essai `microcrm-staging-essai` a exactement les droits du rôle de la
+CI : le cycle lancé avec lui échoue sur le poste, avant tout push. Il n'essaie pas la confiance OIDC.
+
+1. Dans `deploy/terraform/aws-ci/terraform.tfvars`, ajouter `create_test_role = true`, puis `terraform apply`. Seul le rôle IAM
+   qui applique le module peut prendre ce rôle.
+2. Créer le profil, une fois :
+
+   ```bash
+   aws configure set role_arn "$(terraform -chdir=deploy/terraform/aws-ci output -raw essai_role_arn)" --profile microcrm-essai
+   aws configure set source_profile default --profile microcrm-essai
+   aws configure set region eu-north-1 --profile microcrm-essai
+   ```
+
+3. Lancer : `AWS_PROFILE=microcrm-essai scripts/aws/staging_aws.sh all`. La session du rôle dure 1 h au plus.
+
 ## Arrêter et redémarrer
 
 Depuis `deploy/terraform/aws/`, avec le profil AWS actif :

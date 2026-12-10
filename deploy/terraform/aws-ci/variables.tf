@@ -64,3 +64,9 @@ variable "allowed_instance_types" {
   type        = list(string)
   default     = ["t3.small", "t3.medium"]
 }
+
+variable "create_test_role" {
+  description = "Créer le rôle d'essai `<name>-essai` : droits de la CI, pris depuis un poste par la personne qui applique le module."
+  type        = bool
+  default     = false
+}
