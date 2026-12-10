@@ -117,7 +117,7 @@ retry "$ansible_env/bin/ansible-galaxy" collection install -r deploy/ansible/req
 (
   cd deploy/ansible
   export PATH="$ansible_env/bin:$PATH"
-  for playbook in application.yml elk.yml elk_creer.yml elk_verifier.yml elk_rapport.yml elk_detruire.yml; do ansible-playbook --syntax-check "$playbook"; done
+  for playbook in application.yml elk.yml elk_installer.yml elk_verifier.yml elk_rapport.yml; do ansible-playbook --syntax-check "$playbook"; done
   ansible-lint
 )
 end
@@ -144,6 +144,12 @@ title "Terraform AWS-CI (rôle OIDC de la CI) : validation et tests (fournisseur
 terraform -chdir=deploy/terraform/aws-ci init -backend=false -input=false -lockfile=readonly
 terraform -chdir=deploy/terraform/aws-ci validate
 terraform -chdir=deploy/terraform/aws-ci test
+end
+
+title "Terraform ELK : validation et tests (fournisseur simulé)"
+terraform -chdir=deploy/terraform/elk init -backend=false -input=false -lockfile=readonly
+terraform -chdir=deploy/terraform/elk validate
+terraform -chdir=deploy/terraform/elk test
 end
 
 title "Terraform : tests du module platform (fournisseur simulé, sans cluster)"

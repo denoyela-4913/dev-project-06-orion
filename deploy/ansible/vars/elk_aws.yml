@@ -1,21 +1,10 @@
 ---
-# Réglages communs aux quatre playbooks d'ELK sur AWS (elk_creer, elk_verifier, elk_rapport, elk_detruire). Aucun secret.
-# Chaque ressource créée porte l'étiquette Projet=<elk_aws_name> : c'est elle qui permet de tout retrouver, et de
-# vérifier qu'après elk_detruire il ne reste plus rien qui soit facturé. Aucun fichier d'état n'est gardé.
+# Réglages communs aux playbooks d'ELK sur AWS (elk_installer, elk_verifier, elk_rapport). Aucun secret.
+# La machine et ses ressources sont créées par deploy/terraform/elk : `elk_aws_name` et la région doivent y être les mêmes
+# (Ansible retrouve la machine par l'étiquette Projet=<elk_aws_name>). Un ELK par environnement : `elk_aws_environment`
+# (staging ou production) est donné au lancement, sans valeur par défaut (scripts/aws/elk_aws.sh le passe).
 elk_aws_region: eu-north-1
-elk_aws_name: microcrm-elk
-# 8 Gio de mémoire au minimum (étude de dimensionnement), x86 comme les images. `m7i-flex.large` : 2 processeurs, 8 Gio. Choisi
-# parce que le compte est en offre gratuite d'AWS, qui refuse les autres types (essai du 07/12/2026 : t3.large refusé,
-# « not eligible for Free Tier ») ; seul type éligible à 8 Gio : `aws ec2 describe-instance-types --filters
-# Name=free-tier-eligible,Values=true`.
-elk_aws_instance_type: m7i-flex.large
-# 20 Gio libres pour ELK, plus le système et les images (environ 5 Gio) : 40 Gio.
-elk_aws_volume_gb: 40
-# Ubuntu 24.04 LTS, comme l'instance de l'application : l'agent Session Manager y est préinstallé.
-elk_aws_ami_parameter: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
-# Où les fichiers d'ELK sont déposés sur l'instance, et où les rapports sont écrits sur le poste (ignoré par git).
+elk_aws_name: "microcrm-elk-{{ elk_aws_environment }}"
+# Où les fichiers d'ELK sont déposés sur la machine, et où les rapports sont écrits sur le poste (ignoré par git).
 elk_aws_repo_dir: /opt/orion-elk
-elk_aws_report_dir: "{{ playbook_dir }}/../../rapports-elk"
-# Le plugin aws_ssm passe par un seau S3 : un dossier d'échange, vidé et supprimé par elk_detruire.
-elk_aws_tags:
-  Projet: "{{ elk_aws_name }}"
+elk_aws_report_dir: "{{ playbook_dir }}/../../rapports-elk/{{ elk_aws_environment }}"
