@@ -1,7 +1,7 @@
 # Contrôles sans compte AWS : le fournisseur est simulé, rien n'est créé.
 mock_provider "aws" {
   mock_data "aws_caller_identity" {
-    defaults = { account_id = "000000000000" }
+    defaults = { account_id = "000000000000", arn = "arn:aws:sts::000000000000:assumed-role/administrateur/session" }
   }
   mock_resource "aws_iam_openid_connect_provider" {
     defaults = { arn = "arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com" }
@@ -13,12 +13,16 @@ mock_provider "aws" {
   mock_resource "aws_iam_role" {
     defaults = { id = "exemple" }
   }
+  mock_data "aws_iam_session_context" {
+    defaults = { issuer_arn = "arn:aws:iam::000000000000:role/administrateur" }
+  }
 }
 
 # Toutes les variables sont fixées ici : `terraform test` lit aussi un terraform.tfvars local, qui ne doit pas changer le résultat.
 variables {
   github_repository     = "exemple/depot"
   github_subject_prefix = ""
+  create_test_role      = false
 }
 
 run "seul_le_depot_et_l_environnement_prennent_le_role" {
@@ -115,4 +119,25 @@ run "depot_avec_joker_refuse" {
   }
   command         = plan
   expect_failures = [var.github_repository]
+}
+
+run "pas_de_role_d_essai_sans_le_demander" {
+  assert {
+    condition     = length(aws_iam_role.essai) == 0
+    error_message = "le rôle d'essai n'est créé que sur demande"
+  }
+}
+
+run "le_role_d_essai_a_les_droits_de_la_ci_et_n_est_pris_que_par_son_createur" {
+  variables {
+    create_test_role = true
+  }
+  assert {
+    condition     = aws_iam_role_policy.essai[0].policy == aws_iam_role_policy.ci.policy
+    error_message = "mêmes droits que la CI, sinon l'essai ne prouve rien"
+  }
+  assert {
+    condition     = one(one(data.aws_iam_policy_document.essai_trust[0].statement[0].principals).identifiers) == "arn:aws:iam::000000000000:role/administrateur"
+    error_message = "seul le rôle de la personne qui applique le module peut le prendre"
+  }
 }
