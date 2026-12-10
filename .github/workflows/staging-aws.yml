@@ -8,7 +8,7 @@
 #   GitHub ne leur donne pas de jeton OIDC.
 # Accès à AWS sans aucun secret stocké : GitHub signe un jeton propre au job (OIDC), AWS l'échange contre des identifiants
 # temporaires d'un rôle créé par deploy/terraform/aws-ci. Rien à renouveler : chaque lancement en obtient de neufs, valables
-# AWS_ROLE_SESSION_SECONDS (2 h : le cycle en dure environ 5 minutes, la marge couvre un incident). Ce qui peut casser l'accès n'est pas
+# AWS_ROLE_SESSION_SECONDS (2 h : le cycle dure quelques minutes, la marge couvre un incident). Ce qui peut casser l'accès n'est pas
 # une expiration mais un changement du rôle ou de sa politique de confiance : voir docs/DEPLOIEMENT_AWS.md.
 # À définir (valeurs de `terraform output` dans deploy/terraform/aws-ci) : le secret d'ENVIRONNEMENT AWS_ROLE_ARN, avec une valeur
 # par environnement (`staging-aws` : role_arn ; `staging-aws-plan` : plan_role_arn), et la variable de dépôt
@@ -90,6 +90,9 @@ jobs:
             https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.896.0/ubuntu_64bit/session-manager-plugin.deb
           echo "53f51fcc67314a4bf85888a38a3967cd41f8d0f28a60a9469a63acf935ba713e  /tmp/ssm-plugin.deb" | sha256sum --check
           sudo dpkg -i /tmp/ssm-plugin.deb
+      - name: Installer Ansible (versions de deploy/ansible/requirements.txt)
+        if: github.event_name != 'pull_request'
+        run: scripts/aws/install_ansible.sh
       - id: aws
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:

@@ -1,6 +1,6 @@
 # Déployer sur AWS
 
-Procédure pour déployer, exploiter et supprimer MicroCRM sur AWS avec Terraform (code : [`deploy/terraform/aws/`](../deploy/terraform/aws)). Une instance EC2 sans accès depuis Internet : l'API n'a pas d'authentification, on passe par un tunnel Session Manager. L'instance garde les données sur son disque.
+Procédure pour déployer, exploiter et supprimer MicroCRM sur AWS avec Terraform (code : [`deploy/terraform/aws/`](../deploy/terraform/aws)) et Ansible ([`deploy/ansible/`](../deploy/ansible)) : **Terraform crée les ressources AWS, Ansible configure la machine**. Une instance EC2 sans accès depuis Internet : l'API n'a pas d'authentification, on passe par un tunnel Session Manager. L'instance garde les données sur son disque.
 
 ## Architecture
 
@@ -21,14 +21,15 @@ Procédure pour déployer, exploiter et supprimer MicroCRM sur AWS avec Terrafor
 
 1. Compte protégé : MFA sur le compte racine, et **ne pas travailler avec lui**. Utiliser un accès IAM Identity Center
    (ou un utilisateur IAM avec MFA) autorisé sur EC2, VPC, IAM, S3, SNS, CloudWatch, Budgets et Systems Manager.
-2. Outils : AWS CLI 2, greffon Session Manager, Terraform 1.17.
+2. Outils : AWS CLI 2, greffon Session Manager, Terraform 1.17, et Ansible aux versions du dépôt
+   (`scripts/aws/install_ansible.sh`, dans `~/.cache/orion-ansible`).
 3. Se connecter (`aws sso login`, ou le profil configuré), puis `export AWS_PROFILE=<profil>` et vérifier le compte :
    `aws sts get-caller-identity`. **Aucune clé dans le dépôt, dans un fichier du projet ou dans une conversation.**
    Aides : `source scripts/aws/env_credentials.sh` (ajouter `login` si la session a expiré) et `scripts/aws/diag_env.sh`.
    Les données personnelles restent hors de Git : session et compte dans `~/.aws/`, adresse d'alerte dans
    `terraform.tfvars`, identifiants des ressources dans `terraform.tfstate` (les deux sont ignorés).
 4. `cp deploy/terraform/aws/terraform.tfvars.example deploy/terraform/aws/terraform.tfvars`, puis le compléter
-   (fichier ignoré par Git). Empreintes : `gh release download vX.Y.Z --pattern images-digests.env -O -`.
+   (fichier ignoré par Git). Empreintes de la version à installer : `gh release download vX.Y.Z --pattern images-digests.env -O -`.
    La dernière version **stable** est ancienne (v0.2.4, sans les journaux structurés) ; les pré-versions ont passé le
    staging de la CI mais n'ont pas été promues. Le choix est à faire explicitement.
 
@@ -37,16 +38,18 @@ Procédure pour déployer, exploiter et supprimer MicroCRM sur AWS avec Terrafor
 ```bash
 cd deploy/terraform/aws
 terraform init -lockfile=readonly
-terraform plan -out=tfplan          # relire : 25 ressources à la création, aucune règle entrante
+terraform plan -out=tfplan          # relire avant d'appliquer : aucune règle entrante
 terraform apply tfplan              # crée les ressources : la consommation (crédits ou facture) commence
 ```
 
 Puis :
 
 1. **Confirmer l'abonnement** dans le courriel d'AWS Notifications : sans cela, aucune alarme n'arrive.
-2. Attendre quelques minutes, ouvrir un terminal (`terraform output -raw shell_command`), puis vérifier :
-   `cloud-init status --wait` et `sudo microcrm status` (deux services « healthy »). En cas d'échec :
-   `/var/log/cloud-init-output.log`.
+2. Configurer la machine, créée nue, depuis la racine du dépôt, avec les empreintes de la version choisie :
+   `scripts/aws/configure_app.sh <empreinte front> <empreinte back>`. Docker, l'application, la sauvegarde quotidienne et
+   les mises à jour de sécurité sont installés par Session Manager ; les erreurs s'affichent directement. Rejouable.
+   Vérifier ensuite dans un terminal (`terraform -chdir=deploy/terraform/aws output -raw shell_command`) :
+   `sudo microcrm status` (deux services « healthy »).
 3. Ouvrir le tunnel (`terraform output -raw tunnel_command`) et, dans un autre terminal, depuis la racine du dépôt :
    `SMOKE_INSECURE=1 scripts/smoke_test.sh https://localhost:4443`.
 4. Dans le navigateur : <https://localhost:4443>. Le certificat vient de l'autorité interne de Caddy : avertissement
@@ -75,13 +78,14 @@ doit être copiée sur l'instance à la main (pas encore automatisé).
 
 ```bash
 aws login
+scripts/aws/install_ansible.sh                  # une fois
 scripts/aws/staging_aws.sh plan                # ce qui serait créé ; ne crée rien
 scripts/aws/staging_aws.sh all                 # tout le cycle (KEEP=1 pour garder le staging)
 ```
 
 Étape par étape : `create`, `test`, `upgrade`, puis **`destroy`** (l'instance est facturée jusque-là).
 
-1. installation neuve avec la version « Latest » (`FROM_VERSION`) ;
+1. machine nue créée par Terraform, puis version « Latest » (`FROM_VERSION`) installée par Ansible ;
 2. test de santé à travers un tunnel Session Manager (<https://localhost:4444>) ;
 3. écriture d'une donnée témoin, `microcrm deploy` de la release la plus récente (`TO_VERSION`), contrôle que le front
    et le back tournent avec les empreintes de cette release, nouveau test, puis contrôle que la donnée est toujours là ;
@@ -96,8 +100,8 @@ Avant de créer quoi que ce soit, le script vérifie que les identifiants foncti
 assez récent pour un cycle complet (une session dure au plus 12 h). L'heure du login est lue dans le cache de
 `aws login` (champ `iat` du jeton d'identité), donc sans rien noter à la main.
 
-Limites : les fichiers Compose et l'outil `microcrm` sont ceux du dépôt courant, y compris pour la version de départ ; pas
-de test de bout en bout (Playwright) ; la CI peut le lancer (section suivante), à la main seulement.
+Limites : les fichiers Compose, les rôles Ansible et l'outil `microcrm` sont ceux du dépôt courant, y compris pour la
+version de départ ; pas de test de bout en bout (Playwright) ; la CI peut aussi le lancer (section suivante).
 
 ## Lancer la répétition depuis la CI (rôle OIDC)
 
@@ -129,7 +133,7 @@ Mise en place, **une seule fois**, avec des droits d'administration (`aws login`
 4. Lancer : `gh workflow run staging-aws.yml` (versions facultatives : `-f from_version=… -f to_version=…`).
 
 **Ce qui garantit l'accès dans le temps.** Aucune expiration à surveiller : le jeton est neuf à chaque lancement et dure
-2 h (`max_session_hours`), pour un cycle d'environ 5 minutes (4 min 10 s mesurés le 09/12). Ce qui peut casser est une modification du rôle, de sa
+2 h (`max_session_hours`), pour un cycle de quelques minutes. Ce qui peut casser est une modification du rôle, de sa
 politique de confiance ou du fournisseur, ou un renommage du dépôt ou de l'environnement (le `sub` change). L'échec est
 alors immédiat, à l'étape « configure-aws-credentials », avant toute création. Pour le voir avant un vrai besoin, relancer
 le workflow de temps en temps. Pour le rétablir : `terraform apply` dans `deploy/terraform/aws-ci`.
@@ -157,8 +161,8 @@ modifié, lancer à la main).
   autrement, est hors de portée) ; une étiquette ne se pose qu'à la création ; seuls les types d'instance de
   `allowed_instance_types` (par défaut `t3.small`, `t3.medium`) peuvent être lancés. Seule la création de ressources réseau
   n'est bornée que par la région.
-Ces droits sont un premier jet, **jamais essayé sur le compte** : au premier lancement, un `AccessDenied` indique l'action
-à ajouter (un type d'instance, par exemple, se change dans `allowed_instance_types`).
+Le cycle complet, configuration par Ansible comprise, a réussi avec ces droits le 10/12/2026 (rôle d'essai, depuis un poste).
+Après un changement, un `AccessDenied` indique l'action à ajouter (un type d'instance se change dans `allowed_instance_types`).
 
 ### Essayer avec les droits de la CI, depuis un poste
 

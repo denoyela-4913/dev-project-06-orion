@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# But: exploiter MicroCRM sur l'instance AWS. Installé sous /usr/local/bin/microcrm par user_data.sh.tftpl.
+# But: exploiter MicroCRM sur l'instance AWS. Installé sous /usr/local/bin/microcrm par Ansible (rôle microcrm).
 # Usage (en root sur l'instance, par Session Manager) :
 #   microcrm status
 #   microcrm backup                        sauvegarde de la base (pg_dump) vers S3, sans arrêter le back

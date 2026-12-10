@@ -1,6 +1,6 @@
 ---
-# Aucune valeur secrète ici : le dépôt est public. Les empreintes d'images et le seau S3 viennent de Terraform
-# (-e @/etc/microcrm/extra-vars.yml au premier démarrage) ; les mots de passe d'ELK sont créés sur la machine par
+# Aucune valeur secrète ici : le dépôt est public. Les empreintes d'images et le seau S3 sont donnés au lancement
+# (scripts/aws/configure_app.sh) ; les mots de passe d'ELK sont créés sur la machine par
 # scripts/elk.sh et ne quittent jamais le disque.
 #
 # Ansible charge ce fichier de lui-même (dossier group_vars/, groupe `all`). Une valeur passée par -e l'emporte.

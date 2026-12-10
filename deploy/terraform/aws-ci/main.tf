@@ -216,14 +216,22 @@ data "aws_iam_policy_document" "permissions" {
       "s3:GetLifecycleConfiguration", "s3:PutLifecycleConfiguration",
       "s3:GetReplicationConfiguration", "s3:GetAccelerateConfiguration",
     ]
-    resources = ["arn:aws:s3:::${var.name}-sauvegardes-*"]
+    resources = ["arn:aws:s3:::${var.name}-sauvegardes-*", "arn:aws:s3:::${var.name}-ansible-*"]
   }
 
   # Vider le compartiment avant de le supprimer : toutes les versions et marqueurs de suppression, rien d'autre sur les objets.
   statement {
     sid       = "ViderLeCompartiment"
     actions   = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
-    resources = ["arn:aws:s3:::${var.name}-sauvegardes-*/*"]
+    resources = ["arn:aws:s3:::${var.name}-sauvegardes-*/*", "arn:aws:s3:::${var.name}-ansible-*/*"]
+  }
+
+  # Ansible dépose ses fichiers dans le compartiment d'échange, et la machine les reprend par des adresses signées avec les
+  # droits de ce rôle. Les sauvegardes, elles, ne sont ni lues ni écrites.
+  statement {
+    sid       = "FichiersDAnsible"
+    actions   = ["s3:PutObject", "s3:GetObject"]
+    resources = ["arn:aws:s3:::${var.name}-ansible-*/*"]
   }
 
   statement {
@@ -284,6 +292,8 @@ data "aws_iam_policy_document" "permissions" {
     resources = [
       "arn:aws:ssm:${var.region}::document/AWS-RunShellScript",
       "arn:aws:ssm:${var.region}::document/AWS-StartPortForwardingSession",
+      # Session sans document précisé (celle d'Ansible) : AWS contrôle le document de préférences du compte.
+      "arn:aws:ssm:${var.region}:${local.account}:document/SSM-SessionManagerRunShell",
     ]
   }
 

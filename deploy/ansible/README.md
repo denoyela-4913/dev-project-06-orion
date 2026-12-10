@@ -18,7 +18,15 @@ La CI les contrôle (syntaxe et `ansible-lint`, job `infra-check`).
 
 ## Lancer
 
-Sur la machine à configurer, sans SSH : elle récupère le dépôt à un commit fixé et se configure elle-même.
+La machine de l'application, créée par Terraform, se configure depuis le poste ou la CI, par Session Manager :
+
+```bash
+scripts/aws/install_ansible.sh                                      # une fois
+scripts/aws/configure_app.sh <empreinte front> <empreinte back>     # après `terraform apply` et `aws login`
+```
+
+Les fichiers copiés sont ceux du poste, y compris ce qui n'est pas commité. Sur une autre machine Ubuntu, sans SSH, elle
+peut aussi récupérer le dépôt à un commit fixé et se configurer elle-même :
 
 ```bash
 ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini deploy/ansible/application.yml \
@@ -39,7 +47,8 @@ ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini deploy/ans
   (`DEPLOIEMENT_AWS.md`).
 - Pour ELK, seul le premier passage du rôle `elk` est signalé « changé ».
 - Pas de rôle `filebeat` (journaux de l'application vers ELK) : sur AWS, ELK ne reçoit que ses propres journaux.
-- Terraform ne rejoue pas `user_data` sur un serveur existant : pour le reconfigurer, y lancer `ansible-pull` à la main.
+- Terraform ne configure rien sur la machine : après l'avoir créée, lancer `configure_app.sh` (le script de staging le
+  fait lui-même).
 
 ## ELK sur AWS
 

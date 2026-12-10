@@ -13,7 +13,8 @@
 # Paramètres: FROM_VERSION (défaut : la version « Latest » des releases), TO_VERSION (défaut : la release la plus
 # récente, pré-version comprise), ALERT_EMAIL (sinon : alert_email de deploy/terraform/aws/terraform.tfvars),
 # AWS_PROFILE.
-# Prérequis: aws (avec session-manager-plugin), terraform, gh connecté, curl.
+# Terraform crée les ressources, Ansible configure la machine (scripts/aws/configure_app.sh).
+# Prérequis: aws (avec session-manager-plugin), terraform, gh connecté, curl, Ansible (scripts/aws/install_ansible.sh).
 # En CI (GitHub Actions), les identifiants viennent du rôle OIDC : voir .github/workflows/staging-aws.yml.
 # Séparation d'avec la production : autre nom de ressources, autre fichier d'état, autre port de tunnel.
 set -euo pipefail
@@ -29,6 +30,7 @@ tunnel_pid=""
 from="" to="" from_front="" from_back="" to_front="" to_back="" repository="" # remplis par resolve_versions
 current_step=préparation
 journal="" detail=/dev/null # fichiers de traces, ouverts par open_journal
+profile=${AWS_PROFILE:-} # profil choisi par la personne qui lance (rôle d'essai, par exemple), s'il y en a un
 login_max_hours=${LOGIN_MAX_HOURS:-12} # durée maximale d'une session `aws login`
 cycle_minutes=45 # marge pour un cycle complet (environ 30 minutes), à ne pas entamer
 
@@ -52,8 +54,12 @@ credentials() {
   # ni session `aws login` ni cache à lire, et les retirer couperait l'accès. Leur durée (AWS_ROLE_SESSION_SECONDS du
   # workflow) couvre le cycle entier ; la vérification ci-dessous la contrôle à chaque étape.
   if [[ -z "${GITHUB_ACTIONS:-}" ]]; then
+    # Le profil ne sert qu'à obtenir les identifiants : laissé dans l'environnement, Terraform et Ansible le reprendraient
+    # à la place des identifiants chargés, et Terraform ne sait pas prendre un rôle depuis une session `aws login`.
+    if [[ -n "$profile" ]]; then export AWS_PROFILE=$profile; fi
     # shellcheck source=aws/env_credentials.sh
     . "$root/scripts/aws/env_credentials.sh" >/dev/null || fail "identifiants AWS : lancer aws login"
+    unset AWS_PROFILE
   fi
   # Des identifiants chargés mais périmés ne se voient qu'à l'usage : mieux vaut l'apprendre ici que dans Terraform.
   aws sts get-caller-identity >/dev/null 2>&1 ||
@@ -151,21 +157,18 @@ check_alert_email() {
 }
 
 # tf <plan|apply|destroy> : mêmes variables pour les trois. Elles l'emportent sur terraform.tfvars (production).
+# La version à installer n'est pas une affaire de Terraform : elle est donnée à Ansible.
 tf() {
-  local action=$1 front=$from_front back=$from_back prefix="ghcr.io/${repository,,}/"
+  local action=$1
   shift
   if [[ -n "${ALERT_EMAIL:-}" ]]; then export TF_VAR_alert_email=$ALERT_EMAIL; fi
-  # La destruction ne doit dépendre de rien d'extérieur à AWS : Terraform exige les variables mais ne s'en sert pas
-  # pour détruire, des valeurs de remplacement bien formées suffisent.
-  if [[ "$action" == destroy ]]; then
-    front="sha256:$(printf '%064d' 0)"
-    back=$front
-    prefix=ghcr.io/aucune/image/
-    if [[ ! -f "$tf_dir/terraform.tfvars" ]]; then export TF_VAR_alert_email=${ALERT_EMAIL:-aucune@example.net}; fi
+  # La destruction ne doit dépendre de rien d'extérieur à AWS : Terraform exige l'adresse mais ne s'en sert pas pour
+  # détruire.
+  if [[ "$action" == destroy && ! -f "$tf_dir/terraform.tfvars" ]]; then
+    export TF_VAR_alert_email=${ALERT_EMAIL:-aucune@example.net}
   fi
   terraform -chdir="$tf_dir" "$action" -no-color -input=false -state="$state" \
-    -var "name=$name" -var "region=$region" -var "tunnel_port=$port" \
-    -var "image_prefix=$prefix" -var "front_digest=$front" -var "back_digest=$back" "$@"
+    -var "name=$name" -var "region=$region" -var "tunnel_port=$port" "$@"
 }
 
 # La sortie de Terraform (des centaines de lignes) va dans un second fichier : le journal reste relisible.
@@ -185,6 +188,13 @@ tf_output() { terraform -chdir="$tf_dir" output -state="$state" -raw "$1"; }
 instance_id() {
   [[ -f "$state" ]] || fail "aucun staging : lancer d'abord « $0 create »"
   tf_output instance_id
+}
+
+# configure <empreinte front> <empreinte back> : installe la machine avec Ansible, à partir des fichiers du dépôt.
+configure() {
+  log "configuration de la machine par Ansible (détail ci-dessous)"
+  TF_STATE="$state" IMAGE_PREFIX="ghcr.io/${repository,,}/" "$root/scripts/aws/configure_app.sh" "$1" "$2" ||
+    fail "Ansible n'a pas pu configurer la machine"
 }
 
 # --- Accès à l'instance (Session Manager : aucun port ouvert) -------------------------------------------------------
@@ -289,8 +299,8 @@ cmd_create() {
   log "ressources créées :"
   terraform -chdir="$tf_dir" state list -state="$state" | grep -v '^data\.' | sed 's/^/    /'
   wait_for_instance
-  log "premier démarrage de l'instance (Docker, images, application)"
-  remote "cloud-init status --wait && microcrm status"
+  configure "$from_front" "$from_back"
+  remote "microcrm status"
 }
 
 cmd_test() {

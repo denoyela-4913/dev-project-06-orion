@@ -1,4 +1,5 @@
-# Une instance qui exécute les fichiers Compose de production du dépôt, ceux que le staging essaie.
+# L'instance de l'application. Terraform la crée nue ; elle est configurée par Ansible (scripts/aws/configure_app.sh,
+# deploy/ansible/application.yml), la seule description de la machine.
 # Ubuntu 24.04 LTS (maintenue au-delà de 05/2027) : l'agent Session Manager y est préinstallé d'après la documentation
 # d'AWS, qui ne le dit pas encore de 26.04. Tout l'accès en dépend.
 data "aws_ssm_parameter" "ubuntu" {
@@ -39,22 +40,6 @@ resource "aws_iam_instance_profile" "instance" {
   role = aws_iam_role.instance.name
 }
 
-locals {
-  repo_root = "${path.module}/../../.."
-
-  user_data = templatefile("${path.module}/files/user_data.sh.tftpl", {
-    compose_base     = base64encode(file("${local.repo_root}/deploy/compose/compose.yaml"))
-    compose_hardened = base64encode(file("${local.repo_root}/deploy/compose/compose.hardened.yaml"))
-    tool             = base64gzip(file("${path.module}/files/microcrm.sh"))
-    image_prefix     = var.image_prefix
-    front_digest     = var.front_digest
-    back_digest      = var.back_digest
-    tunnel_port      = var.tunnel_port
-    bucket           = aws_s3_bucket.backups.bucket
-    region           = var.region
-  })
-}
-
 # Adresse publique voulue (S6329) : elle sert aux seules connexions SORTANTES (GHCR, paquets, services AWS), une
 # passerelle NAT coûterait plus que l'instance. Aucune règle entrante (network.tf, contrôlé par tests/aws.tftest.hcl).
 resource "aws_instance" "app" { # NOSONAR : choix expliqué ci-dessus
@@ -63,7 +48,6 @@ resource "aws_instance" "app" { # NOSONAR : choix expliqué ci-dessus
   subnet_id              = aws_subnet.public.id
   vpc_security_group_ids = [aws_security_group.instance.id]
   iam_instance_profile   = aws_iam_instance_profile.instance.name
-  user_data              = local.user_data
 
   # IMDSv2 obligatoire, et réponses limitées à l'instance : un conteneur ne peut pas lire les droits de l'instance.
   metadata_options {
@@ -80,7 +64,7 @@ resource "aws_instance" "app" { # NOSONAR : choix expliqué ci-dessus
   # Les données sont sur le disque de l'instance : la remplacer les détruirait. Une nouvelle version se déploie par
   # `microcrm deploy` (docs/DEPLOIEMENT_AWS.md), jamais en recréant l'instance ; une nouvelle image Ubuntu non plus.
   lifecycle {
-    ignore_changes = [ami, user_data]
+    ignore_changes = [ami]
   }
 
   tags = { Name = var.name }

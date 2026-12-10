@@ -22,3 +22,12 @@ output "tunnel_command" {
 output "shell_command" {
   value = "aws ssm start-session --region ${var.region} --target ${aws_instance.app.id}"
 }
+
+output "transfer_bucket" {
+  description = "Compartiment par lequel Ansible passe ses fichiers (scripts/aws/configure_app.sh)."
+  value       = aws_s3_bucket.transfer.bucket
+}
+
+output "region" {
+  value = var.region
+}
