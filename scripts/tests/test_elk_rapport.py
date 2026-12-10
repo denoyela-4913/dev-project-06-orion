@@ -2,6 +2,7 @@
 
 import unittest
 
+import _chemins  # noqa: F401 (rend les modules de scripts/ importables)
 import elk_rapport as rapport
 
 

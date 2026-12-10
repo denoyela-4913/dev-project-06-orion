@@ -11,7 +11,7 @@ import time
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent / "aws" / "staging_aws.sh"
+SCRIPT = Path(__file__).resolve().parent.parent / "aws" / "staging_aws.sh"
 
 
 def run(code):

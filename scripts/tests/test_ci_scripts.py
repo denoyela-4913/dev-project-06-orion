@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parent
+SCRIPTS = Path(__file__).resolve().parent.parent
 WORKFLOWS = [SCRIPTS.parent / ".github" / "workflows" / name for name in ("ci.yml", "dev-scripts.yml")]
 # Jobs liés à des services, des droits ou des résultats propres à GitHub : pas de script rejouable.
 GITHUB_ONLY = {"sonar-front", "sonar-back", "sonar-infra", "candidate", "release", "notify"}

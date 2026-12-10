@@ -12,7 +12,7 @@
 | Déploiement | `scripts/smoke_test.sh` | santé, routes, API, écriture, refus d'une origine étrangère | – | `compose-test`, `staging`, production |
 | Journaux | `StructuredLogMaskingTests`, `scripts/check_logs.sh` | masquage des adresses dans les messages et les traces ; sur l'application déployée : JSON, visites et erreurs présentes avec l'adresse IP, aucune adresse électronique, adresse IP inventée par le client écartée | `back/src/test/java`, `scripts/check_logs.sh` | `test-back`, `compose-test` |
 | Secours | `scripts/test_recovery.sh` | restauration, annulation, retour arrière | – | `staging` (production : essai ponctuel du 27/11, cf. `DEPLOIEMENT.md`) |
-| Scripts | `unittest` | couverture (`coverage_gate.py`), version et notes (`release.py`), lancement des conteneurs et construction des images, garde-fous des scripts de lancement et de CI locale, correspondance entre jobs et scripts | `scripts/test_*.py` | `coverage` |
+| Scripts | `unittest` | couverture (`coverage_gate.py`), version et notes (`release.py`), lancement des conteneurs et construction des images, garde-fous des scripts de lancement et de CI locale, correspondance entre jobs et scripts | `scripts/tests/**` | `coverage` |
 | Terraform | `terraform test` (fournisseur simulé) | garde-fous du module `platform` | `modules/platform/tests` | `infra-check` |
 
 Dans la CI, les tests du front et du back tournent dans l'étape de compilation du `Dockerfile`
@@ -29,7 +29,7 @@ Toute la CI sur le poste : `scripts/ci_local.sh all` ; sur GitHub, à la main : 
 ```bash
 cd back && ./gradlew clean build                     # unitaires, fonctionnels, Checkstyle, SpotBugs
 cd front && npx ng test --watch=false --coverage
-python3 -m unittest discover -s scripts
+python3 -m unittest discover -s scripts/tests
 scripts/compose.sh dev up -d --build --wait && scripts/e2e.sh && scripts/compose.sh dev down
 ```
 

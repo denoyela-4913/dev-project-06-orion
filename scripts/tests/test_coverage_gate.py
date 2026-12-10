@@ -1,9 +1,10 @@
-"""Tests de coverage_gate.py. Lancement: python3 -m unittest discover -s scripts"""
+"""Tests de coverage_gate.py. Lancement: python3 -m unittest discover -s scripts/tests"""
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
+import _chemins  # noqa: F401 (rend les modules de scripts/ importables)
 import coverage_gate as gate
 
 # Deux fichiers: a.ts, 4 lignes dont 3 couvertes, 2 branches dont 1 couverte (ligne 2); b.ts jamais exécuté.

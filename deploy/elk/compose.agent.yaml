@@ -1,6 +1,6 @@
 # Filebeat seul, sur la machine de l'application : il envoie les journaux de ses conteneurs à un ELK d'une autre machine
 # (deploy/ansible/journaux.yml). Mêmes image et réglages que le service filebeat de compose.yaml (vérifié par
-# scripts/test_elk_agent.py). La clé privée certs/filebeat/node.key est créée sur cette machine et n'en sort pas.
+# scripts/tests/test_elk_agent.py). La clé privée certs/filebeat/node.key est créée sur cette machine et n'en sort pas.
 name: microcrm-journaux
 
 services:

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parent
+SCRIPTS = Path(__file__).resolve().parent.parent
 
 # `container inspect <nom>` échoue (aucun conteneur), le reste réussit.
 NO_CONTAINER = 'if [ "$1 $2" = "container inspect" ]; then exit 1; fi'

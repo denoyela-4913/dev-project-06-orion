@@ -1,6 +1,6 @@
 """Tableaux de bord Kibana de MicroCRM : performance, sécurité et DORA, en objets importables (NDJSON).
 
-Écrits en code plutôt qu'exportés à la main : ils se relisent en PR, et scripts/test_elk_dashboards.py vérifie que
+Écrits en code plutôt qu'exportés à la main : ils se relisent en PR, et scripts/tests/test_elk_dashboards.py vérifie que
 chaque champ utilisé existe dans les index. Visualisations « aggregation-based » de Kibana. Importés par
 scripts/elk_setup.py ; leur affichage est contrôlé par e2e/elk/captures.mjs.
 """

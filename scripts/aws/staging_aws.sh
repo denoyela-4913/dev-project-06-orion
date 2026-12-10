@@ -491,5 +491,5 @@ main() {
   "cmd_$command"
 }
 
-# Rien n'est lancé quand le fichier est sourcé (tests : scripts/test_staging_aws.py).
+# Rien n'est lancé quand le fichier est sourcé (tests : scripts/tests/test_staging_aws.py).
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then main "$@"; fi

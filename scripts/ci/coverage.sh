@@ -12,5 +12,5 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 # Tests du script avant de s'y fier.
-python3 -m unittest discover -s scripts
+python3 -m unittest discover -s scripts/tests
 python3 scripts/coverage_gate.py --base "${BASE:-origin/main}" --blocking

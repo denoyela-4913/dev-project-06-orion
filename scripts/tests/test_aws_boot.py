@@ -8,7 +8,7 @@ import re
 import unittest
 from pathlib import Path
 
-ANSIBLE = Path(__file__).resolve().parent.parent / "deploy" / "ansible"
+ANSIBLE = Path(__file__).resolve().parents[2] / "deploy" / "ansible"
 DOWNLOAD = re.compile(r"^\s+(ansible\.builtin\.apt|community\.general\.snap):", flags=re.M)
 
 

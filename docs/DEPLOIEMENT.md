@@ -219,7 +219,7 @@ Les images sont construites **une seule fois**. À partir du staging, elles sont
 | 3. pré-version (`main`) | `release` | **seulement si le staging a réussi** : étiquette `X.Y.Z` ajoutée aux mêmes empreintes, puis **pré-version** GitHub (tag `vX.Y.Z`, notes, chart Helm, `images-digests.env`) |
 | 4. production | `promote.yml` | déclenché quand **une personne** change le statut de la pré-version en release ; déploie les empreintes de `images-digests.env`, sans rien reconstruire |
 
-Version (`scripts/release.py`, tests dans `scripts/test_release.py`) :
+Version (`scripts/release.py`, tests dans `scripts/tests/test_release.py`) :
 
 | Commits depuis le dernier tag | Version |
 |---|---|

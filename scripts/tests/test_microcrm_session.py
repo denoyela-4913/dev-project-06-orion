@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent.parent / "deploy" / "terraform" / "aws" / "files" / "microcrm.sh"
+SCRIPT = Path(__file__).resolve().parents[2] / "deploy" / "terraform" / "aws" / "files" / "microcrm.sh"
 
 AWS = r"""#!/usr/bin/env bash
 echo "aws $*" >>"$FAKE/appels"

@@ -34,7 +34,7 @@ MAX_LAG_SECONDS = 60
 SAMPLE_SECONDS = 30
 
 
-# --- Calculs, éprouvés par scripts/test_elk_sizing.py ---
+# --- Calculs, éprouvés par scripts/tests/test_elk_sizing.py ---
 
 def parse_steps(text):
     steps = []

@@ -7,7 +7,7 @@ registre, puis échouait en recréant le back.
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 TASKS = ROOT / "deploy" / "ansible" / "roles" / "microcrm" / "tasks" / "main.yml"
 
 

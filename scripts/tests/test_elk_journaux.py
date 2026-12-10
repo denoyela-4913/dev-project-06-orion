@@ -1,15 +1,16 @@
 """Tests du rapport des journaux de l'application (scripts/elk_journaux.py), sans Elasticsearch.
 
-Lancés par python3 -m unittest discover -s scripts.
+Lancés par python3 -m unittest discover -s scripts/tests.
 """
 
 import json
 import unittest
 from pathlib import Path
 
+import _chemins  # noqa: F401 (rend les modules de scripts/ importables)
 import elk_journaux
 
-TEMPLATE = Path(__file__).resolve().parent.parent / "deploy" / "elk" / "elasticsearch" / "template-logs.json"
+TEMPLATE = Path(__file__).resolve().parents[2] / "deploy" / "elk" / "elasticsearch" / "template-logs.json"
 
 RESPONSE = {
     "hits": {"total": {"value": 120, "relation": "eq"}},
