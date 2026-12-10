@@ -406,10 +406,11 @@ cmd_destroy() {
 # Statut posé sur le commit de la version : production_aws.sh n'ouvre que les versions qui l'ont.
 record_success() {
   local sha
-  sha=$(github api "repos/{owner}/{repo}/commits/$to" --jq .sha) &&
-    github api -X POST "repos/{owner}/{repo}/statuses/$sha" -f state=success -f context=staging-aws \
-      -f "description=installée puis mise à niveau depuis $from sur AWS" >/dev/null ||
+  if ! sha=$(github api "repos/{owner}/{repo}/commits/$to" --jq .sha) ||
+    ! github api -X POST "repos/{owner}/{repo}/statuses/$sha" -f state=success -f context=staging-aws \
+      -f "description=installée puis mise à niveau depuis $from sur AWS" >/dev/null; then
     log "ATTENTION : statut staging-aws de $to non enregistré, la production le refusera"
+  fi
 }
 
 # Fin du cycle complet : détruit même après un échec ou Ctrl+C, sauf demande contraire.
