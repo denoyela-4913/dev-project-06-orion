@@ -2,6 +2,12 @@
 # ses journaux sur 5044 ; sans, il reste seul dans le réseau par défaut du compte. Les deux règles appartiennent à la pile
 # ELK : elles disparaissent avec elle, et deploy/terraform/aws, qui déclare ses règles une par une, ne les efface pas.
 # ELK doit être détruit AVANT la pile de l'application : sinon AWS refuse de supprimer son réseau.
+# `app_name` = « <cluster>-eks » désigne un cluster EKS (deploy/terraform/aws-eks, qui étiquette ainsi son réseau) : les
+# nœuds portent le groupe de sécurité qu'EKS crée pour le cluster, étiqueté de son nom.
+locals {
+  app_is_eks = endswith(var.app_name, "-eks")
+}
+
 data "aws_vpc" "app" {
   count = local.attached ? 1 : 0
 
@@ -25,8 +31,8 @@ data "aws_security_group" "app" {
   vpc_id = data.aws_vpc.app[0].id
 
   filter {
-    name   = "group-name"
-    values = ["${var.app_name}-instance"]
+    name   = local.app_is_eks ? "tag:aws:eks:cluster-name" : "group-name"
+    values = [local.app_is_eks ? trimsuffix(var.app_name, "-eks") : "${var.app_name}-instance"]
   }
 }
 

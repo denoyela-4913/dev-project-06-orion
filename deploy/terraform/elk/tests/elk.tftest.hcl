@@ -150,3 +150,25 @@ run "avec_l_application_seul_5044_s_ouvre_et_seulement_a_elle" {
     error_message = "l'application ne s'ouvre que vers ELK, sur 5044"
   }
 }
+
+# Cluster EKS (deploy/terraform/aws-eks) : réseau étiqueté « -eks », et les nœuds portent le groupe de sécurité du cluster,
+# créé par EKS ; il n'y a pas de groupe « <nom>-instance ».
+run "avec_un_cluster_eks_les_noeuds_sont_designes_par_le_groupe_du_cluster" {
+  variables {
+    app_name = "microcrm-eks"
+  }
+  override_data {
+    target = data.aws_security_group.app
+    values = { id = "sg-cluster" }
+  }
+  assert {
+    condition = (one(data.aws_security_group.app[0].filter).name == "tag:aws:eks:cluster-name"
+    && one(one(data.aws_security_group.app[0].filter).values) == "microcrm")
+    error_message = "le groupe des nœuds est celui qu'EKS pose sur le cluster"
+  }
+  assert {
+    condition = (aws_vpc_security_group_ingress_rule.logs[0].from_port == 5044
+    && aws_vpc_security_group_ingress_rule.logs[0].referenced_security_group_id == "sg-cluster")
+    error_message = "seuls les nœuds du cluster atteignent Logstash"
+  }
+}
