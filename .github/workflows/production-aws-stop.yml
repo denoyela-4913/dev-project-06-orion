@@ -40,6 +40,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
       AWS_ROLE_SESSION_SECONDS: ${{ vars.AWS_ROLE_SESSION_SECONDS }}
+      # PRODUCTION_CIBLE (variable de dépôt) : « eks » pour le cluster, sinon l'instance EC2. À ne changer qu'avec aucune
+      # session ouverte : l'arrêt automatique ne regarde que la cible choisie.
+      PRODUCTION_SCRIPT: ${{ vars.PRODUCTION_CIBLE == 'eks' && 'scripts/aws/eks_aws.sh' || 'scripts/aws/production_aws.sh' }}
+      # EKS : administrateur à inscrire sur le cluster que la CI crée (facultatif ; secret, il contient le numéro de compte).
+      EKS_ADMIN_ARN: ${{ secrets.EKS_ADMIN_ARN }}
       # Passés par l'environnement, jamais écrits dans la commande : une saisie ne doit pas être interprétée.
       ACTION: ${{ inputs.action || 'expire' }}
       HOURS: ${{ inputs.hours }}
@@ -55,6 +60,10 @@ jobs:
         with:
           terraform_version: 1.17.2
           terraform_wrapper: false
+      # Pour la production sur EKS (deploy.sh) ; même version que dans ci.yml. kubectl est dans l'image du runner.
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.2 # cf. justification dans infra-check de ci.yml
       # Absent de l'image du runner. Version et empreinte épinglées : le .deb vient d'un seau AWS, sans signature à vérifier.
       - name: Installer le greffon Session Manager
         run: |
@@ -72,8 +81,8 @@ jobs:
       - name: Appliquer l'action demandée
         run: |
           case "$ACTION" in
-            extend) scripts/aws/production_aws.sh extend "$HOURS" ;;
-            expire | stop | status) scripts/aws/production_aws.sh "$ACTION" ;;
+            extend) "$PRODUCTION_SCRIPT" extend "$HOURS" ;;
+            expire | stop | status) "$PRODUCTION_SCRIPT" "$ACTION" ;;
             *) echo "::error::action inconnue"; exit 2 ;;
           esac
       - name: Notifier le résultat
