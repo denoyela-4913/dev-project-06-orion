@@ -12,6 +12,8 @@ backups/
 terraform.tfvars
 # Variables du rôle de la production (deploy/terraform/aws-ci), à côté de terraform.tfvars : mêmes données privées.
 production.tfvars
+# Même rôle de CI pour le staging EKS (état eks-staging.tfstate, ignoré avec les autres états).
+eks-staging.tfvars
 
 # Notes écrites par scripts/release/release.py
 /release-notes.md

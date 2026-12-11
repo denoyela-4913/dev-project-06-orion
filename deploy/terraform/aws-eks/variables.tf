@@ -9,8 +9,8 @@ variable "name" {
   default     = "microcrm"
 
   validation {
-    condition     = contains(["microcrm", "microcrm-staging"], var.name)
-    error_message = "name : microcrm (production) ou microcrm-staging."
+    condition     = contains(["microcrm", "microcrm-eks-staging"], var.name)
+    error_message = "name : microcrm (production) ou microcrm-eks-staging."
   }
 }
 

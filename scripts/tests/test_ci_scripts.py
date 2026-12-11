@@ -186,9 +186,8 @@ class StagingAwsTriggerTests(unittest.TestCase):
         # Le workflow exécute ces scripts : sans eux dans le filtre, leur changement ne serait répété sur AWS qu'à la main.
         workflow = (SCRIPTS.parent / ".github" / "workflows" / "staging-aws.yml").read_text()
         filters = re.findall(r"^    paths: \[(.*)\]$", workflow, flags=re.M)
-        self.assertEqual(len(filters), 2, "un filtre pour la PR et un pour main")
-        for paths in filters:
-            self.assertEqual(paths, "'deploy/**', 'scripts/aws/**'")
+        self.assertEqual(len(filters), 1, "un filtre, pour main : pas de PR, un plan EKS écrit un verrou dans S3")
+        self.assertEqual(filters[0], "'deploy/**', 'scripts/aws/**'")
 
 
 if __name__ == "__main__":

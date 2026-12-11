@@ -7,7 +7,7 @@
 # La cible (instance EC2, ou cluster EKS) est choisie par la variable de dépôt PRODUCTION_CIBLE.
 # La production est ÉPHÉMÈRE et FACTURÉE : production-aws-stop.yml la sauvegarde et la détruit à l'échéance
 # (PRODUCTION_DUREE_HEURES, 24 h). Pendant une session, une nouvelle release met la machine à niveau.
-# La version doit avoir réussi le staging AWS (statut `staging-aws` sur son commit, posé par scripts/aws/staging_aws.sh).
+# La version doit avoir réussi le staging AWS (statut `staging-aws` sur son commit, posé par scripts/aws/staging_eks.sh).
 # À définir une fois (docs/DEPLOIEMENT_AWS.md) : variable de dépôt PRODUCTION_AWS=true, environnement `production-aws`
 # (limité à `main` et aux tags `v*`) avec le secret AWS_ROLE_ARN du rôle de production.
 name: Passage en production
