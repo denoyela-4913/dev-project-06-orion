@@ -11,7 +11,6 @@ Aucun mot de passe n'est affiché. Les comptes sont décrits dans deploy/elk/REA
 import json
 import sys
 import time
-import uuid
 
 import elk_client as client
 import elk_dashboards
@@ -101,12 +100,9 @@ def setup_kibana():
                                     "id": identifier, "title": title, "name": name, "timeFieldName": "@timestamp"}},
                                 {"kbn-xsrf": "true"})
         client.expect(result, what=f"vue de données {name}")
-    boundary = uuid.uuid4().hex
-    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"microcrm.ndjson\"\r\n"
-            f"Content-Type: application/ndjson\r\n\r\n{elk_dashboards.ndjson()}\r\n--{boundary}--\r\n").encode()
+    body, headers = client.saved_objects_form(elk_dashboards.ndjson())
     result = client.request(client.kibana_url() + "/api/saved_objects/_import?overwrite=true", "elastic",
-                            env["ELASTIC_PASSWORD"], "POST", body,
-                            {"kbn-xsrf": "true", "Content-Type": f"multipart/form-data; boundary={boundary}"})
+                            env["ELASTIC_PASSWORD"], "POST", body, headers)
     imported = client.expect(result, what="import des tableaux de bord")
     if not imported.get("success"):
         raise SystemExit(f"ÉCHEC: import des tableaux de bord : {json.dumps(imported.get('errors'))[:1500]}")

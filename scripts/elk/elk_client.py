@@ -10,6 +10,7 @@ import os
 import ssl
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 
 ELK = Path(__file__).resolve().parents[2] / "deploy" / "elk"
@@ -68,3 +69,11 @@ def expect(result, *codes, what):
     if status not in (codes or (200,)):
         raise SystemExit(f"ÉCHEC: {what} : code {status} : {str(body)[:500]}")
     return body
+
+
+def saved_objects_form(ndjson):
+    """Corps et en-têtes de l'import d'objets Kibana (/api/saved_objects/_import), qui attend un fichier envoyé."""
+    boundary = uuid.uuid4().hex
+    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"microcrm.ndjson\"\r\n"
+            f"Content-Type: application/ndjson\r\n\r\n{ndjson}\r\n--{boundary}--\r\n").encode()
+    return body, {"kbn-xsrf": "true", "Content-Type": f"multipart/form-data; boundary={boundary}"}
