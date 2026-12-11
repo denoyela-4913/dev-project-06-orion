@@ -419,9 +419,10 @@ jobs:
       - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
           version: v0.33.0
-          # Kubernetes 1.36 (maintenu au-delà de 05/2027), image du nœud épinglée par digest.
-          node_image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
-          cluster_name: orion
+          install_only: true
+      # Le même cluster que sur un poste : deploy/local/kind.yaml dit la version de Kubernetes et les nœuds.
+      - name: Créer le cluster
+        run: scripts/local/cluster.sh up
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.candidate.outputs.planned != 'true'
         with:
@@ -434,7 +435,6 @@ jobs:
       - name: Déployer et vérifier dev puis staging
         id: staging
         env:
-          STAGING_CLUSTER: kind
           PLANNED: ${{ needs.candidate.outputs.planned }}
           PLANNED_VERSION: ${{ needs.candidate.outputs.version }}
           BACK_DIGEST: ${{ needs.candidate.outputs.back-digest }}

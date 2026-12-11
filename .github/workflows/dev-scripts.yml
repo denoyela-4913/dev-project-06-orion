@@ -1,5 +1,5 @@
 # Contrôle hebdomadaire des scripts développeur et de la pile ELK. La CI n'a besoin ni de app.sh, ni de run_*.sh, ni de
-# helm-deploy.sh, ni d'ELK : une régression passerait inaperçue. Chaque job les exécute réellement. Rien n'est publié.
+# scripts du poste sur minikube, ni d'ELK : une régression passerait inaperçue. Chaque job les exécute réellement. Rien n'est publié.
 # Même règle que ci.yml : le job `<nom>` lance scripts/ci/<nom>.sh, rejouable par `scripts/ci_local.sh <nom>` ;
 # les contrôles s'écrivent dans le script, pas ici. Un échec envoie la notification GitHub habituelle d'un workflow
 # en échec. Pas de déclenchement sur push ni sur PR (décision du 28/11) : après avoir modifié un de ces scripts,
@@ -47,21 +47,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: scripts/ci/dev-run.sh
 
-  dev-helm:
+  dev-cluster:
     runs-on: ubuntu-26.04 # cf. justification dans ci.yml
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v4.3.2 # cf. justification dans ci.yml
-      # minikube est fourni par l'image du runner, comme il le serait par le poste d'un développeur : sa version suit
-      # cette image. Kubernetes est fixé en 1.36, la version du staging de ci.yml.
-      - name: Démarrer minikube
-        run: |
-          minikube version
-          minikube start --kubernetes-version=v1.36.4
-      - run: scripts/ci/dev-helm.sh
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.2 # cf. justification dans ci.yml
+          terraform_wrapper: false
+      # minikube est fourni par l'image du runner, comme il le serait par le poste d'un développeur. La version de
+      # Kubernetes est lue par le script dans deploy/local/kind.yaml.
+      - run: scripts/ci/dev-cluster.sh
 
   dev-elk:
     runs-on: ubuntu-26.04 # cf. justification dans ci.yml
