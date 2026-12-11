@@ -2,6 +2,10 @@
 # But: job `compose-test` de la CI : déployer les images avec Docker Compose dans les trois environnements et vérifier
 # santé, application, API à travers le front et écriture avec l'origine du navigateur (scripts/deploy/smoke_test.sh). Dans
 # les trois, les journaux sont contrôlés : JSON, visites et erreurs présentes, aucune adresse (scripts/essais/check_logs.sh).
+# Scénario : un échec arrête le job (l'environnement en cours est supprimé, journaux affichés).
+#   1. dev : smoke test, journaux et proxy de confiance
+#   2. staging : smoke test et journaux (HTTPS)
+#   3. production : smoke test et journaux (HTTPS)
 # Usage: scripts/ci/compose-test.sh     ou  scripts/ci_local.sh images compose-test       (Docker requis ; les ports
 # 80, 443, 4280, 4443 et 8080 doivent être libres)
 # Paramètres: BACK_IMAGE, FRONT_IMAGE (défaut microcrm-<partie>:ci).
@@ -12,7 +16,7 @@ cd "$(dirname "$0")/../.."
 
 check_logs() { scripts/essais/check_logs.sh "$1" env "COMPOSE_PROJECT=ci-$running" scripts/compose.sh "$running"; }
 
-title "Environnement dev"
+title "dev : smoke test, journaux et proxy de confiance"
 compose_up dev
 scripts/deploy/smoke_test.sh http://localhost:4280
 check_logs http://localhost:4280
@@ -23,14 +27,14 @@ compose_down
 end
 
 # Staging et production en HTTPS, avec le certificat interne.
-title "Environnement staging"
+title "staging : smoke test et journaux (HTTPS)"
 compose_up staging
 SMOKE_INSECURE=1 scripts/deploy/smoke_test.sh https://localhost:4443
 SMOKE_INSECURE=1 check_logs https://localhost:4443
 compose_down
 end
 
-title "Environnement production"
+title "production : smoke test et journaux (HTTPS)"
 compose_up production
 SMOKE_INSECURE=1 scripts/deploy/smoke_test.sh https://localhost
 SMOKE_INSECURE=1 check_logs https://localhost

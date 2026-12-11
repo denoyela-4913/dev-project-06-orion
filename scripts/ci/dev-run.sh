@@ -4,6 +4,15 @@
 # conservées, refus (nom déjà pris, conteneur d'une autre origine) et --stop. Conteneurs, réseau, volume et images
 # portent des noms réservés (« ci-run… », « :ci-dev »), supprimés à la fin sauf les images. Les ports 4280, 8080,
 # 14280, 14443, 15000, 15001 et 18081 doivent être libres.
+# Scénario : un échec arrête le job (conteneurs, réseau et volume sont supprimés dans tous les cas).
+#   1. run_back.sh : port, données, options de docker run
+#   2. run_front.sh : API appelée en direct par le navigateur
+#   3. run_front.sh : HTTPS
+#   4. run_*.sh --stop : volume conservé, conteneur d'une autre origine
+#   5. run_all.sh : ports personnalisés, HTTPS, API relayée, données conservées
+#   6. run_back.sh : relire les données écrites dans le volume
+#   7. run_all.sh : ports par défaut, HTTPS
+#   8. run_all.sh : un front qui ne démarre pas arrête aussi le back
 # Usage: scripts/ci/dev-run.sh     ou  scripts/ci_local.sh dev-run       (Docker et curl requis)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -39,7 +48,7 @@ absent() { ! docker container inspect "$1" >/dev/null 2>&1; }
 get() { curl --silent --show-error --fail --insecure --max-time 10 "$@"; }
 published() { docker port "$1" "$2/tcp"; }
 
-echo "--- run_back.sh : port, données, options de docker run"
+title "run_back.sh : port, données, options de docker run"
 api=http://localhost:18081
 # Origine du front lancé seul, autorisée par --cors.
 origin=http://localhost:14280
@@ -52,7 +61,7 @@ get --output /dev/null "$api/actuator/health/readiness"
 pass "port demandé, boucle locale seule, options de docker run transmises"
 refuses "existe déjà" scripts/dev/run_back.sh --name ci-run-back --image "$back_image" --port 18081
 
-echo "--- run_front.sh : API appelée en direct par le navigateur"
+title "run_front.sh : API appelée en direct par le navigateur"
 scripts/dev/run_front.sh --name ci-run-front --image "$front_image" --build --port 14280 --api-url "$api"
 get --output /dev/null http://localhost:14280/healthz
 config=$(get http://localhost:14280/config.js)
@@ -71,13 +80,13 @@ pass "seule l'origine de --cors peut écrire"
 scripts/dev/run_front.sh --name ci-run-front --stop
 absent ci-run-front || fail "run_front.sh --stop n'a pas supprimé le conteneur"
 
-echo "--- run_front.sh : HTTPS"
+title "run_front.sh : HTTPS"
 scripts/dev/run_front.sh --name ci-run-front --image "$front_image" --https --port 14443
 get --output /dev/null https://localhost:14443/healthz
 pass "le front répond en HTTPS"
 scripts/dev/run_front.sh --name ci-run-front --stop
 
-echo "--- --stop : conservation du volume, conteneur d'une autre origine"
+title "run_*.sh --stop : volume conservé, conteneur d'une autre origine"
 scripts/dev/run_back.sh --name ci-run-back --stop
 absent ci-run-back || fail "run_back.sh --stop n'a pas supprimé le conteneur"
 docker volume inspect "$volume" >/dev/null || fail "run_back.sh --stop a supprimé le volume"
@@ -86,7 +95,7 @@ refuses "n'a pas été lancé par ces scripts" scripts/dev/run_back.sh --name ci
 if absent ci-run-other; then fail "un conteneur d'une autre origine a été supprimé"; fi
 docker rm ci-run-other >/dev/null
 
-echo "--- run_all.sh : ports personnalisés, HTTPS, API relayée, données conservées"
+title "run_all.sh : ports personnalisés, HTTPS, API relayée, données conservées"
 run_all() {
   scripts/dev/run_all.sh --name ci-run --front-image "$front_image" --back-image "$back_image" "$@"
 }
@@ -105,14 +114,14 @@ for name in ci-run-front ci-run-back; do absent "$name" || fail "run_all.sh --st
 if docker network inspect ci-run-run >/dev/null 2>&1; then fail "run_all.sh --stop a laissé le réseau"; fi
 pass "run_all.sh --stop supprime les conteneurs et le réseau"
 
-echo "--- run_back.sh : relit les données écrites dans le volume"
+title "run_back.sh : relire les données écrites dans le volume"
 scripts/dev/run_back.sh --name ci-run-back --image "$back_image" --port 18081 --data "$volume"
 found=$(get "$api/persons/search/findByEmail?email=$email") || fail "run_back.sh --data : personne témoin absente"
 grep -qF -- "$email" <<<"$found" || fail "run_back.sh --data : réponse sans la personne témoin : $found"
 pass "run_back.sh --data retrouve la donnée du volume"
 scripts/dev/run_back.sh --name ci-run-back --stop
 
-echo "--- run_all.sh : ports par défaut, HTTPS"
+title "run_all.sh : ports par défaut, HTTPS"
 run_all
 scripts/deploy/smoke_test.sh http://localhost:4280
 get --output /dev/null http://localhost:8080/actuator/health/readiness
@@ -121,7 +130,7 @@ run_all --https
 SMOKE_INSECURE=1 scripts/deploy/smoke_test.sh https://localhost:4280
 run_all --stop
 
-echo "--- run_all.sh : un front qui ne démarre pas arrête aussi le back"
+title "run_all.sh : un front qui ne démarre pas arrête aussi le back"
 # L'image du back, lancée à la place du front, ne répond pas sur le port attendu.
 refuses "le front n'a pas démarré" env RUN_TIMEOUT=60 scripts/dev/run_all.sh --name ci-run \
   --front-image "$back_image" --back-image "$back_image"

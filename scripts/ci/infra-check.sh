@@ -2,13 +2,13 @@
 # But: job `infra-check` de la CI. Chart Helm, parité staging et production, scripts et Terraform, sans cluster : ce
 # qui servira au déploiement doit se construire pour les trois environnements.
 # Scénario : les étapes, aux noms des groupes du journal, dans l'ordre. Un échec arrête le job.
-#    1. Chart Helm, pour les trois environnements
-#    2. Staging identique à la production, hors valeurs d'installation
-#    3. Le chart exige une base séparée en staging et en production seulement
-#    4. Le chart désigne les images par leur empreinte
-#    5. Le chart refuse plusieurs instances du back sans base séparée, et trop de connexions avec elle
-#    6. ShellCheck des scripts
-#    7. Pile ELK : fichier Compose valide
+#    1. Chart Helm : lint et template des trois environnements
+#    2. Parité : staging identique à la production, hors valeurs d'installation
+#    3. Chart Helm : base séparée exigée en staging et en production seulement
+#    4. Chart Helm : images désignées par leur empreinte
+#    5. Chart Helm : refus de plusieurs instances sans base séparée, et de trop de connexions
+#    6. ShellCheck : scripts
+#    7. ELK : fichier Compose valide
 #    8. Ansible : syntaxe des playbooks et ansible-lint (environnement Python jetable)
 #    9. Terraform : mise en forme
 #   10. Terraform poste et CI : validation et tests (fournisseurs simulés)
@@ -26,7 +26,7 @@ cd "$(dirname "$0")/../.."
 . scripts/lib/lib_log.sh
 chart=deploy/helm/microcrm
 
-title "Chart Helm, pour les trois environnements"
+title "Chart Helm : lint et template des trois environnements"
 for environment in dev staging production; do
   values=()
   if [[ "$environment" != dev ]]; then values+=(--values "$chart/values-prodlike.yaml"); fi
@@ -36,12 +36,12 @@ for environment in dev staging production; do
 done
 end
 
-title "Staging identique à la production, hors valeurs d'installation"
+title "Parité : staging identique à la production, hors valeurs d'installation"
 scripts/deploy/check_parity.sh
 end
 
 # Staging et production exigent PostgreSQL au démarrage du back, même si le profil Spring est faux ; les autres non.
-title "Le chart exige une base séparée en staging et en production seulement"
+title "Chart Helm : base séparée exigée en staging et en production seulement"
 for environment in dev staging production; do
   values=()
   if [[ "$environment" != dev ]]; then values+=(--values "$chart/values-prodlike.yaml"); fi
@@ -53,7 +53,7 @@ done
 end
 
 # Le déploiement par empreinte ne sert que sur `main` : il est contrôlé ici sur chaque branche.
-title "Le chart désigne les images par leur empreinte"
+title "Chart Helm : images désignées par leur empreinte"
 digest="sha256:$(printf '0%.0s' {1..64})"
 rendered=$(helm template microcrm "$chart" \
   --set "images.digests.back=$digest" --set "images.digests.front=$digest")
@@ -64,7 +64,7 @@ if helm template microcrm "$chart" --set images.digests.back=latest >/dev/null 2
 fi
 end
 
-title "Le chart refuse plusieurs instances du back sans base séparée, et trop de connexions avec elle"
+title "Chart Helm : refus de plusieurs instances sans base séparée, et de trop de connexions"
 if helm template microcrm "$chart" --set back.replicas=2 >/dev/null 2>&1; then
   fail "le chart devrait refuser back.replicas=2 sans base séparée (HSQLDB)"
 fi
@@ -81,11 +81,11 @@ fi
 end
 
 # Ici et non dans `lint`, réservé à ESLint et hadolint.
-title "ShellCheck des scripts"
+title "ShellCheck : scripts"
 scripts/qualite/lint_scripts.sh
 end
 
-title "Pile ELK : fichier Compose valide"
+title "ELK : fichier Compose valide"
 # Valeurs factices : seule la forme du fichier est contrôlée, la pile n'est pas démarrée (essais : scripts/elk/elk_check.py).
 export ELASTIC_PASSWORD=x KIBANA_PASSWORD=x LOGSTASH_PASSWORD=x KIBANA_ENCRYPTION_KEY=x
 docker compose -f deploy/elk/compose.yaml config -q
@@ -98,7 +98,13 @@ end
 title "Ansible : syntaxe des playbooks et ansible-lint (environnement Python jetable)"
 # Les outils sont installés à part, aux versions de deploy/ansible/requirements.txt : ils ne servent qu'à contrôler.
 ansible_env=$(mktemp -d)
-trap 'rm -rf "$ansible_env"' EXIT
+# Le trap remplace celui de lib_log.sh : il referme l'étape en échec et affiche le récapitulatif.
+cleanup() {
+  local status=$?
+  log_finish "$status"
+  rm -rf "$ansible_env"
+}
+trap cleanup EXIT
 python3 -m venv "$ansible_env"
 "$ansible_env/bin/pip" install --quiet --require-virtualenv -r deploy/ansible/requirements.txt
 # Les collections vont dans le même dossier jetable (ANSIBLE_COLLECTIONS_PATH), pas dans ~/.ansible.

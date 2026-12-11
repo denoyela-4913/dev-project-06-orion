@@ -4,6 +4,9 @@
 # à un arrêt puis à un redémarrage. Les essais utilisent les projets Compose « ci-<environnement> » et les images
 # « microcrm-<partie>:ci-dev » : une application lancée à la main n'est pas touchée. Les ports 4280, 8080, 4281 et
 # 4443 doivent être libres. Les volumes de ces projets sont supprimés à la fin.
+# Scénario : un échec arrête le job (les projets Compose sont supprimés dans tous les cas).
+#   1. dev : start, smoke test, API, status, logs, stop
+#   2. staging : start, smoke test, donnée conservée après stop et start
 # Usage: scripts/ci/dev-app.sh     ou  scripts/ci_local.sh dev-app       (Docker et curl requis)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -38,7 +41,7 @@ check_stop() {
   pass "stop arrête les conteneurs"
 }
 
-title "app.sh en dev"
+title "dev : start, smoke test, API, status, logs, stop"
 running=dev
 output=$(app start | tee /dev/stderr)
 grep -qF 'http://localhost:4280' <<<"$output" || fail "start n'affiche pas l'adresse"
@@ -52,7 +55,7 @@ check_stop
 compose_down
 end
 
-title "app.sh en staging"
+title "staging : start, smoke test, donnée conservée après stop et start"
 running=staging
 base=https://localhost:4443
 app start

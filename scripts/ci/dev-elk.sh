@@ -3,6 +3,15 @@
 # (mêmes fichiers Compose que la production, HTTPS), et la pile ELK, puis les
 # éprouver réellement : relance d'une pile installée, trafic d'essai, 17 essais (scripts/elk/elk_check.py), collecte DORA
 # et affichage des tableaux de bord dans un navigateur.
+# Scénario : un échec arrête le job (les projets Compose sont supprimés dans tous les cas).
+#   1. $app_env : démarrer l'application
+#   2. Pile ELK : première installation
+#   3. Pile ELK : relance d'une pile installée
+#   4. Trafic : envoyer le trafic d'essai
+#   5. ELK : essais de la pile
+#   6. DORA : métriques
+#   7. Kibana : tableaux de bord dans un navigateur
+#   8. $app_env : arrêter et supprimer
 # Usage: scripts/ci/dev-elk.sh     ou  scripts/ci_local.sh dev-elk
 #   Docker, openssl, Python 3, curl et `gh` connecté requis ; historique Git complet avec les tags ; ports 4280,
 #   4281, 4443, 5601, 8080 et 9200 libres ; environ 5 Gio de mémoire disponibles.
@@ -39,7 +48,7 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p artifacts/elk artifacts/dora
 
-title "Application en $app_env"
+title "$app_env : démarrer l'application"
 running=$app_env
 ci_compose up -d --build --wait --wait-timeout 300
 end
@@ -55,24 +64,25 @@ scripts/elk/elk.sh stop
 scripts/elk/elk.sh start
 end
 
-title "Trafic d'essai"
+title "Trafic : envoyer le trafic d'essai"
 TRAFFIC_SECONDS=${TRAFFIC_SECONDS:-90} python3 scripts/elk/elk_traffic.py "$url"
 end
 
-title "Essais de la pile"
+title "ELK : essais de la pile"
 status=0
 python3 scripts/elk/elk_check.py "$url" >artifacts/elk/report.md || status=$?
 cat artifacts/elk/report.md
 [[ $status -eq 0 ]]
 end
 
-title "Métriques DORA"
+title "DORA : métriques"
 scripts/elk/elk.sh dora --index >artifacts/dora/report.md
 cat artifacts/dora/report.md
 end
 
-title "Tableaux de bord dans un navigateur"
+title "Kibana : tableaux de bord dans un navigateur"
 scripts/elk/elk_captures.sh
 end
 
+title "$app_env : arrêter et supprimer"
 compose_down
