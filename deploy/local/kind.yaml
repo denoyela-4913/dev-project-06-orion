@@ -1,0 +1,17 @@
+# Le cluster du poste et de la CI, décrit ici et nulle part ailleurs (scripts/local/cluster.sh). Comme sur EKS : deux
+# nœuds de travail et Kubernetes 1.36, maintenu au-delà de 05/2027. Image des nœuds épinglée par empreinte ; la variante
+# minikube lit ici sa version.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: orion
+# Port fixe pour l'API : celui que kind tire au hasard peut tomber dans une plage réservée par Windows, et la création
+# échoue alors sous WSL (« ports are not available »).
+networking:
+  apiServerPort: 26443
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
+  - role: worker
+    image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
+  - role: worker
+    image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
