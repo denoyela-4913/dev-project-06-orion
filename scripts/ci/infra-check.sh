@@ -156,6 +156,9 @@ title "Terraform AWS EKS : validation et tests (fournisseur simulé)"
 terraform -chdir=deploy/terraform/aws-eks init -backend=false -input=false -lockfile=readonly
 terraform -chdir=deploy/terraform/aws-eks validate
 terraform -chdir=deploy/terraform/aws-eks test
+terraform -chdir=deploy/terraform/aws-eks-app init -backend=false -input=false -lockfile=readonly
+terraform -chdir=deploy/terraform/aws-eks-app validate
+terraform -chdir=deploy/terraform/aws-eks-app test
 end
 
 title "Terraform AWS-CI (rôle OIDC de la CI) : validation et tests (fournisseur simulé)"
