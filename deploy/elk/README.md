@@ -12,6 +12,23 @@ scripts/elk/elk.sh stop                                  # `destroy` supprime au
 
 Une application déjà lancée doit être **recréée** (`up -d`) pour recevoir l'étiquette et la rotation des journaux.
 
+## Garder les données avant de détruire ELK
+
+```bash
+scripts/elk/elk.sh export                                   # ELK local
+scripts/aws/elk_aws.sh export production                    # ELK sur AWS, avant « destroy »
+scripts/elk/elk.sh import ../elk-archives/<…>/<date>        # dans un ELK local démarré
+scripts/aws/elk_aws.sh import production ../elk-archives/<…>/<date>   # dans un ELK AWS créé
+```
+
+- Une archive contient **tous** les journaux, les mesures DORA et les tableaux de bord avec leurs retouches. Elle est
+  écrite hors du dépôt (`../elk-archives/`, ou `ELK_ARCHIVE_DIR`) : les journaux ont des **adresses IP**, elle ne se
+  publie pas et ne se commite pas.
+- Les journaux réimportés vont dans les flux `logs-microcrm.*-archive` : les tableaux de bord les lisent avec les
+  nouveaux, et la conservation de 7 jours ne les supprime pas. **Élargir la période affichée** pour les voir.
+- L'import se relance sans rien doubler. Il remplace les tableaux de bord par ceux de l'archive : pour garder ceux du
+  code, retirer `tableaux-de-bord.ndjson` du dossier.
+
 | Compte | Droits |
 |---|---|
 | `elastic` | administration (mise en place seulement) |

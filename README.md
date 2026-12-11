@@ -145,7 +145,7 @@ seul dossier, et va dans `lib/` s'il est partagé.
 | `aws/list_instances.sh` | instances EC2 d'une région | `running\|stopped\|all` ; `AWS_REGION` |
 | `aws/get_ubuntu_ami.sh`, `aws/list_free_tier_types.sh`, `aws/show_region.sh` | image Ubuntu, types gratuits, région en service | aucun ; `AWS_REGION` |
 | `aws/staging_aws.sh` | répéter la mise en production sur un staging AWS jetable (**facturé**) | `plan\|create\|test\|upgrade\|destroy\|all` ; `FROM_VERSION`, `TO_VERSION`, `ALERT_EMAIL`, `KEEP=1` |
-| `aws/elk_aws.sh` | machine ELK sur AWS : créer, vérifier, détruire (**facturé**) | `plan\|create\|verify\|report\|destroy <staging\|production>` |
+| `aws/elk_aws.sh` | machine ELK sur AWS : créer, vérifier, sauvegarder les données, détruire (**facturé**) | `plan\|create\|verify\|report\|export\|import\|destroy <staging\|production>` |
 | `aws/production_aws.sh` | session de la production AWS : ouvrir, arrêter, prolonger (**facturé**) | `plan\|start [version]\|stop\|expire\|abandon\|extend <h>\|status` ; `PRODUCTION_DUREE_HEURES`, `SKIP_STAGING_CHECK=1` |
 | `essais/essai_sauvegarde.sh` | sauvegarde et restauration de session sans AWS, avec la vraie application | `[version]` ; `HTTPS_PORT`, `HTTP_PORT` |
 | `aws/configure_app.sh` | installer l'application sur l'instance AWS avec Ansible | `<empreinte front> <empreinte back> [options]` ; `TF_STATE`, `IMAGE_PREFIX` |
