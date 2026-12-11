@@ -14,6 +14,7 @@
       - "{{ elk_sources_root }}/deploy/elk/dora"
       - "{{ elk_sources_root }}/deploy/elk/elasticsearch"
       - "{{ elk_sources_root }}/deploy/elk/filebeat"
+      - "{{ elk_sources_root }}/deploy/elk/kubernetes"
       - "{{ elk_sources_root }}/deploy/elk/logstash"
       - "{{ elk_sources_root }}/scripts/elk/*.py"
       - "{{ elk_sources_root }}/scripts/elk/*.sh"
