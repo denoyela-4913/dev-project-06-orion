@@ -75,7 +75,8 @@ data "aws_iam_policy_document" "network" {
     condition {
       test     = "StringEquals"
       variable = "ec2:ResourceTag/Projet"
-      values   = [var.name]
+      # La production a aussi un réseau pour son cluster, étiqueté « -eks » (deploy/terraform/aws-eks).
+      values = var.production ? [var.name, "${var.name}-eks"] : [var.name]
     }
   }
 
