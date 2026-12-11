@@ -6,9 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 fail() { echo "ÉCHEC: $*" >&2; exit 1; }
-# Journaux repliables dans GitHub ; simple titre sur un poste.
-title() { if [[ -n "${GITHUB_ACTIONS:-}" ]]; then echo "::group::$*"; else echo "--- $*"; fi; }
-end() { if [[ -n "${GITHUB_ACTIONS:-}" ]]; then echo "::endgroup::"; fi; }
+# shellcheck source=../lib/lib_log.sh
+. scripts/lib/lib_log.sh
 chart=deploy/helm/microcrm
 
 title "Chart Helm, pour les trois environnements"
