@@ -28,17 +28,32 @@ class ProductionWorkflowsTest(unittest.TestCase):
     def test_la_release_ouvre_une_session_et_abandonne_une_ouverture_ratee(self):
         text = code("promote.yml")
         self.assertIn("types: [released]", text)
-        self.assertIn('scripts/aws/production_aws.sh start "$TAG"', text)
-        self.assertRegex(text, r"if: \(failure\(\) \|\| cancelled\(\)\).*\n\s*run: .*production_aws\.sh abandon")
+        self.assertIn('"$PRODUCTION_SCRIPT" start "$TAG"', text)
+        self.assertRegex(text, r"if: \(failure\(\) \|\| cancelled\(\)\).*\n\s*run: '\"\$PRODUCTION_SCRIPT\" abandon'")
         self.assertNotIn("SKIP_STAGING_CHECK", text)
 
     def test_l_echeance_est_controlee_toutes_les_heures_et_la_fin_peut_etre_demandee(self):
         text = code("production-aws-stop.yml")
         self.assertRegex(text, r"cron: '\d{1,2} \* \* \* \*'")
         self.assertIn("workflow_dispatch:", text)
-        self.assertIn("scripts/aws/production_aws.sh", text)
+        self.assertIn('"$PRODUCTION_SCRIPT" "$ACTION"', text)
         # Un lancement planifié n'a pas de saisie : il ne doit qu'appliquer l'échéance.
         self.assertIn("ACTION: ${{ inputs.action || 'expire' }}", text)
+
+    def test_eks_seulement_sur_demande_ec2_sinon(self):
+        # La bascule est un réglage du dépôt, pas une fusion : sans lui, la production reste l'instance EC2.
+        choix = ("PRODUCTION_SCRIPT: ${{ vars.PRODUCTION_CIBLE == 'eks' && 'scripts/aws/eks_aws.sh' "
+                 "|| 'scripts/aws/production_aws.sh' }}")
+        for name in ("promote.yml", "production-aws-stop.yml"):
+            with self.subTest(workflow=name):
+                text = code(name)
+                self.assertIn(choix, text)
+                self.assertIn("EKS_ADMIN_ARN: ${{ secrets.EKS_ADMIN_ARN }}", text)
+                self.assertRegex(text, r"uses: azure/setup-helm@[0-9a-f]{40}")
+                self.assertNotRegex(text, r"run: .*(production|eks)_aws\.sh")
+
+    def test_la_creation_d_un_cluster_a_le_temps_d_aboutir(self):
+        self.assertIn("timeout-minutes: 60", code("promote.yml"))
 
     def test_aucune_saisie_n_est_inseree_dans_une_commande(self):
         for name in ("promote.yml", "production-aws-stop.yml"):

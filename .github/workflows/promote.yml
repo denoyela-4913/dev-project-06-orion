@@ -4,6 +4,7 @@
 # La pré-version créée par ci.yml ne déclenche pas ce workflow : `released` ne concerne pas les pré-versions, et GitHub
 # ne déclenche aucun workflow pour ce qui est fait avec le jeton d'un workflow. Le passage en production reste un geste
 # humain : c'est la validation (pas de relecteur sur l'environnement, qui bloquerait aussi l'arrêt automatique).
+# La cible (instance EC2, ou cluster EKS) est choisie par la variable de dépôt PRODUCTION_CIBLE.
 # La production est ÉPHÉMÈRE et FACTURÉE : production-aws-stop.yml la sauvegarde et la détruit à l'échéance
 # (PRODUCTION_DUREE_HEURES, 24 h). Pendant une session, une nouvelle release met la machine à niveau.
 # La version doit avoir réussi le staging AWS (statut `staging-aws` sur son commit, posé par scripts/aws/staging_aws.sh).
@@ -27,7 +28,7 @@ jobs:
     # Sans AWS installé (fork, compte pas encore préparé), rien n'est tenté.
     if: vars.PRODUCTION_AWS == 'true'
     runs-on: ubuntu-26.04 # cf. justification dans ci.yml
-    timeout-minutes: 40
+    timeout-minutes: 60
     environment: production-aws
     permissions:
       # `write` pour commenter le commit (notification).
@@ -39,7 +40,12 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
       AWS_ROLE_SESSION_SECONDS: ${{ vars.AWS_ROLE_SESSION_SECONDS }}
-      PRODUCTION_DUREE_HEURES: ${{ vars.PRODUCTION_DUREE_HEURES || '24' }}
+      # PRODUCTION_CIBLE (variable de dépôt) : « eks » pour le cluster, sinon l'instance EC2. À ne changer qu'avec aucune
+      # session ouverte : l'arrêt automatique ne regarde que la cible choisie.
+      PRODUCTION_SCRIPT: ${{ vars.PRODUCTION_CIBLE == 'eks' && 'scripts/aws/eks_aws.sh' || 'scripts/aws/production_aws.sh' }}
+      # EKS : administrateur à inscrire sur le cluster que la CI crée (facultatif ; secret, il contient le numéro de compte).
+      EKS_ADMIN_ARN: ${{ secrets.EKS_ADMIN_ARN }}
+      PRODUCTION_DUREE_HEURES: ${{ vars.PRODUCTION_DUREE_HEURES || (vars.PRODUCTION_CIBLE == 'eks' && '8' || '24') }}
     steps:
       - name: Vérifier le nom de la version
         run: |
@@ -58,6 +64,10 @@ jobs:
         with:
           terraform_version: 1.17.2
           terraform_wrapper: false
+      # Pour la production sur EKS (deploy.sh) ; même version que dans ci.yml. kubectl est dans l'image du runner.
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.2 # cf. justification dans infra-check de ci.yml
       # Absent de l'image du runner. Version et empreinte épinglées : le .deb vient d'un seau AWS, sans signature à vérifier.
       - name: Installer le greffon Session Manager
         run: |
@@ -75,11 +85,11 @@ jobs:
           aws-region: eu-north-1
           role-session-name: production-${{ github.run_id }}
       - name: Ouvrir la session de production
-        run: scripts/aws/production_aws.sh start "$TAG"
+        run: '"$PRODUCTION_SCRIPT" start "$TAG"'
       # Une ouverture ratée ou annulée ne doit pas laisser une machine facturée. Une session ouverte est conservée.
       - name: Abandonner une ouverture ratée
         if: (failure() || cancelled()) && steps.aws.outcome == 'success'
-        run: scripts/aws/production_aws.sh abandon
+        run: '"$PRODUCTION_SCRIPT" abandon'
       - name: Notifier le résultat
         if: ${{ !cancelled() }}
         env:
