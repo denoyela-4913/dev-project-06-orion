@@ -4,7 +4,8 @@
 # Fonctionnement, chaque étape devant réussir:
 #   1. sauvegarde, modification des données, restauration: les données reviennent à l'état sauvegardé;
 #   2. version dont l'image n'existe pas: Helm l'annule, le service reste en place;
-#   3. version dont les pods démarrent mais qui échoue au test de déploiement: retour arrière par rollback.sh.
+#   3. version dont les pods démarrent mais qui échoue au test de déploiement: retour arrière par rollback.sh;
+#   4. version saine à annuler après coup: rollback.sh lancé à la main, sans révision.
 # Usage: scripts/essais/essai_reprise.sh <staging|production> <version installée> [options helm de l'installation...]
 # Paramètres: NAMESPACE (défaut microcrm-<env>), LOCAL_PORT (défaut 18080).
 set -euo pipefail
@@ -72,5 +73,14 @@ fi
 "$here/../deploy/verify_deployment.sh" "$namespace"
 has_person AvantSauvegarde || fail "données perdues après le retour arrière"
 
+step "Retour arrière lancé à la main: rollback.sh sans révision"
+# Une version saine mais à annuler: une instance de plus du front. deploy.sh, seul autre appelant, donne toujours la révision.
+front_replicas() { kubectl -n "$namespace" get deployment microcrm-front -o jsonpath='{.spec.replicas}'; }
+replicas_before=$(front_replicas)
+SKIP_BACKUP=1 "$here/../deploy/deploy.sh" "$env_name" "$version" "$@" --set front.replicas=$((replicas_before + 1))
+"$here/../deploy/rollback.sh" "$namespace"
+[[ "$(front_replicas)" = "$replicas_before" ]] || fail "le retour arrière n'a pas rétabli la version précédente"
+has_person AvantSauvegarde || fail "données perdues après le retour arrière à la main"
+
 echo
-echo "Secours éprouvés: sauvegarde et restauration, annulation et retour arrière."
+echo "Secours éprouvés: sauvegarde et restauration, annulation, retour arrière automatique et à la main."
