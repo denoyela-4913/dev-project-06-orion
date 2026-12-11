@@ -227,15 +227,107 @@ run "le_role_de_production_ne_peut_ni_vider_ni_supprimer_les_sauvegardes" {
     ])
     error_message = "le seau permanent des sauvegardes ne se gère pas depuis la CI"
   }
+  # Depuis EKS, la sauvegarde de session passe par la CI (kubectl), et non plus par la machine : elle écrit les copies et
+  # relit celle de session. Elle n'en supprime aucune.
   assert {
     condition = alltrue([
-      for st in local.ci_statements : anytrue([for r in st.resources : strcontains(r, "-sauvegardes-")])
+      for st in local.ci_statements : contains(st.actions, "s3:DeleteObject") && anytrue([for r in st.resources : strcontains(r, "-sauvegardes-")])
       ? alltrue([for r in st.resources : endswith(r, "/sessions/echeance")]) : true
     ])
-    error_message = "des sauvegardes, la CI ne touche que l'échéance"
+    error_message = "des sauvegardes, la CI ne supprime que l'échéance"
+  }
+  assert {
+    condition = alltrue([
+      for st in local.ci_statements : contains(st.actions, "s3:GetObject") && anytrue([for r in st.resources : strcontains(r, "-sauvegardes-")])
+      ? alltrue([for r in st.resources : endswith(r, "/sessions/echeance") || endswith(r, "/sessions/derniere.dump")]) : true
+    ])
+    error_message = "la CI ne relit que l'échéance et la copie de session, pas l'historique"
   }
   assert {
     condition     = length(aws_iam_openid_connect_provider.github) == 0 && length(aws_iam_role.plan) == 0
     error_message = "ni second fournisseur OIDC ni rôle de plan"
+  }
+}
+
+run "le_staging_n_a_aucun_droit_eks" {
+  assert {
+    condition     = length(aws_iam_policy.eks_ci) == 0 && length(aws_iam_policy.eks_boundary) == 0
+    error_message = "seule la production tourne sur EKS depuis la CI"
+  }
+  assert {
+    condition = alltrue([
+      for st in local.ci_statements : alltrue([for c in st.condition : !contains(c.values, "microcrm-staging-eks")])
+    ])
+    error_message = "le rôle du staging ne gagne rien"
+  }
+}
+
+run "les_droits_eks_de_la_production_sont_bornes" {
+  variables {
+    name               = "microcrm"
+    production         = true
+    github_environment = "production-aws"
+  }
+  override_resource {
+    target = aws_iam_policy.eks_boundary
+    values = { arn = "arn:aws:iam::000000000000:policy/microcrm-limite-eks" }
+  }
+  assert {
+    condition = (length(aws_iam_policy.eks_ci) == 1 && length(aws_iam_role_policy_attachment.eks_ci) == 1
+    && aws_iam_policy.eks_boundary[0].name == "microcrm-limite-eks")
+    error_message = "politique EKS attachée au rôle, et plafond au nom que scripts/aws/eks_aws.sh attend"
+  }
+  assert {
+    # Hors lecture (sans ressource désignable), toute action EKS vise le cluster « microcrm ».
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.eks[0].statement :
+      st.sid == "LireLesVersionsEtClusters" ? alltrue([for a in st.actions : can(regex("^eks:(List|Describe)", a))]) :
+      anytrue([for a in st.actions : startswith(a, "eks:")]) ?
+      alltrue([for r in st.resources : can(regex(":(cluster|nodegroup|addon|access-entry|podidentityassociation)/microcrm(/\\*)?$", r))]) : true
+    ])
+    error_message = "la CI ne doit pouvoir toucher aucun autre cluster"
+  }
+  assert {
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.eks[0].statement :
+      anytrue([for a in st.actions : contains(["iam:CreateRole", "iam:AttachRolePolicy", "iam:DetachRolePolicy"], a)]) ?
+      anytrue([for c in st.condition : c.variable == "iam:PermissionsBoundary" && one(c.values) == "arn:aws:iam::000000000000:policy/microcrm-limite-eks"]) : true
+    ])
+    error_message = "créer un rôle du cluster ou y attacher une politique exige le plafond"
+  }
+  assert {
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.eks[0].statement :
+      anytrue([for a in st.actions : startswith(a, "iam:") && a != "iam:CreateServiceLinkedRole"]) ?
+      alltrue([for r in st.resources : can(regex(":role/microcrm-eks-(cluster|noeud|ebs)$", r))]) : true
+    ])
+    error_message = "les actions IAM ne visent que les trois rôles du cluster"
+  }
+  assert {
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.eks[0].statement : !anytrue([for a in st.actions : contains([
+        "iam:PutRolePolicy", "iam:UpdateAssumeRolePolicy", "iam:PutRolePermissionsBoundary",
+      "iam:DeleteRolePermissionsBoundary", "iam:CreatePolicyVersion", "iam:*", "*"], a)])
+    ])
+    error_message = "la CI ne doit pouvoir ni écrire des droits libres ni toucher au plafond"
+  }
+  assert {
+    condition = anytrue([for st in data.aws_iam_policy_document.eks[0].statement :
+    st.sid == "AttacherSeulementLesPolitiquesPrevues" && anytrue([for c in st.condition : c.variable == "iam:PolicyARN" && length(c.values) == 5])])
+    error_message = "cinq politiques d'AWS peuvent être attachées, aucune autre"
+  }
+  assert {
+    condition = alltrue([
+      for st in data.aws_iam_policy_document.eks_boundary[0].statement :
+      alltrue([for a in st.actions : !can(regex("^(s3|sts):|^iam:(?!CreateServiceLinkedRole)|^\\*", a))])
+    ])
+    error_message = "le plafond ne donne ni S3, ni STS, ni IAM"
+  }
+  assert {
+    condition = alltrue([
+      for st in local.ci_statements : anytrue([for c in st.condition : c.variable == "ec2:ResourceTag/Projet"])
+      ? anytrue([for c in st.condition : c.variable == "ec2:ResourceTag/Projet" && contains(c.values, "microcrm-eks")]) : true
+    ])
+    error_message = "le réseau du cluster est étiqueté microcrm-eks : la production doit pouvoir le détruire"
   }
 }
