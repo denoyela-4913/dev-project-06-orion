@@ -173,5 +173,31 @@ class ElkAws(unittest.TestCase):
         self.assertFalse(any("start-session" in line for line in self.calls()))
 
 
+    def archive(self):
+        folder = Path(self.folder.name) / "une-archive"
+        folder.mkdir()
+        (folder / "manifest.json").write_text("{}")
+        return folder
+
+    def test_export_ecrit_hors_du_depot_par_environnement(self):
+        result = self.run_script("export", "production")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        call = self.calls()[self.position("elk_exporter.yml")]
+        self.assertIn(f"{self.folder.name}/elk-archives/production/", call)
+
+    def test_import_envoie_le_dossier_donne(self):
+        folder = self.archive()
+        result = self.run_script("import", "production", str(folder))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        call = self.calls()[self.position("elk_importer.yml")]
+        self.assertIn(f"elk_archive_dir='{folder}'", call)
+
+    def test_import_exige_une_archive(self):
+        for arguments in (("import", "staging"), ("import", "staging", self.folder.name)):
+            with self.subTest(arguments=arguments):
+                self.assertNotEqual(self.run_script(*arguments).returncode, 0)
+                self.assertEqual(self.calls(), [])
+
+
 if __name__ == "__main__":
     unittest.main()

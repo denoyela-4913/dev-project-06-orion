@@ -1,0 +1,25 @@
+---
+# Copie sur le poste les journaux, les mesures DORA et les tableaux de bord d'ELK (rôle elk_archive). À lancer avant de détruire la machine.
+- name: Instance d'ELK
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars/elk_aws.yml]
+  module_defaults:
+    group/amazon.aws.aws:
+      region: "{{ elk_aws_region }}"
+  roles:
+    - role: elk_commun
+      vars:
+        elk_commun_instance_requise: true
+
+- name: Export des données d'ELK
+  hosts: elk_aws
+  become: true
+  gather_facts: false
+  vars_files: [vars/elk_aws.yml]
+  tasks:
+    - name: Export des données d'ELK
+      ansible.builtin.include_role:
+        name: elk_archive
+        tasks_from: exporter

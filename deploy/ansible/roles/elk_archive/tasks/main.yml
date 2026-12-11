@@ -1,0 +1,22 @@
+---
+# Rôle elk_archive : ce qui est commun à l'export et à l'import. Les scripts sont déposés à chaque fois : une machine
+# créée avant leur existence peut ainsi être exportée avant d'être détruite.
+- name: Dossiers des scripts et de l'archive sur la machine
+  ansible.builtin.file:
+    path: "{{ elk_aws_repo_dir }}/{{ item }}"
+    state: directory
+    mode: "0755" # NOSONAR : code public du dépôt ; la connexion doit pouvoir le traverser pour reprendre l'archive
+  loop: [scripts/elk, artifacts]
+
+- name: Scripts de l'archive
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../scripts/elk/{{ item }}"
+    dest: "{{ elk_aws_repo_dir }}/scripts/elk/{{ item }}"
+    mode: "0644" # NOSONAR : code public du dépôt, sans secret
+  loop: [elk_archive.py, elk_client.py]
+
+# Une archive précédente ne doit pas se mêler à celle-ci.
+- name: Dossier de travail vidé
+  ansible.builtin.file:
+    path: "{{ elk_aws_repo_dir }}/artifacts/elk-archive"
+    state: absent

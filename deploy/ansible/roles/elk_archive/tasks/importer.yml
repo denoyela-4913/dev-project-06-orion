@@ -1,0 +1,32 @@
+---
+- name: Préparation
+  ansible.builtin.include_tasks: main.yml
+
+- name: Dossier de travail
+  ansible.builtin.file:
+    path: "{{ elk_aws_repo_dir }}/artifacts/elk-archive"
+    state: directory
+    mode: "0700"
+
+# Un fichier retiré de l'archive (par exemple les tableaux de bord) n'est simplement pas envoyé.
+- name: Archive déposée sur la machine
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ elk_aws_repo_dir }}/artifacts/elk-archive/"
+    mode: "0600"
+  with_fileglob: ["{{ elk_archive_dir }}/*"]
+
+- name: Import sur la machine
+  ansible.builtin.command:
+    cmd: "python3 {{ elk_aws_repo_dir }}/scripts/elk/elk_archive.py import"
+  register: elk_archive_import
+  changed_when: true
+
+- name: Copie de travail retirée de la machine
+  ansible.builtin.file:
+    path: "{{ elk_aws_repo_dir }}/artifacts/elk-archive"
+    state: absent
+
+- name: Résultat
+  ansible.builtin.debug:
+    msg: "{{ elk_archive_import.stdout_lines }}"

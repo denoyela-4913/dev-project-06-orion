@@ -1,0 +1,25 @@
+---
+# Remet dans ELK une archive faite par elk_exporter.yml ou scripts/elk/elk.sh export. Relançable.
+- name: Instance d'ELK
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars/elk_aws.yml]
+  module_defaults:
+    group/amazon.aws.aws:
+      region: "{{ elk_aws_region }}"
+  roles:
+    - role: elk_commun
+      vars:
+        elk_commun_instance_requise: true
+
+- name: Import des données dans ELK
+  hosts: elk_aws
+  become: true
+  gather_facts: false
+  vars_files: [vars/elk_aws.yml]
+  tasks:
+    - name: Import des données dans ELK
+      ansible.builtin.include_role:
+        name: elk_archive
+        tasks_from: importer

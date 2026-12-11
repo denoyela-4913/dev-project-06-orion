@@ -10,13 +10,16 @@
 #     kibana    ouvre Kibana sur https://localhost:5601 par Session Manager (Ctrl+C pour fermer)
 #     verify    échoue au premier contrôle en écart ; ne modifie rien
 #     report    écrit l'état d'ELK et le résumé des journaux dans rapports-elk/<environnement>/ (ignoré par git)
+#     export    copie journaux, mesures DORA et tableaux de bord dans ../elk-archives/<environnement>/<date>/ (hors du
+#               dépôt : les journaux contiennent des adresses IP). À faire AVANT « destroy »
+#     import    « import <environnement> <dossier> » : remet une telle archive dans l'ELK ; relançable
 #     destroy   détruit tout et vérifie qu'il ne reste rien ; les données d'ELK sont PERDUES
 # Un ELK par environnement, avec son état Terraform (<environnement>.tfstate) : un changement d'ELK s'essaie sur celui du
 # staging, jamais sur celui qui surveille la production. La machine est FACTURÉE tant que `destroy` n'a pas réussi.
 # Un ELK créé avec --application le reste jusqu'à « destroy ». Le détruire AVANT la pile de l'application : le groupe de
 # sécurité de celle-ci ne peut pas disparaître tant qu'une règle d'ELK le désigne.
 # Paramètres: AWS_PROFILE ; APP_STACK (nom de la pile de l'application ; défaut : microcrm-staging ou microcrm, la
-# variable « name » de deploy/terraform/aws) ; ANSIBLE_VENV (défaut : ~/.cache/orion-ansible, installé par scripts/aws/install_ansible.sh).
+# variable « name » de deploy/terraform/aws) ; ELK_ARCHIVE_DIR (dossier des archives) ; ANSIBLE_VENV (défaut : ~/.cache/orion-ansible, installé par scripts/aws/install_ansible.sh).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -24,11 +27,19 @@ tf_dir="$root/deploy/terraform/elk"
 command=${1:-}
 environment=${2:-}
 usage() {
-  echo "Usage: $0 <plan|create|connect|kibana|verify|report|destroy> <staging|production> [--application]" >&2
+  echo "Usage: $0 <plan|create|connect|kibana|verify|report|export|destroy> <staging|production> [--application]" >&2
+  echo "       $0 import <staging|production> <dossier d'une archive>" >&2
   exit 2
 }
 option=${3:-}
-[[ "$command" =~ ^(plan|create|connect|kibana|verify|report|destroy)$ && "$environment" =~ ^(staging|production)$ ]] || usage
+[[ "$command" =~ ^(plan|create|connect|kibana|verify|report|export|import|destroy)$ && "$environment" =~ ^(staging|production)$ ]] ||
+  usage
+archive=''
+if [[ "$command" == import ]]; then
+  [[ -f "$option/manifest.json" && "$option" != *\'* ]] || usage
+  archive=$(cd "$option" && pwd)
+  option=''
+fi
 [[ -z "$option" || ("$option" == --application && "$command" =~ ^(plan|create)$) ]] || usage
 name=microcrm-elk-$environment
 state="$tf_dir/$environment.tfstate" # ignoré par git ; sans lui, Terraform ne sait plus quoi détruire
@@ -126,6 +137,14 @@ case $command in
     ;;
   verify) playbook elk_verifier.yml ;;
   report) playbook elk_rapport.yml ;;
+  export)
+    destination="${ELK_ARCHIVE_DIR:-$root/../elk-archives}/$environment/$(date -u +%Y%m%dT%H%M%SZ)"
+    (umask 077 && mkdir -p "$destination")
+    destination=$(cd "$destination" && pwd)
+    playbook elk_exporter.yml -e "elk_archive_dir='$destination'"
+    log "Archive : $destination (contient des adresses IP : ne pas publier)"
+    ;;
+  import) playbook elk_importer.yml -e "elk_archive_dir='$archive'" ;;
   destroy)
     log "destruction de l'ELK $environment : ses données sont perdues"
     terraform_do destroy -auto-approve
