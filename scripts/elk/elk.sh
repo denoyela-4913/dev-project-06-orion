@@ -12,12 +12,16 @@
 #   sign-agent        certificat client d'un Filebeat d'une autre machine (demande sur l'entrée, certificat sur la sortie)
 #   dora [--index]    métriques DORA depuis l'historique GitHub (gh connecté, tags à jour) ;
 #                     --index les envoie dans Elasticsearch
+#   export            copie journaux, mesures DORA et tableaux de bord dans ../elk-archives/local/<date>/ (hors du
+#                     dépôt : les journaux contiennent des adresses IP)
+#   import <dossier>  remet une telle archive, d'ici ou d'AWS, dans l'ELK démarré ; relançable
 # Paramètres: ELK_PROJECT (nom du projet Compose, défaut microcrm-elk), ES_PORT (9200), KIBANA_PORT (5601),
-# DOCKER_CONTAINERS_DIR (dossier des journaux de Docker, défaut /var/lib/docker/containers), LOGSTASH_BIND (adresse où
+# DOCKER_CONTAINERS_DIR (dossier des journaux de Docker, défaut /var/lib/docker/containers), ELK_ARCHIVE_DIR (dossier
+# des archives, défaut ../elk-archives), LOGSTASH_BIND (adresse où
 # publier le port 5044 pour un Filebeat distant ; vide : non publié).
 set -euo pipefail
 
-usage() { echo "Usage: $0 <start|stop|destroy|status|logs|init|sign-agent|dora> [options]" >&2; exit 2; }
+usage() { echo "Usage: $0 <start|stop|destroy|status|logs|init|sign-agent|dora|export|import> [options]" >&2; exit 2; }
 [[ $# -ge 1 ]] || usage
 command_name=$1
 shift
@@ -25,6 +29,7 @@ shift
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 elk="$root/deploy/elk"
 certs="$elk/certs"
+staging="$root/artifacts/elk-archive" # chemin fixe lu et écrit par elk_archive.py
 
 secret() { openssl rand -hex 24; }
 
@@ -115,5 +120,20 @@ case $command_name in
   status) compose ps ;;
   logs) compose logs "$@" ;;
   dora) python3 "$root/scripts/elk/dora_collect.py" "$@" ;;
+  export)
+    destination="${ELK_ARCHIVE_DIR:-$root/../elk-archives}/local/$(date -u +%Y%m%dT%H%M%SZ)"
+    rm -rf "$staging"
+    python3 "$root/scripts/elk/elk_archive.py" export
+    (umask 077 && mkdir -p "$destination" && cp "$staging"/* "$destination/")
+    rm -rf "$staging"
+    echo "Archive : $(cd "$destination" && pwd) (contient des adresses IP : ne pas publier)"
+    ;;
+  import)
+    [[ $# -eq 1 && -f "$1/manifest.json" ]] || { echo "ÉCHEC: donner le dossier d'une archive (manifest.json)" >&2; exit 2; }
+    rm -rf "$staging"
+    (umask 077 && mkdir -p "$staging" && cp "$1"/* "$staging/")
+    python3 "$root/scripts/elk/elk_archive.py" import
+    rm -rf "$staging"
+    ;;
   *) usage ;;
 esac
