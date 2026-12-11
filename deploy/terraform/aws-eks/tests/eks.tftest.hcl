@@ -83,3 +83,26 @@ run "le_nom_est_limite_aux_deux_environnements" {
   }
   expect_failures = [var.name]
 }
+
+run "le_staging_a_son_propre_nom" {
+  command = plan
+
+  variables {
+    name = "microcrm-eks-staging"
+  }
+
+  assert {
+    condition     = aws_eks_cluster.this.name == "microcrm-eks-staging" && aws_iam_role.cluster.name == "microcrm-eks-staging-eks-cluster"
+    error_message = "le cluster et ses rôles doivent porter le nom du staging EKS"
+  }
+}
+
+run "un_autre_nom_est_refuse" {
+  command = plan
+
+  variables {
+    name = "microcrm-staging"
+  }
+
+  expect_failures = [var.name]
+}

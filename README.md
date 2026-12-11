@@ -152,7 +152,8 @@ seul dossier, et va dans `lib/` s'il est partagé.
 | `aws/diag_env.sh` | diagnostic de l'accès AWS avant Terraform | aucun ; `AWS_TF_DIR`, `AWS_REGION` |
 | `aws/list_instances.sh` | instances EC2 d'une région | `running\|stopped\|all` ; `AWS_REGION` |
 | `aws/get_ubuntu_ami.sh`, `aws/list_free_tier_types.sh`, `aws/show_region.sh` | image Ubuntu, types gratuits, région en service | aucun ; `AWS_REGION` |
-| `aws/staging_aws.sh` | répéter la mise en production sur un staging AWS jetable (**facturé**) | `plan\|create\|test\|upgrade\|destroy\|all` ; `FROM_VERSION`, `TO_VERSION`, `ALERT_EMAIL`, `KEEP=1` |
+| `aws/staging_eks.sh` | répéter la mise en production sur un cluster EKS jetable et poser le statut `staging-aws` (**facturé**, une quarantaine de minutes) | `all [version]\|plan\|destroy` ; `TO_VERSION`, `KEEP=1` |
+| `aws/staging_aws.sh` | staging AWS sur EC2, à la main (essais d'ELK ; **facturé**) | `plan\|create\|test\|upgrade\|destroy\|all` ; `FROM_VERSION`, `TO_VERSION`, `ALERT_EMAIL`, `KEEP=1` |
 | `aws/elk_aws.sh` | machine ELK sur AWS : créer, vérifier, sauvegarder les données, détruire (**facturé**) | `plan\|create\|verify\|report\|export\|import\|destroy <staging\|production>` |
 | `aws/production_aws.sh` | session de la production AWS : ouvrir, arrêter, prolonger (**facturé**) | `plan\|start [version]\|stop\|expire\|abandon\|extend <h>\|status` ; `PRODUCTION_DUREE_HEURES`, `SKIP_STAGING_CHECK=1` |
 | `essais/essai_sauvegarde.sh` | sauvegarde et restauration de session sans AWS, avec la vraie application | `[version]` ; `HTTPS_PORT`, `HTTP_PORT` |

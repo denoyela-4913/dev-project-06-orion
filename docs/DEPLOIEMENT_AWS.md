@@ -35,7 +35,7 @@ session à la suivante par `sessions/derniere.dump`, dans un seau S3 permanent.
 | à la main | `gh workflow run production-aws-stop.yml` (`-f action=stop`, `extend -f hours=48`, `status`) |
 
 **Garde-fous.** Sauvegarde en échec : rien n'est détruit, le workflow échoue à chaque passage. La machine alerte aussi par
-courriel quand elle dépasse son échéance. Une version n'est acceptée que si elle a réussi le staging AWS
+courriel quand elle dépasse son échéance. Une version n'est acceptée que si elle a réussi le staging AWS (EKS)
 (`gh workflow run staging-aws.yml -f to_version=vX.Y.Z`). Aucune règle entrante : l'accès passe par un tunnel.
 
 Depuis un poste (mêmes gestes, après `aws login`) :
@@ -200,9 +200,48 @@ changements de l'image Ubuntu ; une évolution des fichiers Compose ou de l'outi
 environnement (`alias/<nom>-ansible`), créée et détruite avec lui. Après `terraform destroy`, la clé reste 7 jours « en
 attente de suppression », sans être facturée.
 
-## Répéter la mise en production (staging jetable)
+## Répéter la mise en production sur EKS (`staging-aws`)
 
-`scripts/aws/staging_aws.sh` rejoue sur AWS le passage d'une version à la suivante, puis détruit tout :
+La production tourne sur EKS : la répétition qui conditionne `promote` s'y fait aussi. `scripts/aws/staging_eks.sh all` crée
+le cluster jetable `microcrm-eks-staging`, y installe la version avec les empreintes de sa release (comme `promote`), écrit
+une donnée témoin, la sauvegarde, l'efface, la reprend de la sauvegarde, puis détruit tout et contrôle qu'il ne reste ni
+cluster ni volume. Réussie, elle pose le statut `staging-aws` sur le commit de la version : `eks_aws.sh` n'ouvre la
+production qu'avec lui. Une quarantaine de minutes, **facturée** ; en CI, `.github/workflows/staging-aws.yml` après
+l'approbation de l'environnement `staging-aws`, ou à la main :
+
+```bash
+gh workflow run staging-aws.yml -f to_version=vX.Y.Z   # la release la plus récente si la version est omise
+scripts/aws/staging_eks.sh plan                         # depuis un poste : ce que le cluster créerait
+scripts/aws/staging_eks.sh all [vX.Y.Z]                 # depuis un poste : tout le cycle (KEEP=1 pour garder le cluster)
+scripts/aws/staging_eks.sh destroy                      # détruit ce qui resterait
+```
+
+Ce qu'elle prouve, et que seul AWS montre : les droits du rôle de la CI, la création du cluster, des volumes EBS et du réseau
+(`vpc-cni` et ses NetworkPolicy), les images tirées de GHCR par empreinte, la donnée qui survit sur un volume EBS, la
+destruction sans reste. Elle ne refait pas ce que le job `staging` de la CI prouve sur kind : la montée de version et le
+rollback (`rollback.sh` est un `helm rollback` suivi d'une vérification, identique sur kind et sur EKS).
+
+**Mise en place, une fois** (administrateur, `aws login`). Tout porte le nom `microcrm-eks-staging` : cluster, rôles IAM, seaux,
+états Terraform ; rien n'est partagé avec la production ni avec le staging EC2.
+1. Les seaux, voir « Un staging EKS à part » plus haut.
+2. Le rôle de la CI : le module `deploy/terraform/aws-ci` dans son mode « production », sous ce nom et avec son propre état :
+   ```bash
+   cd deploy/terraform/aws-ci
+   sed -e 's/^name .*/name = "microcrm-eks-staging"/' -e 's/^github_environment .*/github_environment = "staging-aws"/' \
+     production.tfvars > eks-staging.tfvars            # ignoré par git, comme production.tfvars
+   terraform apply -state=eks-staging.tfstate -var-file=eks-staging.tfvars
+   terraform output -state=eks-staging.tfstate          # role_arn : à mettre dans le secret AWS_ROLE_ARN de `staging-aws`
+   ```
+3. Le secret d'environnement `AWS_ROLE_ARN` de `staging-aws` reçoit cet `role_arn` (il remplace celui du rôle du staging EC2).
+
+Le job échoue dès « configure-aws-credentials » si le rôle ou le secret est faux, avant toute création. Si le runner disparaît
+en cours de route, l'état est dans S3 : `scripts/aws/staging_eks.sh destroy` depuis un poste détruit ce qui reste.
+
+## Staging EC2 à la main (essais d'ELK)
+
+`scripts/aws/staging_aws.sh` rejoue sur AWS, avec une instance EC2 et Docker Compose, le passage d'une version à la suivante,
+puis détruit tout. **La CI ne le lance plus** (la répétition de la production est sur EKS, plus haut) ; il sert aux essais d'ELK
+sur EC2 (`docs/ELK_AWS.md`) :
 
 ```bash
 aws login
@@ -262,7 +301,8 @@ Mise en place, **une seule fois**, avec des droits d'administration (`aws login`
    `staging-aws`, `plan_role_arn` pour `staging-aws-plan`), et la variable de dépôt `AWS_ROLE_SESSION_SECONDS`. L'ARN est un secret
    pour être masqué dans les journaux (il contient le numéro de compte, et le dépôt est public) ; un secret d'environnement n'est
    donné qu'aux jobs de cet environnement.
-4. Lancer : `gh workflow run staging-aws.yml` (versions facultatives : `-f from_version=… -f to_version=…`).
+4. Lancer : `gh workflow run staging-aws.yml` (version facultative : `-f to_version=…`). Ces rôles `microcrm-staging-ci*` ne
+   servent plus qu'au staging EC2 à la main ; la répétition EKS utilise `microcrm-eks-staging-ci` (plus haut).
 
 **Ce qui garantit l'accès dans le temps.** Aucune expiration à surveiller : le jeton est neuf à chaque lancement et dure
 2 h (`max_session_hours`), pour un cycle de quelques minutes. Ce qui peut casser est une modification du rôle, de sa
@@ -270,21 +310,19 @@ politique de confiance ou du fournisseur, ou un renommage du dépôt ou de l'env
 alors immédiat, à l'étape « configure-aws-credentials », avant toute création. Pour le voir avant un vrai besoin, relancer
 le workflow de temps en temps. Pour le rétablir : `terraform apply` dans `deploy/terraform/aws-ci`.
 
-**Si le job est interrompu** (annulation, délai dépassé), l'étape finale `scripts/aws/staging_aws.sh destroy` détruit ce qui
-resterait, à partir de l'état Terraform resté dans le dossier de travail du job. Si le runner lui-même disparaît, cet état
-est perdu : chercher les ressources étiquetées `Projet=microcrm-staging` (`aws ec2 describe-instances`) et vérifier
-l'alerte de budget. Un cycle réussi se termine par « plus aucune ressource du staging ».
+**Si le job est interrompu** (annulation, délai dépassé), l'étape finale `scripts/aws/staging_eks.sh destroy` détruit ce qui
+resterait, à partir de l'état Terraform gardé dans S3. Un cycle réussi se termine par « plus de cluster ni de volume ».
 
 **Déclenchement.** Le workflow est à part du pipeline normal (`ci.yml`) : il ne le ralentit pas. Il part :
-- **à la main** (bouton « Run workflow » de l'onglet Actions, ou `gh workflow run staging-aws.yml`) : cycle complet ;
-- **à la fusion sur `main` d'un changement de `deploy/**` ou `scripts/aws/**`** : cycle complet, après l'approbation du relecteur de
-  l'environnement `staging-aws` (ressources facturées pendant environ 5 minutes) ;
-- **sur une PR du dépôt qui change l'un de ces dossiers** : `plan` seulement (ne crée rien), avec le rôle en lecture seule, sans
-  approbation. Pas pour les PR de fork : GitHub ne leur donne pas de jeton OIDC.
+- **à la main** (bouton « Run workflow » de l'onglet Actions, ou `gh workflow run staging-aws.yml`) ;
+- **à la fusion sur `main` d'un changement de `deploy/**` ou `scripts/aws/**`**, après l'approbation du relecteur de
+  l'environnement `staging-aws` (ressources facturées pendant une quarantaine de minutes). Sans version donnée, il valide la
+  release la plus récente à ce moment-là, qui peut ne pas être celle du push : lancer alors à la main avec `to_version`.
 
-Rien ne part pour un changement hors de ces deux dossiers.
+Pas de PR : un `plan` EKS écrit un verrou dans le seau d'état, ce qu'un rôle en lecture seule ne peut pas faire. Rien ne part pour
+un changement hors de ces deux dossiers.
 
-**Droits : deux rôles.** Le code d'une PR s'exécute avec le rôle de son job : celui des PR ne peut donc presque rien.
+**Droits des rôles du staging EC2** (à la main ; la répétition EKS a ceux de la production, limités à `microcrm-eks-staging`).
 - `microcrm-staging-ci-plan` (PR) : lit les zones de disponibilité et l'image Ubuntu publique, rien d'autre. Aucune
   écriture, aucun accès au compartiment, aux instances ni à Session Manager. Session d'1 h.
 - `microcrm-staging-ci` (cycle complet) : en IAM, seulement le rôle et le profil `microcrm-staging-instance`, dont les droits
