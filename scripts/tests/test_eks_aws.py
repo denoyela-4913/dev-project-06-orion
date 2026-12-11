@@ -57,6 +57,27 @@ class EksAwsTest(unittest.TestCase):
         for word in absent:
             self.assertNotIn(word, result.stdout)
 
+    def credentials(self, **environment):
+        """La vraie fonction `credentials`, deux fois de suite comme dans une session, puis ce que Terraform verrait."""
+        env = {key: value for key, value in os.environ.items() if not key.startswith("AWS_") and key != "GITHUB_ACTIONS"}
+        code = (f'. "{SCRIPT}"\naws() {{ :; }}\ncredentials; credentials\n'
+                'echo "profil=${AWS_PROFILE:-} cle=${AWS_ACCESS_KEY_ID:-}"; cat "${AWS_CONFIG_FILE:-/dev/null}"')
+        result = subprocess.run(["bash", "-c", code], env={**env, **environment}, capture_output=True, text=True,
+                                check=False, timeout=30)
+        self.assert_ok(result)
+        return result.stdout
+
+    def test_hors_ci_les_identifiants_se_renouvellent_pendant_les_longues_operations(self):
+        # Ceux d'`aws login` durent 15 minutes, moins que la création d'un cluster (essai du 11/12/2026).
+        output = self.credentials(AWS_PROFILE="essai", AWS_CONFIG_FILE="/chemin/config", AWS_ACCESS_KEY_ID="perimee")
+        self.assertIn("profil=orion-session cle=\n", output)
+        self.assertIn('credential_process = env AWS_CONFIG_FILE="/chemin/config" aws configure export-credentials '
+                      "--profile essai --format process", output)
+
+    def test_dans_la_ci_les_identifiants_du_workflow_sont_gardes(self):
+        output = self.credentials(GITHUB_ACTIONS="true", AWS_ACCESS_KEY_ID="ci")
+        self.assertIn("profil= cle=ci\n", output)
+
     def test_premiere_ouverture_cluster_application_restauration_puis_echeance(self):
         result = self.run_code("CLUSTER=; DEADLINE=; cmd_start v1.2.3")
         self.assert_ok(result)
