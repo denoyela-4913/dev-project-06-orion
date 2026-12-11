@@ -121,7 +121,7 @@ nœud ; cette variante est essayée chaque semaine, kind à chaque PR.
 | staging | CI (cluster kind jetable) ; sur le poste : kind, ou Compose | `scripts/local/deploy.sh staging` |
 | production | AWS, le temps d'une session (24 h par défaut) | passage en « release » ; [`docs/DEPLOIEMENT_AWS.md`](./docs/DEPLOIEMENT_AWS.md) |
 
-Le cluster du poste sert quand le chart ou le Terraform change, et pour répéter une mise à niveau ou un retour arrière.
+Le cluster du poste sert quand le chart ou le Terraform change, et pour répéter une mise à niveau ou un rollback.
 
 ## Référence des scripts
 
@@ -132,7 +132,7 @@ Un dossier par famille ; à la racine de `scripts/` restent les deux points d'en
 | `ci_local.sh`, `compose.sh` | points d'entrée : rejouer la CI, piloter les environnements Compose |
 | `ci/` | un script par job de la CI |
 | `dev/` | lancement local, dépendances, bout en bout |
-| `deploy/` | déploiement, retour arrière, sauvegarde, contrôles d'après déploiement |
+| `deploy/` | déploiement, rollback, sauvegarde, contrôles d'après déploiement |
 | `release/` | images, version, scan de sécurité, clichés qualité |
 | `qualite/` | ShellCheck, seuils de couverture, lancement des tests |
 | `aws/` | staging, production et ELK sur AWS |
@@ -168,7 +168,7 @@ seul dossier, et va dans `lib/` s'il est partagé.
 | `dev/deps.sh` | dépendances : installation verrouillée, verrous, retards | `install\|lock\|outdated [front\|back\|all]` |
 | `qualite/lint_scripts.sh` | ShellCheck (image épinglée) | aucun |
 | `deploy/check_parity.sh` | staging identique à la production | aucun |
-| `deploy/deploy.sh` | déployer une version : sauvegarde, Helm, test, retour arrière | `<env> <version> [options helm]` |
+| `deploy/deploy.sh` | déployer une version : sauvegarde, Helm, test, rollback | `<env> <version> [options helm]` |
 | `deploy/deploy_demo.sh` | démonstration CD avec Terraform | `<version> [préfixe]` ; `KUBE_CONTEXT` |
 | `elk/elk.sh` | pile ELK : démarrer, arrêter, état, journaux ([`deploy/elk/README.md`](./deploy/elk/README.md)) | `start\|stop\|destroy\|status\|logs\|init\|sign-agent\|dora [--index]` |
 | `elk/elk_check.py` | essais et mesures de la pile ELK en marche, dev ou staging ; arrête puis relance Logstash | `<URL du front>` ; `APP_PROJECT` |
@@ -186,7 +186,7 @@ seul dossier, et va dans `lib/` s'il est partagé.
 | `essais/check_logs.sh` | journaux d'une application Compose : JSON, visites et erreurs avec adresse IP, aucune adresse électronique | `<URL> <commande compose…>` |
 | `essais/check_proxy.sh` | derrière un proxy de confiance, le journal donne l'adresse vue par ce proxy | `<URL> <commande compose…>` |
 | `deploy/verify_deployment.sh`, `deploy/smoke_test.sh` | test de déploiement | `<espace de noms>` ; `<URL>` |
-| `deploy/rollback.sh` | retour arrière puis vérification | `<espace> [release] [révision]` |
+| `deploy/rollback.sh` | rollback puis vérification | `<espace> [release] [révision]` |
 | `deploy/backup.sh`, `deploy/restore.sh` | sauvegarde, restauration (`lib_volume.sh`) | `<espace>` ; `<archive> <espace>`, `CONFIRM=oui` |
 | `essais/essai_reprise.sh` | essayer backup + restore et rollback (environnement de test) | `<env> <version> [options helm]` |
 | `release/trivy.sh` | scan de sécurité | `repo` ou `image <nom>…` |
@@ -259,7 +259,7 @@ exécute réellement chaque lundi à 04 h 30 UTC, sans rien publier. Même règl
 | `dev-app` | `app.sh` en dev et staging, données de staging conservées | Docker ; ports 4280, 4281, 4443, 8080 libres |
 | `dev-run` | `run_back.sh`, `run_front.sh`, `run_all.sh` | Docker ; ports 4280, 8080, 14280, 14443, 15000, 15001, 18081 libres |
 | `dev-elk` | `elk.sh` : relance, 17 essais, collecte DORA, tableaux de bord dans un navigateur | Docker, `gh` ; ports 4281, 4443, 5601, 9200 libres (staging) ; environ 5 Gio de mémoire |
-| `dev-cluster` | `local/cluster.sh` et `local/deploy.sh` sur minikube, retour arrière compris | minikube, Terraform ; pas de cluster `orion` |
+| `dev-cluster` | `local/cluster.sh` et `local/deploy.sh` sur minikube, rollback compris | minikube, Terraform ; pas de cluster `orion` |
 
 ```shell
 scripts/ci_local.sh dev-deps dev-app dev-run     # hors de `all` ; ajouter dev-cluster avec minikube

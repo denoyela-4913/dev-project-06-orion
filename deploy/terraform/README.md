@@ -33,7 +33,7 @@ scripts/local/deploy.sh staging
 ```
 
 Si les pods de la nouvelle version ne deviennent pas prêts, Helm revient à la révision précédente
-(`atomic = true`) et `apply` échoue. Après un retour arrière fait à la main (`scripts/deploy/rollback.sh`), l'état
+(`atomic = true`) et `apply` échoue. Après un rollback fait à la main (`scripts/deploy/rollback.sh`), l'état
 Terraform décrit encore l'ancienne demande : le prochain `apply` réappliquera la version configurée.
 
 ## Vérifications

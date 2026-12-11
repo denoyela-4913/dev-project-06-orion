@@ -158,11 +158,11 @@ si ce test échoue. Il ne dépend pas de la CI : c'est la **livraison manuelle (
 | Script | Rôle |
 |---|---|
 | `scripts/deploy/verify_deployment.sh <espace>` | test de déploiement d'une release installée |
-| `scripts/deploy/rollback.sh <espace> [release] [révision]` | retour arrière puis vérification |
+| `scripts/deploy/rollback.sh <espace> [release] [révision]` | rollback puis vérification |
 | `scripts/deploy/backup.sh <espace> [release]` | PostgreSQL : `pg_dump` (fichier `.dump` dans `backups/`, **sans coupure**) ; volume HSQLDB (installation sans base séparée) : copie à froid, coupure d'environ une minute |
 | `CONFIRM=oui scripts/deploy/restore.sh <sauvegarde> <espace>` | **remplace** les données (`pg_restore --clean`, back arrêté le temps de la restauration) |
 
-Un retour arrière ne touche pas aux données : si une version a modifié le schéma, restaurer la sauvegarde. Les
+Un rollback ne touche pas aux données : si une version a modifié le schéma, restaurer la sauvegarde. Les
 sauvegardes contiennent des données personnelles : elles sont créées lisibles par leur seul propriétaire,
 ignorées par git, et restent sur la machine qui les lance (stockage distant et planification : backlog).
 
@@ -170,9 +170,9 @@ ignorées par git, et restent sur la machine qui les lance (stockage distant et 
 
 Installation puis mise à jour avec sauvegarde ; restauration (les données reviennent à l'état sauvegardé) ; version
 dont l'image n'existe pas (annulée par Helm, service et données intacts) ; version qui démarre mais échoue au test
-(retour arrière automatique puis vérification). Ces essais utilisaient Helm 3.22 ; la CI utilise Helm 4.
+(rollback automatique puis vérification). Ces essais utilisaient Helm 3.22 ; la CI utilise Helm 4.
 
-### Retour arrière de la production entre deux versions publiées (27/11/2026)
+### Rollback de la production entre deux versions publiées (27/11/2026)
 
 Essai sur un cluster kind jetable d'un runner GitHub (Helm 4.3.2, run `46061833182`, workflow temporaire non
 fusionné), avec les valeurs de production :
@@ -184,8 +184,8 @@ fusionné), avec les valeurs de production :
 | `essai_reprise.sh production` : restauration, version qui ne démarre pas, version qui échoue au test | réussis, `0.2.4` en place à la fin |
 | `deploy_demo.sh` (la méthode de `promote.yml`) sur cette production installée | **échec** : `namespaces "microcrm-production" already exists` |
 
-Aucune des deux versions ne modifie le schéma de la base : un retour arrière après un changement de schéma n'a pas
-été essayé. Le retour arrière du **staging** est éprouvé à chaque run avec staging (`essai_reprise.sh`).
+Aucune des deux versions ne modifie le schéma de la base : un rollback après un changement de schéma n'a pas
+été essayé. Le rollback du **staging** est éprouvé à chaque run avec staging (`essai_reprise.sh`).
 
 ## 5. Terraform
 
@@ -201,7 +201,7 @@ sur EKS). `scripts/local/cluster.sh up` le crée, sur le poste comme dans les wo
 | Ce que le cluster du poste permet d'éprouver | Ce qu'il ne montre pas (staging EKS) |
 |---|---|
 | chart, modules Terraform, quota, sécurité des pods | droits IAM |
-| mise à niveau, retour arrière, sauvegarde et restauration | volumes EBS |
+| mise à niveau, rollback, sauvegarde et restauration | volumes EBS |
 | NetworkPolicy de la base | réseau d'AWS (autre CNI) |
 | plusieurs instances, perte d'un pod | reprise depuis S3, ELK dans le réseau AWS |
 
@@ -253,7 +253,7 @@ Les étiquettes `candidate-*` restent sur GHCR, publiques comme les versions : l
 Pour connaître la prochaine version sans rien publier : `python3 scripts/release/release.py` (écrit `release-notes.md`,
 ignoré par git).
 
-### Montées de version et retours arrière sur une production conservée (03/12/2026)
+### Montées de version et rollbacks sur une production conservée (03/12/2026)
 
 Production installée sur **minikube** (`microcrm-production` : 2 back, 2 front, PostgreSQL), images désignées par leur
 empreinte. À chaque étape : empreintes en service et donnée témoin vérifiées.
@@ -262,12 +262,12 @@ empreinte. À chaque étape : empreintes en service et donnée témoin vérifié
 |---|---|
 | installation de `0.9.0` (Terraform), donnée témoin écrite | réussie |
 | montées en `0.10.0`, puis `0.11.0` (`deploy.sh`) | sauvegarde, mise à jour, test réussis |
-| **retour arrière 1**, à la main (`rollback.sh`), vers `0.10.0` | réussi en 26 s, vérification comprise |
+| **rollback 1**, à la main (`rollback.sh`), vers `0.10.0` | réussi en 26 s, vérification comprise |
 | montées en `0.11.0`, `0.12.0`, `0.12.1` | réussies |
-| **retour arrière 2**, automatique : image du back inexistante | version refusée après 125 s (sauvegarde et attente comprises), `0.12.1` conservée |
+| **rollback 2**, automatique : image du back inexistante | version refusée après 125 s (sauvegarde et attente comprises), `0.12.1` conservée |
 | montée en `0.12.2` | réussie |
 
-Les deux versions échangées ont le même schéma de base : un retour arrière après un changement de schéma reste non
+Les deux versions échangées ont le même schéma de base : un rollback après un changement de schéma reste non
 essayé. La disponibilité pendant les mises à jour n'a pas été mesurée dans cet essai. L'état Terraform de cette
 installation décrit toujours `0.9.0` : un `terraform apply` sans nouvelles valeurs reviendrait à cette version.
 
@@ -281,7 +281,7 @@ et lance `scripts/deploy/deploy_demo.sh` (par `scripts/ci/staging.sh`) : pour ch
 environnement, `terraform apply`, contrôle que les pods désignent les empreintes attendues quand elles sont fournies,
 test de déploiement par port-forward, puis `terraform destroy`.
 Sur staging, `scripts/essais/essai_reprise.sh` éprouve en plus la sauvegarde et la restauration, l'annulation d'une version
-qui ne démarre pas, le retour arrière d'une version qui échoue au test et `rollback.sh` lancé à la main ;
+qui ne démarre pas, le rollback d'une version qui échoue au test et `rollback.sh` lancé à la main ;
 `essai_reseau.sh` vérifie que le front ne joint pas la base. Sur une PR, les images du run sont
 chargées dans le cluster : **le déploiement par empreinte ne s'exécute que sur `main`**.
 
@@ -328,5 +328,5 @@ Enchaînement des jobs et workflows : [`CI.md`](CI.md). Rejouer un job sur un po
   Une seule instance de
   PostgreSQL reste un point de panne unique. **Deux instances du back** (et du front) en staging et production: mise à jour
   `RollingUpdate` sans coupure (`maxUnavailable: 0`), PodDisruptionBudget, arrêt en douceur, garde-fou du chart sur les
-  connexions ((instances + 1) × pool ≤ `max_connections`). Pas d'autoscaling (HPA) avant les tests de charge. Essayé sur minikube le 02/12 (sauvegarde, restauration, annulation, retour arrière).
+  connexions ((instances + 1) × pool ≤ `max_connections`). Pas d'autoscaling (HPA) avant les tests de charge. Essayé sur minikube le 02/12 (sauvegarde, restauration, annulation, rollback).
 - L'API n'a pas d'authentification (backlog) : ne pas l'exposer sur Internet en l'état.

@@ -7,7 +7,7 @@
 # l'application (et ses volumes), puis le cluster. Échéance, contrôles et empreintes sont ceux de production_aws.sh.
 # Usage (depuis la racine du dépôt, après `aws login`) :
 #   scripts/aws/eks_aws.sh <plan|start [version]|stop [--sans-sauvegarde]|expire|abandon|extend <heures>|status>
-# Le cluster est FACTURÉ tant que `stop` n'a pas réussi. Retour arrière à la main, session ouverte :
+# Le cluster est FACTURÉ tant que `stop` n'a pas réussi. Rollback à la main, session ouverte :
 #   aws eks update-kubeconfig --region eu-north-1 --name microcrm && scripts/deploy/rollback.sh microcrm-production
 # Paramètres: EKS_ENV (production par défaut, ou staging) ; PRODUCTION_DUREE_HEURES (défaut 8, de 1 à 168) ;
 # EKS_ADMIN_ARN (administrateur à inscrire quand c'est la CI qui crée le cluster) ; SKIP_STAGING_CHECK=1 ; AWS_PROFILE.
@@ -206,7 +206,7 @@ cmd_start() {
   repository=$(repository_name)
   existing=$(cluster)
   if [[ -n "$existing" && -n "$(deadline)" ]]; then
-    log "session déjà ouverte : sauvegarde, puis mise à niveau avec retour arrière"
+    log "session déjà ouverte : sauvegarde, puis mise à niveau avec rollback"
     connect
     save_session
     upgrade_app "$app_version" "$app_front" "$app_back"

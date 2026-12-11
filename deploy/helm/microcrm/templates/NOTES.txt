@@ -5,4 +5,4 @@ Accès sans ingress :
   puis http://localhost:8080
 
 Test de déploiement : scripts/deploy/smoke_test.sh http://localhost:8080
-Retour arrière      : helm -n {{ .Release.Namespace }} rollback {{ .Release.Name }}
+Rollback            : helm -n {{ .Release.Namespace }} rollback {{ .Release.Name }}
