@@ -151,6 +151,13 @@ done
 terraform -chdir=deploy/terraform/aws-production-base test
 end
 
+# Production sur EKS : le cluster, à état S3 (`-backend=false` : rien n'est lu chez AWS).
+title "Terraform AWS EKS : validation et tests (fournisseur simulé)"
+terraform -chdir=deploy/terraform/aws-eks init -backend=false -input=false -lockfile=readonly
+terraform -chdir=deploy/terraform/aws-eks validate
+terraform -chdir=deploy/terraform/aws-eks test
+end
+
 title "Terraform AWS-CI (rôle OIDC de la CI) : validation et tests (fournisseur simulé)"
 terraform -chdir=deploy/terraform/aws-ci init -backend=false -input=false -lockfile=readonly
 terraform -chdir=deploy/terraform/aws-ci validate
