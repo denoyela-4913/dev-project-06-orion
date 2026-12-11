@@ -384,10 +384,9 @@ jobs:
 
   # --- Stage "staging" --------------------------------------------------------
   # Déploiement de dev puis de staging avec Terraform et le chart Helm sur un cluster kind créé dans le runner,
-  # test de santé HTTP de chacun, puis épreuve des secours sur staging (sauvegarde et restauration, annulation
-  # d'une version qui ne démarre pas, retour arrière d'une version qui échoue au test). Le staging est identique à
-  # la production (scripts/deploy/check_parity.sh). Le cluster est jetable : aucun hébergement permanent n'est choisi
-  #. C'est la validation exigée avant la release.
+  # smoke test de chacun, puis sur staging backup + restore, rollback, réplicas et réseau (scénario détaillé en tête
+  # de scripts/ci/staging.sh). Le staging est identique à la production (scripts/deploy/check_parity.sh). Le cluster
+  # est jetable : aucun hébergement permanent n'est choisi. C'est la validation exigée avant la release.
   # Quand une version est prévue (`main`), le cluster lit les images candidates sur GHCR par leur empreinte : ce
   # sont celles que la release désignera et que la production déploiera. Sinon (PR, ou `main` sans nouvelle
   # version), les images du run sont chargées telles quelles dans le cluster.

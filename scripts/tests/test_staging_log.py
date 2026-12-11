@@ -99,3 +99,34 @@ class DeployStepTests(StagingTreeCase):
         result = self.deploy(RECOVERY="0")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(groups(result.stdout), DEPLOY[:3] + DEPLOY[-1:])
+
+
+PREPARE = "Préparer : cluster, espaces de noms, images"
+
+
+class StagingJobTests(StagingTreeCase):
+    def job(self):
+        return self.run_tree("ci/staging.sh", GITHUB_ACTIONS="true", GITHUB_SHA="a" * 40)
+
+    def test_the_log_follows_the_scenario_of_the_header(self):
+        result = self.job()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(groups(result.stdout), [PREPARE, *DEPLOY])
+        header = (self.tree / "scripts/ci/staging.sh").read_text().split("set -euo pipefail")[0]
+        for name in groups(result.stdout):
+            self.assertIn(name, header)
+
+    def test_a_failed_step_is_closed_before_the_cluster_state(self):
+        self.fake_tree_script("essais/essai_replicas.sh", "exit 1")
+        result = self.job()
+        self.assertNotEqual(result.returncode, 0)
+        before, state = result.stdout.split("--- État du cluster après l'échec")
+        self.assertEqual(before.count("::group::"), before.count("::endgroup::"))
+        self.assertNotIn("::group::", state)
+
+    def test_a_failed_preparation_closes_its_group_without_the_cluster_state(self):
+        self.fake("kubectl", 'if [ "$1 $2" = "config current-context" ]; then echo kind-orion; fi')
+        result = self.job()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stdout.count("::endgroup::"), 1)
+        self.assertNotIn("État du cluster", result.stdout)
