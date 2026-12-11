@@ -1,33 +1,35 @@
 # Terraform
 
-Déploie MicroCRM sur un cluster Kubernetes existant. Terraform ne crée pas le cluster ni de ressource payante :
-aucun hébergement n'est choisi.
+Deux sortes de dossiers pour Kubernetes : des **modules**, jamais appliqués seuls, et les **dossiers qu'on applique**
+(`stacks/`), qui ne font qu'assembler des modules. Un environnement n'est pas un dossier recopié : c'est un fichier de
+valeurs. Son nom finit par `.public.tfvars` : il est publié avec le dépôt, aucune donnée privée n'y a sa place.
 
 ```
 deploy/terraform/
-├── modules/
-│   ├── platform/     espace de noms (niveau « restricted »), quota, valeurs par défaut des conteneurs ; tests/
-│   └── microcrm/     release Helm du chart deploy/helm/microcrm
-└── environments/
-    ├── dev/          versions.tf, providers.tf, variables.tf, main.tf, outputs.tf, terraform.tfvars.example
-    ├── staging/
-    └── production/
+├── modules/kubernetes/       communs au poste, à la CI et à EKS
+│   ├── application/          platform + database + release : une installation de MicroCRM
+│   ├── platform/             namespace.tf, quota.tf, limit_range.tf
+│   ├── database/             password.tf, service.tf, statefulset.tf, network_policy.tf
+│   └── release/              helm_release.tf (le chart deploy/helm/microcrm)
+└── stacks/
+    ├── local/application/    kind ou minikube ; envs/{dev,staging}.public.tfvars
+    └── aws/eks-application/  EKS ; storage_class.tf ; envs/{staging,production}.public.tfvars
 ```
 
-Chaque environnement a son dossier, donc **son propre état** : une erreur en dev ne peut pas modifier la
-production. `dev` a son propre quota et ses réglages. **`staging` est identique à `production`** (même quota, même
-`values-prodlike.yaml` du chart) : seules diffèrent les valeurs propres à une installation (origine publique,
-domaine, Secret TLS). `scripts/deploy/check_parity.sh` le vérifie en CI.
+Chaque dossier suit la même découpe : `versions.tf`, `backend.tf`, `providers.tf`, `variables.tf`, `outputs.tf`, puis un
+fichier par sujet. Un `main.tf` n'appelle que des modules (`scripts/tests/test_terraform_structure.py`). Le cluster EKS
+([`aws-eks/`](aws-eks)) et le reste d'AWS gardent pour l'instant leurs dossiers.
+
+**`staging` est identique à `production`** : leurs fichiers de valeurs ne contiennent que le nom de l'environnement
+(`scripts/deploy/check_parity.sh`, vérifié en CI). `dev` n'a ni base séparée ni le même quota.
 
 ## Utilisation
 
+Sur le poste, par les scripts, qui associent toujours un environnement à son fichier d'état :
+
 ```bash
-cd deploy/terraform/environments/staging
-cp terraform.tfvars.example terraform.tfvars     # puis l'adapter
-terraform init
-terraform plan
-terraform apply
-../../../../scripts/deploy/verify_deployment.sh "$(terraform output -raw namespace)"
+scripts/local/cluster.sh up
+scripts/local/deploy.sh staging
 ```
 
 Si les pods de la nouvelle version ne deviennent pas prêts, Helm revient à la révision précédente
@@ -37,9 +39,7 @@ Terraform décrit encore l'ancienne demande : le prochain `apply` réappliquera 
 ## Vérifications
 
 ```bash
-terraform fmt -check -recursive deploy/terraform
-(cd deploy/terraform/environments/staging && terraform init -backend=false && terraform validate)
-(cd deploy/terraform/modules/platform && terraform init && terraform test)    # fournisseur simulé
+scripts/ci/infra-check.sh     # mise en forme, validation et tests de tous les dossiers (fournisseurs simulés)
 ```
 
 La CI les lance dans le job `infra-check`. Les versions des fournisseurs sont figées par les fichiers
@@ -48,7 +48,8 @@ mineure (1.17).
 
 ## État
 
-L'état est **local** (`backend "local"`). Il convient à un seul poste ou à un cluster jetable de CI. Pour un
+Sur le poste et en CI, l'état est **local**, un fichier par cluster et par environnement : il disparaît avec le
+cluster (`scripts/local/cluster.sh down`). EKS garde le sien dans S3. Pour un
 vrai environnement partagé, il faut un état distant, chiffré et verrouillé : décision liée à l'hébergement
 (backlog). L'état peut contenir des valeurs sensibles : il est ignoré par git.
 

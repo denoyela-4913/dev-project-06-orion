@@ -23,8 +23,7 @@ __pycache__/
 /e2e/playwright-report
 
 # Verrou créé par `terraform test` dans le module (les verrous suivis sont ceux des environnements)
-deploy/terraform/modules/platform/.terraform.lock.hcl
-deploy/terraform/modules/database/.terraform.lock.hcl
+deploy/terraform/modules/kubernetes/*/.terraform.lock.hcl
 
 # Produits des jobs de tests, extraits des étapes de compilation (scripts/qualite/ci_test.sh)
 /artifacts
@@ -37,3 +36,6 @@ deploy/compose/secrets/
 
 # Rapports d'état d'ELK récupérés par deploy/ansible/elk_rapport.yml
 /rapports-elk/
+
+# État Terraform du cluster du poste (scripts/local/deploy.sh) : contient le mot de passe de la base.
+deploy/terraform/stacks/local/application/state/
