@@ -1,6 +1,23 @@
 #!/usr/bin/env bash
 # But: job `infra-check` de la CI. Chart Helm, parité staging et production, scripts et Terraform, sans cluster : ce
 # qui servira au déploiement doit se construire pour les trois environnements.
+# Scénario : les étapes, aux noms des groupes du journal, dans l'ordre. Un échec arrête le job.
+#    1. Chart Helm, pour les trois environnements
+#    2. Staging identique à la production, hors valeurs d'installation
+#    3. Le chart exige une base séparée en staging et en production seulement
+#    4. Le chart désigne les images par leur empreinte
+#    5. Le chart refuse plusieurs instances du back sans base séparée, et trop de connexions avec elle
+#    6. ShellCheck des scripts
+#    7. Pile ELK : fichier Compose valide
+#    8. Ansible : syntaxe des playbooks et ansible-lint (environnement Python jetable)
+#    9. Terraform : mise en forme
+#   10. Terraform poste et CI : validation et tests (fournisseurs simulés)
+#   11. Terraform AWS : validation et tests (fournisseur simulé, sans compte ni ressource)
+#   12. Terraform AWS EKS : validation et tests (fournisseur simulé)
+#   13. Terraform AWS-CI (rôle OIDC de la CI) : validation et tests (fournisseur simulé)
+#   14. Terraform ELK : validation et tests (fournisseur simulé)
+#   15. Terraform : tests du module $module (fournisseurs simulés, sans cluster)
+#       (une étape par module : platform, database, application)
 # Usage: scripts/ci/infra-check.sh     ou  scripts/ci_local.sh infra-check       (Docker, Helm et Terraform requis)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
