@@ -98,7 +98,7 @@ scripts/local/cluster.sh down
 
 `dev` à la place de `staging` : une instance, sans base séparée. Le staging est identique à la production, hors ce qui
 est propre à AWS (cluster, volumes, état). Avant une mise à niveau, ses données sont sauvegardées dans `backups/` ; sans
-sauvegarde écrite, rien n'est modifié. Autres secours : `scripts/deploy/backup.sh microcrm-staging`,
+sauvegarde écrite, rien n'est modifié. Backup et restore à la main : `scripts/deploy/backup.sh microcrm-staging`,
 `CONFIRM=oui scripts/deploy/restore.sh <sauvegarde> microcrm-staging`.
 
 Si Helm, kind ou Terraform n'a pas la version écrite dans `ci.yml`, les scripts le signalent sans s'arrêter : on peut
@@ -108,7 +108,7 @@ ainsi essayer une nouvelle version sur le poste avant de la passer dans la CI.
 `scripts/local/cluster.sh up minikube`, puis `LOCAL_CLUSTER=minikube scripts/local/deploy.sh staging`. Il n'a qu'un
 nœud ; cette variante est essayée chaque semaine, kind à chaque PR.
 
-**Comme la CI** (dev puis staging créés, vérifiés et détruits, secours compris), sur un cluster sans ces espaces de noms :
+**Comme la CI** (dev puis staging créés, vérifiés et détruits, essais de staging compris), sur un cluster sans ces espaces de noms :
 `scripts/ci_local.sh test-front test-back images staging` (ou `images staging` : le Dockerfile compile). Détails :
 [`docs/DEPLOIEMENT.md`](./docs/DEPLOIEMENT.md).
 
@@ -188,7 +188,7 @@ seul dossier, et va dans `lib/` s'il est partagé.
 | `deploy/verify_deployment.sh`, `deploy/smoke_test.sh` | test de déploiement | `<espace de noms>` ; `<URL>` |
 | `deploy/rollback.sh` | retour arrière puis vérification | `<espace> [release] [révision]` |
 | `deploy/backup.sh`, `deploy/restore.sh` | sauvegarde, restauration (`lib_volume.sh`) | `<espace>` ; `<archive> <espace>`, `CONFIRM=oui` |
-| `essais/essai_reprise.sh` | éprouver les secours (environnement de test) | `<env> <version> [options helm]` |
+| `essais/essai_reprise.sh` | essayer backup + restore et rollback (environnement de test) | `<env> <version> [options helm]` |
 | `release/trivy.sh` | scan de sécurité | `repo` ou `image <nom>…` |
 | `dev/e2e.sh` | tests de bout en bout (Playwright) | `[URL]` |
 | `release/candidate_images.sh`, `release/publish_images.sh` | livraison sur GHCR | voir l'en-tête |
@@ -225,7 +225,7 @@ et `scripts/ci_local.sh compose-test` lance le même.
 | `compose-test` | déploiement et journaux (sans adresse électronique) des trois environnements | `images` | Docker, openssl |
 | `e2e` | parcours dans un navigateur | `images` | Docker |
 | `scan` | Trivy sur le dépôt et les images | `images` | Docker |
-| `staging` | dev et staging avec Terraform, secours compris | `images` ; `local/cluster.sh up` | Docker, Helm, Terraform, kubectl, kind, Python 3 |
+| `staging` | dev et staging avec Terraform, essais de staging compris | `images` ; `local/cluster.sh up` | Docker, Helm, Terraform, kubectl, kind, Python 3 |
 
 `sonar-*`, `candidate`, `release` et `notify` dépendent de GitHub et ne se rejouent pas. Les contrôles s'écrivent
 dans les scripts, pas dans `ci.yml`, qui ne décrit que les déclencheurs, les outils, les artefacts et les droits.

@@ -153,7 +153,7 @@ scripts/deploy/deploy.sh staging 0.1.0 --set images.repositoryPrefix=ghcr.io/<pr
 
 `deploy.sh` enchaîne : sauvegarde des données (si une version tourne avec un volume), `helm upgrade --install`
 (annulé par Helm si les pods ne deviennent pas prêts), test de déploiement par port-forward, et `helm rollback`
-si ce test échoue. Il ne dépend pas de la CI : c'est la **livraison manuelle de secours**.
+si ce test échoue. Il ne dépend pas de la CI : c'est la **livraison manuelle (fallback)**.
 
 | Script | Rôle |
 |---|---|
@@ -285,8 +285,8 @@ qui ne démarre pas, le retour arrière d'une version qui échoue au test et `ro
 `essai_reseau.sh` vérifie que le front ne joint pas la base. Sur une PR, les images du run sont
 chargées dans le cluster : **le déploiement par empreinte ne s'exécute que sur `main`**.
 
-**Ce que cela prouve, et ses limites** : le chart, le code Terraform, les images et les procédures de secours
-fonctionnent sur un vrai cluster Kubernetes. Mais ce cluster est **jetable**. La production, elle, est une session
+**Ce que cela prouve, et ses limites** : le chart, le code Terraform, les images et les procédures de backup, restore
+et rollback fonctionnent sur un vrai cluster Kubernetes. Mais ce cluster est **jetable**. La production, elle, est une session
 éphémère sur AWS (instance EC2, ou cluster EKS à la demande) : [`DEPLOIEMENT_AWS.md`](DEPLOIEMENT_AWS.md). Il n'y a ni
 domaine ni certificat public.
 
@@ -304,14 +304,14 @@ Le job `notify` écrit le résultat dans le résumé du run. Sur `main`, il ajou
 prévient les personnes abonnées) et appelle le webhook du secret `NOTIFY_WEBHOOK_URL` s'il existe (format
 `{"text": …}`). Un workflow en échec déclenche en plus la notification habituelle de GitHub.
 
-### Livraison manuelle de secours
+### Fallback : livraison manuelle
 
-**Limite** : avec *publish*, ce secours reconstruit les images et les publie **avant** tout déploiement, sans release
+**Limite** : avec *publish*, ce fallback reconstruit les images et les publie **avant** tout déploiement, sans release
 ni `images-digests.env`. Il ne respecte pas la règle « staging d'abord » et ne passe pas par `promote.yml`.
 
 | Situation | Que faire |
 |---|---|
-| L'automatisation n'a pas livré, GitHub Actions fonctionne | onglet *Actions*, workflow **Livraison manuelle de secours** : version `X.Y.Z`, cocher *publish* pour construire, scanner et publier |
+| L'automatisation n'a pas livré, GitHub Actions fonctionne | onglet *Actions*, workflow **Fallback : livraison manuelle** : version `X.Y.Z`, cocher *publish* pour construire, scanner et publier |
 | GitHub Actions est indisponible | depuis un poste : `scripts/release/build_images.sh`, `scripts/release/trivy.sh image …`, `docker login ghcr.io`, `scripts/release/publish_images.sh ghcr.io/<propriétaire>/<dépôt>/ X.Y.Z`, puis `scripts/deploy/deploy.sh <env> X.Y.Z --set images.repositoryPrefix=…` |
 
 ## 8. Dans la CI

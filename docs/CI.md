@@ -52,4 +52,4 @@ La CI ne se déclenche pas quand seule la documentation change (`**.md`, `docs/`
 | Scan de sécurité (`security-scan.yml`) | le lundi, ou à la main | rescanne `main` | `scripts/release/trivy.sh repo && scripts/release/build_images.sh && scripts/release/trivy.sh image microcrm-front:ci microcrm-back:ci` |
 | Passage en production (`promote.yml`) | une pré-version devient « release » | ouvre une session de la production AWS éphémère avec ses images | `scripts/aws/production_aws.sh start <version>` (**facturé**). [Détail](DEPLOIEMENT_AWS.md) |
 | Arrêt de la production AWS (`production-aws-stop.yml`) | toutes les heures (si l'échéance est passée), ou à la main | sauvegarde la base, puis détruit la machine | `scripts/aws/production_aws.sh stop` |
-| Livraison manuelle de secours (`manual-delivery.yml`) | à la main | publie et déploie une version | [`DEPLOIEMENT.md`](DEPLOIEMENT.md), « Livraison manuelle de secours » |
+| Fallback : livraison manuelle (`manual-delivery.yml`) | à la main | publie et déploie une version | [`DEPLOIEMENT.md`](DEPLOIEMENT.md), « Fallback : livraison manuelle » |
