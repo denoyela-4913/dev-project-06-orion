@@ -1,6 +1,7 @@
 # Exceptions du scan Trivy (scripts/release/trivy.sh repo) : module AWS (deploy/terraform/aws), accordées par l'utilisateur le
 # 02/12/2026, et ELK sur AWS (deploy/terraform/elk), accordées le 08/12/2026, et ce qui est gardé de la production AWS
-# (deploy/terraform/aws-production-base), accordées le 10/12/2026. Chacune est un choix justifié ci-dessous, à relire avant une vraie production.
+# (deploy/terraform/aws-production-base), accordées le 10/12/2026, et le cluster EKS de la production (deploy/terraform/aws-eks), accordées le 11/12/2026.
+# Chacune est un choix justifié ci-dessous, à relire avant une vraie production.
 # Rien d'autre n'est ignoré.
 misconfigurations:
   - id: AWS-0104
@@ -44,3 +45,24 @@ misconfigurations:
     statement: >-
       Même rubrique d'alertes que celle du module AWS, gardée d'une session à l'autre : CloudWatch ne peut pas publier
       dans une rubrique chiffrée par la clé gérée par AWS. Les messages ne contiennent pas de donnée personnelle.
+  - id: AWS-0040
+    paths: [deploy/terraform/aws-eks/cluster.tf]
+    statement: >-
+      API du cluster joignable d'Internet : les runners de la CI et le poste n'ont pas d'adresse fixe. Entrer exige une
+      identité AWS inscrite dans le cluster (accès par API EKS) ; le cluster n'existe que le temps d'une session. Pour une
+      production durable, fermer l'accès public et déployer depuis des runners placés dans le réseau.
+  - id: AWS-0041
+    paths: [deploy/terraform/aws-eks/cluster.tf]
+    statement: >-
+      Même choix que AWS-0040 : aucune plage d'adresses à autoriser, les runners hébergés par GitHub en changent. La
+      protection repose sur l'identité IAM, pas sur le réseau.
+  - id: AWS-0039
+    paths: [deploy/terraform/aws-eks/cluster.tf]
+    statement: >-
+      Pas de clé KMS dédiée. EKS (1.28 et suivants) chiffre déjà les objets de l'API avec une clé d'AWS ; une clé gérée
+      par le client coûte 1 USD/mois, des droits IAM et une gestion de clé, sans bénéfice pour des données d'essai.
+  - id: AWS-0164
+    paths: [deploy/terraform/aws-eks/network.tf]
+    statement: >-
+      Les nœuds ont une adresse publique pour sortir (registre d'images, services d'AWS) sans passerelle NAT, qui
+      coûterait autant qu'un nœud. Aucune règle entrante depuis Internet : l'application s'atteint par port-forward.
