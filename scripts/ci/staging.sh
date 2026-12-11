@@ -1,7 +1,17 @@
 #!/usr/bin/env bash
-# But: job `staging` de la CI : déployer dev puis staging avec Terraform et le chart Helm, vérifier chacun, puis
-# éprouver les secours sur staging (scripts/deploy/deploy_demo.sh).
-# Fonctionnement:
+# But: job `staging` de la CI : déployer dev puis staging avec Terraform et le chart Helm, faire un smoke test de
+# chacun, puis sur staging les essais de backup + restore, rollback, réplicas et réseau.
+# Scénario : les étapes, aux noms des groupes du journal, et le script de chacune.
+#   1. Préparer : cluster, espaces de noms, images             (ce script)
+#   2. dev : déployer et smoke test                            (deploy/deploy_demo.sh, deploy/verify_deployment.sh)
+#   3. dev : supprimer                                         (deploy/deploy_demo.sh)
+#   4. staging : déployer et smoke test                        (deploy/deploy_demo.sh, deploy/verify_deployment.sh)
+#   5. staging : backup + restore, rollback                    (essais/essai_reprise.sh)
+#   6. staging : réplicas (perte d'un pod, rolling update)     (essais/essai_replicas.sh)
+#   7. staging : réseau (base inaccessible depuis le front)    (essais/essai_reseau.sh)
+#   8. staging : supprimer                                     (deploy/deploy_demo.sh)
+# Un échec arrête le scénario ; après l'étape 1, l'état du cluster est alors affiché.
+# Images :
 #   - PLANNED=true (une version est prévue) : le cluster tire les images candidates sur GHCR par leur empreinte ;
 #   - sinon : les images locales microcrm-<partie>:ci sont chargées dans le cluster.
 # Le cluster est celui de deploy/local/kind.yaml, créé avant par scripts/local/cluster.sh up.
@@ -12,9 +22,13 @@
 # FRONT_DIGEST (fournis par le job `candidate`).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+# shellcheck source=../lib/lib_log.sh
+. scripts/lib/lib_log.sh
 # shellcheck source=../lib/lib_cluster.sh
 . scripts/lib/lib_cluster.sh
 
+title "Préparer : cluster, espaces de noms, images"
+trap end EXIT
 cluster_select || exit 2
 cluster_require
 # Terraform crée puis détruit ces espaces de noms : une installation existante ne doit pas être touchée.
@@ -37,9 +51,11 @@ else
   cluster_load ci "$version"
 fi
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then echo "version=$version" >>"$GITHUB_OUTPUT"; fi
+end
 
 state_on_failure() {
   local status=$?
+  end
   if [[ $status -ne 0 ]]; then
     echo "--- État du cluster après l'échec"
     kubectl get all,pvc -A || true
