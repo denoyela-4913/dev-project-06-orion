@@ -172,8 +172,8 @@ forget_resources() { echo "OUBLI $*"; }; cmd_stop --sans-sauvegarde""")
         result = self.run_code('CLUSTER=; DEADLINE=; STAGING=; KEYS=; cmd_start v1.2.3; echo "$name $namespace $session_prefix"',
                                EKS_ENV="staging")
         self.assert_ok(result)
-        self.assertIn("microcrm-staging microcrm-staging sessions-staging", result.stdout)
-        self.assertNotIn("sessions/", result.stdout)
+        # Cluster, seaux, rôles et rôle de la CI portent un nom qui n'est ni celui de la production ni celui du staging EC2.
+        self.assertIn("microcrm-eks-staging microcrm-staging sessions", result.stdout)
 
     def test_environnement_inconnu_refuse(self):
         result = subprocess.run(["bash", str(SCRIPT), "status"], env={**os.environ, "EKS_ENV": "dev"},

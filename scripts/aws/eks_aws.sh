@@ -16,9 +16,10 @@
 
 environment=${EKS_ENV:-production}
 case $environment in
-  production) name=microcrm session_prefix=sessions ;;
-  # Seaux à part : la répétition staging-aws (EC2) crée et vide « microcrm-staging-sauvegardes-… ».
-  staging) name=microcrm-staging session_prefix=sessions-staging bucket_prefix=microcrm-eks-staging ;;
+  production) name=microcrm ;;
+  # Tout porte ce nom : cluster, seaux permanents (état, sauvegardes), rôles IAM, rôle de la CI. Rien n'est partagé avec le
+  # staging EC2, dont la répétition crée et vide « microcrm-staging-sauvegardes-… » (essai du 11/12/2026).
+  staging) name=microcrm-eks-staging ;;
   *) echo "EKS_ENV : staging ou production (reçu « $environment »)" >&2; exit 2 ;;
 esac
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -86,10 +87,7 @@ connect() {
 # stack <cluster|app> : dossier Terraform et clé de l'état.
 stack_dir() { if [[ $1 == cluster ]]; then echo "$root/deploy/terraform/aws-eks"; else echo "$root/deploy/terraform/stacks/aws/eks-application"; fi; }
 stack_key() {
-  local key=eks
-  [[ $1 == cluster ]] || key=eks-app
-  if [[ $environment == staging ]]; then key=$key-staging; fi
-  echo "$key.tfstate"
+  if [[ $1 == cluster ]]; then echo eks.tfstate; else echo eks-app.tfstate; fi
 }
 
 stack_init() {
@@ -104,7 +102,7 @@ tf_stack() {
   shift 2
   stack_init "$stack"
   if [[ $stack == cluster ]]; then
-    variables=(-var "region=$region" -var "name=$name" -var "permissions_boundary_name=microcrm-limite-eks"
+    variables=(-var "region=$region" -var "name=$name" -var "permissions_boundary_name=$name-limite-eks"
       -var "admin_principal_arn=${EKS_ADMIN_ARN:-}")
   else
     variables=(-var-file="envs/$environment.public.tfvars" -var "kubeconfig_path=$KUBECONFIG" -var "kube_context=$name"
@@ -149,7 +147,7 @@ save_session() {
   db_backup "$folder" || { rm -rf "$folder"; fail "sauvegarde de la base"; }
   dump=$(find "$folder" -name '*.dump' -size +0 | head -n 1)
   [[ -n "$dump" ]] || { rm -rf "$folder"; fail "aucune sauvegarde écrite : rien n'est détruit ni modifié"; }
-  if ! { s3_copy "$dump" "s3://$backup_bucket/${bucket_prefix:-$name}-$(date -u +%Y%m%dT%H%M%SZ).dump" && s3_copy "$dump" "$copy" &&
+  if ! { s3_copy "$dump" "s3://$backup_bucket/$name-$(date -u +%Y%m%dT%H%M%SZ).dump" && s3_copy "$dump" "$copy" &&
     s3_copy "$copy" "$folder/relue" && cmp -s "$dump" "$folder/relue"; }; then
     rm -rf "$folder"
     fail "la copie de session relue dans S3 ne correspond pas à la sauvegarde"

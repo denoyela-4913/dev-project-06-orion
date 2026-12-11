@@ -161,30 +161,30 @@ class ElkAws(unittest.TestCase):
         self.assertIn("elk_journaux_application=autre-nom", call)
 
     def test_une_application_sur_eks_est_reconnue_a_son_cluster(self):
-        result = self.run_script("create", "staging", "--application", CLUSTER="microcrm-staging")
+        result = self.run_script("create", "staging", "--application", CLUSTER="microcrm-eks-staging")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("app_name=microcrm-staging-eks ", self.calls()[self.position(" apply ")] + " ")
+        self.assertIn("app_name=microcrm-eks-staging-eks ", self.calls()[self.position(" apply ")] + " ")
 
     def test_le_nom_donne_l_emporte_sur_le_cluster(self):
         self.attach()
-        result = self.run_script("connect", APP_STACK="autre-nom", CLUSTER="microcrm-staging")
+        result = self.run_script("connect", APP_STACK="autre-nom", CLUSTER="microcrm-eks-staging")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("elk_journaux_application=autre-nom", self.calls()[self.position("journaux.yml")])
 
     def test_connect_vers_eks_passe_par_le_cluster(self):
         self.attach()
-        result = self.run_script("connect", CLUSTER="microcrm-staging")
+        result = self.run_script("connect", CLUSTER="microcrm-eks-staging")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertLess(self.position("update-kubeconfig --region eu-north-1 --name microcrm-staging "),
+        self.assertLess(self.position("update-kubeconfig --region eu-north-1 --name microcrm-eks-staging "),
                         self.position("journaux_eks.yml"))
         self.assertFalse(any("journaux.yml" in line for line in self.calls()))
 
     def test_destroy_garde_le_reseau_d_eks_meme_sans_cluster(self):
         state = self.script.parents[2] / "deploy" / "terraform" / "elk" / "staging.tfstate"
-        state.write_text('{"app_to_elk": "app_to_elk", "values": ["microcrm-staging-eks"]}')
+        state.write_text('{"app_to_elk": "app_to_elk", "values": ["microcrm-eks-staging-eks"]}')
         result = self.run_script("destroy")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("app_name=microcrm-staging-eks ", self.calls()[self.position(" destroy ")] + " ")
+        self.assertIn("app_name=microcrm-eks-staging-eks ", self.calls()[self.position(" destroy ")] + " ")
 
     def test_kibana_ouvre_un_tunnel_vers_l_instance(self):
         result = self.run_script("kibana")
