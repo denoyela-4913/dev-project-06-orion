@@ -1,0 +1,17 @@
+---
+# Envoie les journaux de l'application sur EKS vers l'ELK du même environnement : Filebeat sur chaque nœud du cluster
+# (deploy/elk/kubernetes/filebeat.yaml). Rejouable ; chaque passage remplace la clé et le certificat de Filebeat.
+# Lancé par scripts/aws/elk_aws.sh connect, qui fournit KUBECONFIG, après « create <environnement> --application ».
+- name: Filebeat sur les nœuds d'EKS
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars/elk_aws.yml]
+  module_defaults:
+    group/amazon.aws.aws:
+      region: "{{ elk_aws_region }}"
+  roles:
+    - role: elk_commun
+      vars:
+        elk_commun_instance_requise: true
+    - role: elk_journaux_eks

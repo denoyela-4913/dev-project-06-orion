@@ -6,7 +6,8 @@
 #     plan      montre ce qui serait créé ; ne crée rien
 #     create    crée la machine et installe ELK (rejouable). Avec --application (aussi pour « plan ») : dans le réseau
 #               de l'application du même environnement, qui doit exister, pour recevoir ses journaux
-#     connect   envoie à ELK les journaux de l'application (Filebeat sur son instance ; deploy/ansible/journaux.yml)
+#     connect   envoie à ELK les journaux de l'application : Filebeat sur son instance (deploy/ansible/journaux.yml) ou,
+#               si elle tourne sur EKS, sur chaque nœud du cluster (deploy/ansible/journaux_eks.yml ; kubectl requis)
 #     kibana    ouvre Kibana sur https://localhost:5601 par Session Manager (Ctrl+C pour fermer)
 #     verify    échoue au premier contrôle en écart ; ne modifie rien
 #     report    écrit l'état d'ELK et le résumé des journaux dans rapports-elk/<environnement>/ (ignoré par git)
@@ -19,7 +20,8 @@
 # Un ELK créé avec --application le reste jusqu'à « destroy ». Le détruire AVANT la pile de l'application : le groupe de
 # sécurité de celle-ci ne peut pas disparaître tant qu'une règle d'ELK le désigne.
 # Paramètres: AWS_PROFILE ; APP_STACK (nom de la pile de l'application ; défaut : microcrm-staging ou microcrm, la
-# variable « name » de deploy/terraform/aws) ; ELK_ARCHIVE_DIR (dossier des archives) ; ANSIBLE_VENV (défaut : ~/.cache/orion-ansible, installé par scripts/aws/install_ansible.sh).
+# variable « name » de deploy/terraform/aws ; « <cluster>-eks » pour EKS, reconnu seul
+# quand le cluster du même nom existe) ; ELK_ARCHIVE_DIR (dossier des archives) ; ANSIBLE_VENV (défaut : ~/.cache/orion-ansible, installé par scripts/aws/install_ansible.sh).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -106,6 +108,15 @@ unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
 attached=$option
 if grep -qs '"app_to_elk"' "$state"; then attached=--application; fi
 
+# Application sur EKS : sa pile s'appelle « <cluster>-eks ». L'état Terraform le retient (la destruction doit marcher
+# même si le cluster a disparu) ; avant le premier rattachement, c'est l'existence du cluster qui le dit.
+if [[ -n "$attached" && -z "${APP_STACK:-}" ]]; then
+  if grep -qs "\"$application-eks\"" "$state" ||
+    [[ $(aws eks list-clusters --region "$region" --query "clusters[?@=='$application']" --output text) == "$application" ]]; then
+    application=$application-eks
+  fi
+fi
+
 case $command in
   plan) terraform_do plan ;;
   create)
@@ -123,7 +134,17 @@ case $command in
     ;;
   connect)
     [[ -n "$attached" ]] || fail "ELK n'est pas dans le réseau de l'application : $0 create $environment --application"
-    playbook journaux.yml -e "elk_journaux_application=$application"
+    if [[ "$application" == *-eks ]]; then
+      cluster=${application%-eks}
+      # kubeconfig à part : le contexte courant de la personne qui lance n'est pas modifié.
+      export KUBECONFIG="$root/logs/elk/kubeconfig-$cluster"
+      mkdir -p "$root/logs/elk"
+      aws eks update-kubeconfig --region "$region" --name "$cluster" --alias "$cluster" >/dev/null ||
+        fail "accès au cluster $cluster"
+      playbook journaux_eks.yml
+    else
+      playbook journaux.yml -e "elk_journaux_application=$application"
+    fi
     ;;
   kibana)
     instance=$(aws ec2 describe-instances --region "$region" --filters "Name=tag:Projet,Values=$name" \

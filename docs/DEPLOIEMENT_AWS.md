@@ -103,12 +103,26 @@ Les données ne reviennent pas en arrière : `scripts/deploy/restore.sh` pour re
 
 Un staging EKS à part s'ouvre depuis un poste : `EKS_ENV=staging scripts/aws/eks_aws.sh start` (facturé).
 
+Avant son premier démarrage, ses deux seaux S3 (état et sauvegardes), sans second budget ni seconde alerte :
+
+```bash
+terraform -chdir=deploy/terraform/aws-production-base apply -state=staging.tfstate -var name=microcrm-staging \
+  -target=aws_s3_bucket_policy.this -target=aws_s3_bucket_server_side_encryption_configuration.this \
+  -target=aws_s3_bucket_lifecycle_configuration.backups
+```
+
 ### Journaux vers ELK
 
-Filebeat tourne sur les nœuds (`deploy/elk/kubernetes/filebeat.yaml`) ; ELK se place dans le réseau du cluster avec
-`APP_STACK=microcrm-eks scripts/aws/elk_aws.sh create production --application`. **La commande `connect` ne gère pas
-encore EKS** : signature du certificat, secret `filebeat-certs` et adresse d'ELK restent à poser à la main (voir
-l'en-tête du manifeste). Détruire ELK avant d'arrêter le cluster.
+Filebeat tourne sur chaque nœud (`deploy/elk/kubernetes/filebeat.yaml`). Session EKS ouverte (`kubectl` requis) :
+
+```bash
+scripts/aws/elk_aws.sh create production --application   # ELK dans le réseau du cluster (reconnu à son nom)
+scripts/aws/elk_aws.sh connect production                # certificat, secret et Filebeat sur les nœuds
+scripts/aws/elk_aws.sh destroy production                # AVANT d'arrêter le cluster
+```
+
+Staging : `staging` à la place de `production`. La clé privée de Filebeat est créée sur le poste dans un dossier
+temporaire, effacé ensuite ; elle reste dans un secret du cluster et disparaît avec lui. **Jamais essayé sur AWS.**
 
 ## Avant de commencer
 

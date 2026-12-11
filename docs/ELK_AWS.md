@@ -37,6 +37,8 @@ scripts/aws/staging_aws.sh test                            # un peu de trafic, �
 `connect` se termine par un essai de la liaison : s'il réussit, les journaux arrivent. Les trois commandes `elk_aws.sh`
 sont rejouables.
 
+Application sur EKS : mêmes commandes `elk_aws.sh` ([`DEPLOIEMENT_AWS.md`](DEPLOIEMENT_AWS.md), « Journaux vers ELK »).
+
 ## Sur la production
 
 L'application est déjà en place ([`DEPLOIEMENT_AWS.md`](DEPLOIEMENT_AWS.md)) : `staging_aws.sh` n'intervient pas.

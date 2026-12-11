@@ -1,0 +1,99 @@
+---
+# Rôle elk_journaux_eks : tourne sur le poste, qui pilote le cluster (kubectl). L'autorité et la signature restent sur la
+# machine d'ELK, comme pour une instance (rôle elk_journaux). La clé privée passe par un dossier temporaire du poste,
+# effacé à la fin, puis ne reste que dans le secret du cluster : le cluster est éphémère, elle disparaît avec lui.
+- name: Dossier de travail
+  ansible.builtin.tempfile:
+    state: directory
+  register: elk_journaux_eks_dossier
+
+- name: Certificat, secret et DaemonSet
+  vars:
+    elk_journaux_eks_dir: "{{ elk_journaux_eks_dossier.path }}"
+    elk_journaux_eks_kubectl: [kubectl, -n, microcrm-journaux]
+  block:
+    - name: Clé privée et demande de certificat
+      ansible.builtin.command:
+        argv: [openssl, req, -new, -newkey, "rsa:2048", -noenc, -subj, /CN=filebeat,
+               -keyout, "{{ elk_journaux_eks_dir }}/node.key"]
+      register: elk_journaux_eks_demande
+      changed_when: true
+
+    - name: Signature sur la machine d'ELK
+      ansible.builtin.command:
+        cmd: "{{ elk_aws_repo_dir }}/scripts/elk/elk.sh sign-agent"
+        stdin: "{{ elk_journaux_eks_demande.stdout }}"
+      register: elk_journaux_eks_signe
+      changed_when: true
+      become: true
+      delegate_to: "{{ elk_commun_instance_id }}"
+
+    - name: Autorité de l'ELK
+      ansible.builtin.slurp:
+        src: "{{ elk_aws_repo_dir }}/deploy/elk/certs/ca/ca.crt"
+      register: elk_journaux_eks_autorite
+      become: true
+      delegate_to: "{{ elk_commun_instance_id }}"
+
+    - name: Certificat et autorité
+      ansible.builtin.copy:
+        content: "{{ item.content }}"
+        dest: "{{ elk_journaux_eks_dir }}/{{ item.name }}"
+        mode: "0600"
+      loop:
+        - name: node.crt
+          content: "{{ elk_journaux_eks_signe.stdout }}\n"
+        - name: ca.crt
+          content: "{{ elk_journaux_eks_autorite.content | b64decode }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Espace de noms, configuration et DaemonSet
+      ansible.builtin.command:
+        argv: [kubectl, apply, -f, "-"]
+        stdin: >-
+          {{ lookup('ansible.builtin.file', playbook_dir ~ '/../elk/kubernetes/filebeat.yaml')
+             | replace('__ELK_ADDRESS__', elk_commun_found.instances[0].private_ip_address) }}
+      register: elk_journaux_eks_manifeste
+      changed_when: elk_journaux_eks_manifeste.stdout is search('created|configured')
+
+    - name: Secret de Filebeat (description)
+      ansible.builtin.command:
+        argv: "{{ elk_journaux_eks_kubectl + ['create', 'secret', 'generic', 'filebeat-certs', '--dry-run=client', '-o', 'yaml']
+                  + ['ca.crt', 'node.crt', 'node.key'] | map('regex_replace', '^', '--from-file=' ~ elk_journaux_eks_dir ~ '/') }}"
+      register: elk_journaux_eks_secret
+      changed_when: false
+      no_log: true
+
+    - name: Secret de Filebeat
+      ansible.builtin.command:
+        argv: [kubectl, apply, -f, "-"]
+        stdin: "{{ elk_journaux_eks_secret.stdout }}"
+      changed_when: true
+      no_log: true
+
+    # Un pod ne relit pas seul un certificat ou une adresse qui a changé.
+    - name: Filebeat relancé
+      ansible.builtin.command:
+        argv: "{{ elk_journaux_eks_kubectl + ['rollout', 'restart', 'daemonset/filebeat'] }}"
+      changed_when: true
+
+    - name: Filebeat démarré
+      ansible.builtin.command:
+        argv: "{{ elk_journaux_eks_kubectl + ['rollout', 'status', 'daemonset/filebeat', '--timeout=300s'] }}"
+      changed_when: false
+
+    # Preuve que le chemin est ouvert : connexion TLS avec certificat client jusqu'à Logstash.
+    - name: Filebeat joint Logstash
+      ansible.builtin.command:
+        argv: "{{ elk_journaux_eks_kubectl + ['exec', 'daemonset/filebeat', '--', 'filebeat', '--strict.perms=false', 'test', 'output'] }}"
+      register: elk_journaux_eks_test
+      changed_when: false
+      retries: 20
+      delay: 15
+      until: elk_journaux_eks_test.rc == 0
+  always:
+    - name: Dossier de travail effacé
+      ansible.builtin.file:
+        path: "{{ elk_journaux_eks_dossier.path }}"
+        state: absent
