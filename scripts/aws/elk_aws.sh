@@ -20,8 +20,8 @@
 # Un ELK créé avec --application le reste jusqu'à « destroy ». Le détruire AVANT la pile de l'application : le groupe de
 # sécurité de celle-ci ne peut pas disparaître tant qu'une règle d'ELK le désigne.
 # Paramètres: AWS_PROFILE ; APP_STACK (nom de la pile de l'application ; défaut : microcrm-staging ou microcrm, la
-# variable « name » de deploy/terraform/aws ; « <cluster>-eks » pour EKS, reconnu seul
-# quand le cluster du même nom existe) ; ELK_ARCHIVE_DIR (dossier des archives) ; ANSIBLE_VENV (défaut : ~/.cache/orion-ansible, installé par scripts/aws/install_ansible.sh).
+# variable « name » de deploy/terraform/aws ; « <cluster>-eks » pour EKS (microcrm-eks-staging ou microcrm), reconnu seul
+# quand le cluster existe) ; ELK_ARCHIVE_DIR (dossier des archives) ; ANSIBLE_VENV (défaut : ~/.cache/orion-ansible, installé par scripts/aws/install_ansible.sh).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -48,7 +48,11 @@ state="$tf_dir/$environment.tfstate" # ignoré par git ; sans lui, Terraform ne 
 region=eu-north-1
 venv=${ANSIBLE_VENV:-$HOME/.cache/orion-ansible}
 application=microcrm
-if [[ "$environment" == staging ]]; then application=microcrm-staging; fi
+eks_cluster=microcrm # cluster EKS du même environnement (scripts/aws/eks_aws.sh)
+if [[ "$environment" == staging ]]; then
+  application=microcrm-staging
+  eks_cluster=microcrm-eks-staging
+fi
 application=${APP_STACK:-$application}
 [[ "$application" =~ ^[a-z0-9-]+$ ]] || usage
 
@@ -111,9 +115,9 @@ if grep -qs '"app_to_elk"' "$state"; then attached=--application; fi
 # Application sur EKS : sa pile s'appelle « <cluster>-eks ». L'état Terraform le retient (la destruction doit marcher
 # même si le cluster a disparu) ; avant le premier rattachement, c'est l'existence du cluster qui le dit.
 if [[ -n "$attached" && -z "${APP_STACK:-}" ]]; then
-  if grep -qs "\"$application-eks\"" "$state" ||
-    [[ $(aws eks list-clusters --region "$region" --query "clusters[?@=='$application']" --output text) == "$application" ]]; then
-    application=$application-eks
+  if grep -qs "\"$eks_cluster-eks\"" "$state" ||
+    [[ $(aws eks list-clusters --region "$region" --query "clusters[?@=='$eks_cluster']" --output text) == "$eks_cluster" ]]; then
+    application=$eks_cluster-eks
   fi
 fi
 

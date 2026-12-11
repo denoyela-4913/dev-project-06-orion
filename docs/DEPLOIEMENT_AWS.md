@@ -104,7 +104,7 @@ Une mise à niveau qui échoue au test revient seule à la version précédente.
 
 ```bash
 aws eks update-kubeconfig --region eu-north-1 --name microcrm
-scripts/deploy/rollback.sh microcrm-production      # staging : --name microcrm-staging et microcrm-staging
+scripts/deploy/rollback.sh microcrm-production      # staging : --name microcrm-eks-staging et microcrm-staging
 ```
 
 Les données ne reviennent pas en arrière : `scripts/deploy/restore.sh` pour reprendre une sauvegarde.
@@ -112,8 +112,9 @@ Les données ne reviennent pas en arrière : `scripts/deploy/restore.sh` pour re
 Un staging EKS à part s'ouvre depuis un poste : `EKS_ENV=staging scripts/aws/eks_aws.sh start` (facturé). **Aucun arrêt
 programmé ne le détruit** : `elk_aws.sh destroy staging` puis `EKS_ENV=staging scripts/aws/eks_aws.sh stop`.
 
-Avant son premier démarrage, ses deux seaux S3 (état et sauvegardes), sans second budget ni seconde alerte. Leur préfixe
-`microcrm-eks-staging` n'est pas celui du staging EC2 : la répétition `staging-aws` crée et vide `microcrm-staging-sauvegardes-…` :
+Il porte le nom `microcrm-eks-staging` (cluster, seaux, rôles IAM, rôle de la CI), distinct du staging EC2 dont la
+répétition `staging-aws` crée et vide `microcrm-staging-sauvegardes-…`. Avant son premier démarrage, ses deux seaux S3
+(état et sauvegardes), sans second budget ni seconde alerte :
 
 ```bash
 terraform -chdir=deploy/terraform/aws-production-base apply -state=eks-staging.tfstate -var name=microcrm-eks-staging \
