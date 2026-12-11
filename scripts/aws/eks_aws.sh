@@ -17,7 +17,8 @@
 environment=${EKS_ENV:-production}
 case $environment in
   production) name=microcrm session_prefix=sessions ;;
-  staging) name=microcrm-staging session_prefix=sessions-staging ;;
+  # Seaux à part : la répétition staging-aws (EC2) crée et vide « microcrm-staging-sauvegardes-… ».
+  staging) name=microcrm-staging session_prefix=sessions-staging bucket_prefix=microcrm-eks-staging ;;
   *) echo "EKS_ENV : staging ou production (reçu « $environment »)" >&2; exit 2 ;;
 esac
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -148,7 +149,7 @@ save_session() {
   db_backup "$folder" || { rm -rf "$folder"; fail "sauvegarde de la base"; }
   dump=$(find "$folder" -name '*.dump' -size +0 | head -n 1)
   [[ -n "$dump" ]] || { rm -rf "$folder"; fail "aucune sauvegarde écrite : rien n'est détruit ni modifié"; }
-  if ! { s3_copy "$dump" "s3://$backup_bucket/$name-$(date -u +%Y%m%dT%H%M%SZ).dump" && s3_copy "$dump" "$copy" &&
+  if ! { s3_copy "$dump" "s3://$backup_bucket/${bucket_prefix:-$name}-$(date -u +%Y%m%dT%H%M%SZ).dump" && s3_copy "$dump" "$copy" &&
     s3_copy "$copy" "$folder/relue" && cmp -s "$dump" "$folder/relue"; }; then
     rm -rf "$folder"
     fail "la copie de session relue dans S3 ne correspond pas à la sauvegarde"

@@ -74,6 +74,24 @@ class EksAwsTest(unittest.TestCase):
         self.assertIn('credential_process = env AWS_CONFIG_FILE="/chemin/config" aws configure export-credentials '
                       "--profile essai --format process", output)
 
+    def bucket_names(self, environment):
+        code = f'. "{SCRIPT}"\naws() {{ echo 000000000000; }}\naws_names; echo "$backup_bucket $state_bucket"'
+        env = {key: value for key, value in os.environ.items() if key not in ("GITHUB_ACTIONS", "EKS_ENV")}
+        result = subprocess.run(["bash", "-c", code], env={**env, "EKS_ENV": environment}, capture_output=True,
+                                text=True, check=False, timeout=30)
+        self.assert_ok(result)
+        return result.stdout.split()
+
+    def test_le_staging_eks_n_a_pas_les_seaux_du_staging_ec2(self):
+        # La répétition staging-aws (EC2) crée et VIDE « microcrm-staging-sauvegardes-… » : le staging EKS y perdrait ses
+        # sauvegardes, et sa création échouerait (essai du 11/12/2026).
+        self.assertEqual(self.bucket_names("staging"), ["microcrm-eks-staging-sauvegardes-000000000000-eu-north-1",
+                                                       "microcrm-eks-staging-etat-000000000000-eu-north-1"])
+
+    def test_la_production_garde_ses_seaux_permanents(self):
+        self.assertEqual(self.bucket_names("production"), ["microcrm-sauvegardes-000000000000-eu-north-1",
+                                                          "microcrm-etat-000000000000-eu-north-1"])
+
     def test_dans_la_ci_les_identifiants_du_workflow_sont_gardes(self):
         output = self.credentials(GITHUB_ACTIONS="true", AWS_ACCESS_KEY_ID="ci")
         self.assertIn("profil= cle=ci\n", output)
