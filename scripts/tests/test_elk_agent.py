@@ -48,9 +48,15 @@ class AgentKubernetes(unittest.TestCase):
         self.assertIn("automountServiceAccountToken: false", self.text)
         self.assertNotRegex(self.text, r"kind: (Cluster)?Role")
         self.assertIn("drop: [ALL]", self.text)
-        self.assertIn("add: [DAC_READ_SEARCH]", self.text)
+        # root lit des fichiers qui lui appartiennent : aucune capacité à rendre.
+        self.assertIn("drop: [ALL]", self.text)
+        self.assertNotIn("add:", self.text)
         for path in ("/var/log/containers", "/var/log/pods"):
             self.assertRegex(self.text, rf"mountPath: {path}\n\s*readOnly: true")
+
+    def test_le_disque_du_noeud_est_borne(self):
+        self.assertRegex(self.text, r"requests:(\n {14}\S.*)*\n {14}ephemeral-storage: ")
+        self.assertRegex(self.text, r"limits:(\n {14}\S.*)*\n {14}ephemeral-storage: ")
 
     def test_logstash_est_verifie_par_son_nom_et_un_certificat_client(self):
         self.assertIn('hosts: ["logstash:5044"]', self.text)

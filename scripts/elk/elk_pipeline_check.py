@@ -19,7 +19,7 @@ TIME = "2026-12-11T10:00:00.000Z"
 
 LINES = {
     "front": json.dumps({"level": "info", "ts": 1796983200.5, "logger": "http.log.access.log0", "msg": "handled request",
-                         "request": {"client_ip": "192.0.2.7", "remote_ip": "10.0.0.1", "method": "GET",
+                         "request": {"client_ip": "192.0.2.7", "remote_ip": "192.0.2.8", "method": "GET",
                                      "uri": "/api/persons?email=jean%40example.net", "host": "localhost"},
                          "status": 200, "duration": 0.012, "size": 345}),
     "back": json.dumps({"@timestamp": "2026-12-11T10:00:01.000Z", "log": {"level": "WARN", "logger": "Exemple"},
