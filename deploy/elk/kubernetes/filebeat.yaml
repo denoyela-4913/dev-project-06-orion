@@ -1,0 +1,137 @@
+# Filebeat sur chaque nœud d'EKS : il envoie les journaux du front et du back à l'ELK d'une autre machine. Équivalent de
+# compose.agent.yaml, avec la même image. Espace de noms à part : il lit les fichiers du nœud, ce que les espaces de
+# l'application (niveau « restricted ») interdisent.
+# Le tri se fait sur le nom du fichier, <pod>_<espace>_<conteneur>-<id>.log : ni API du cluster ni droits dedans.
+# À appliquer après avoir créé le secret « filebeat-certs » (ca.crt, node.crt, node.key signé par « elk.sh sign-agent »)
+# et remplacé __ELK_ADDRESS__ par l'adresse de la machine d'ELK.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: microcrm-journaux
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: filebeat
+  namespace: microcrm-journaux
+data:
+  filebeat.yml: |
+    filebeat.inputs:
+      - type: filestream
+        id: microcrm-front
+        paths:
+          - /var/log/containers/microcrm-front-*_microcrm-*_front-*.log
+        fields:
+          microcrm_logs: front
+        fields_under_root: true
+        prospector.scanner.symlinks: true
+        parsers:
+          # Format du nœud (containerd) : heure, flux et lignes coupées recollées.
+          - container: {}
+      - type: filestream
+        id: microcrm-back
+        paths:
+          - /var/log/containers/microcrm-back-*_microcrm-*_back-*.log
+        fields:
+          microcrm_logs: back
+        fields_under_root: true
+        prospector.scanner.symlinks: true
+        parsers:
+          - container: {}
+
+    # TLS avec certificat client, comme sous Compose (filebeat/filebeat.yml).
+    output.logstash:
+      hosts: ["logstash:5044"]
+      ssl:
+        certificate_authorities: ["/usr/share/filebeat/certs/ca.crt"]
+        certificate: /usr/share/filebeat/certs/node.crt
+        key: /usr/share/filebeat/certs/node.key
+        verification_mode: full
+
+    logging.to_stderr: true
+    logging.level: info
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: filebeat
+  namespace: microcrm-journaux
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: filebeat
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: filebeat
+    spec:
+      automountServiceAccountToken: false
+      # Le certificat de Logstash porte le nom « logstash » : l'adresse de la machine d'ELK lui est associée ici.
+      hostAliases:
+        - ip: __ELK_ADDRESS__
+          hostnames: [logstash]
+      containers:
+        - name: filebeat
+          image: docker.elastic.co/beats/filebeat:9.5.7@sha256:6249b9ebe009870253817e73276ada580751aba41844bbb7923f9b764d3e94ad
+          args: ["--strict.perms=false"]
+          # root : les journaux du nœud ne sont lisibles que par lui. Aucune autre capacité que les lire.
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+              add: [DAC_READ_SEARCH]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: config
+              mountPath: /usr/share/filebeat/filebeat.yml
+              subPath: filebeat.yml
+              readOnly: true
+            - name: certs
+              mountPath: /usr/share/filebeat/certs
+              readOnly: true
+            - name: containers
+              mountPath: /var/log/containers
+              readOnly: true
+            - name: pods
+              mountPath: /var/log/pods
+              readOnly: true
+            - name: data
+              mountPath: /usr/share/filebeat/data
+            - name: tmp
+              mountPath: /tmp
+            - name: logs
+              mountPath: /usr/share/filebeat/logs
+      volumes:
+        - name: config
+          configMap:
+            name: filebeat
+        - name: certs
+          secret:
+            secretName: filebeat-certs
+            defaultMode: 0400
+        - name: containers
+          hostPath:
+            path: /var/log/containers
+        - name: pods
+          hostPath:
+            path: /var/log/pods
+        # Position de lecture : un pod recréé ne renvoie pas tout.
+        - name: data
+          hostPath:
+            path: /var/lib/microcrm-filebeat
+            type: DirectoryOrCreate
+        - name: tmp
+          emptyDir: {}
+        - name: logs
+          emptyDir: {}

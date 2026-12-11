@@ -26,6 +26,39 @@ class AgentCompose(unittest.TestCase):
         self.assertIn("${LOGSTASH_BIND:?}:5044:5044", (ELK / "compose.remote.yaml").read_text())
 
 
+class AgentKubernetes(unittest.TestCase):
+    """Filebeat sur les nœuds d'EKS (deploy/elk/kubernetes/filebeat.yaml)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = (ELK / "kubernetes" / "filebeat.yaml").read_text()
+
+    def test_meme_image_que_la_pile(self):
+        found = re.findall(r"image: (docker\.elastic\.co/beats/filebeat\S+)", self.text)
+        self.assertEqual(found, image("compose.yaml"))
+
+    def test_ne_lit_que_le_front_et_le_back_de_microcrm(self):
+        self.assertEqual(re.findall(r"- (/var/log/containers/\S+)", self.text), [
+            "/var/log/containers/microcrm-front-*_microcrm-*_front-*.log",
+            "/var/log/containers/microcrm-back-*_microcrm-*_back-*.log",
+        ])
+        self.assertEqual(re.findall(r"microcrm_logs: (\w+)", self.text), ["front", "back"])
+
+    def test_aucun_droit_dans_le_cluster_ni_ecriture_des_journaux(self):
+        self.assertIn("automountServiceAccountToken: false", self.text)
+        self.assertNotRegex(self.text, r"kind: (Cluster)?Role")
+        self.assertIn("drop: [ALL]", self.text)
+        self.assertIn("add: [DAC_READ_SEARCH]", self.text)
+        for path in ("/var/log/containers", "/var/log/pods"):
+            self.assertRegex(self.text, rf"mountPath: {path}\n\s*readOnly: true")
+
+    def test_logstash_est_verifie_par_son_nom_et_un_certificat_client(self):
+        self.assertIn('hosts: ["logstash:5044"]', self.text)
+        self.assertIn("verification_mode: full", self.text)
+        self.assertIn("secretName: filebeat-certs", self.text)
+        self.assertIn("ip: __ELK_ADDRESS__", self.text)
+
+
 @unittest.skipUnless(shutil.which("openssl"), "openssl absent")
 class SignatureDuCertificatDeLAgent(unittest.TestCase):
     """Une copie de scripts/elk/elk.sh signe, avec sa propre autorité, une demande faite ailleurs."""
