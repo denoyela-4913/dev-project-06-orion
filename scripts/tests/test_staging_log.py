@@ -152,3 +152,15 @@ class StagingJobTests(StagingTreeCase):
         self.assertIn(DIAGNOSTIC, result.stdout)
         self.assertEqual([line for line in result.stdout.splitlines() if line.startswith("::")], [])
 
+
+class InfraCheckHeaderTests(unittest.TestCase):
+    """infra-check ne se lance pas ici (Docker, Helm, Terraform) : ses titres sont lus dans le script."""
+
+    def test_the_header_lists_every_step_in_the_order_of_the_log(self):
+        text = (SCRIPTS / "ci/infra-check.sh").read_text()
+        header = text.split("set -euo pipefail")[0]
+        titles = re.findall(r'^\s*title "(.*)"$', text, re.MULTILINE)
+        self.assertGreaterEqual(len(titles), 15)
+        positions = [header.find(title) for title in titles]
+        self.assertNotIn(-1, positions, [title for title, place in zip(titles, positions) if place == -1])
+        self.assertEqual(positions, sorted(positions))
