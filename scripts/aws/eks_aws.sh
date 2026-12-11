@@ -26,6 +26,23 @@ url=http://localhost:18080 # origine du navigateur, par `kubectl port-forward` (
 export PRODUCTION_DUREE_HEURES=${PRODUCTION_DUREE_HEURES:-8} # EKS coûte plus cher qu'une instance
 app_version=destruction app_front="" app_back="" # remplis par cmd_start ; Terraform les exige même pour détruire
 
+# Les identifiants d'`aws login` durent 15 minutes ; créer ou détruire un cluster dure plus. Hors CI, Terraform et
+# kubectl reçoivent donc un profil qui en redemande à la session (`credential_process`), et non des variables figées.
+# Dans GitHub Actions, ceux du rôle (étape OIDC) durent assez : rien ne change. Le fichier écrit ne contient aucun secret.
+credentials() {
+  if [[ -z "${GITHUB_ACTIONS:-}" && "${AWS_PROFILE:-}" != orion-session ]]; then
+    local origin=${profile:-${AWS_PROFILE:-default}} config=${AWS_CONFIG_FILE:-$HOME/.aws/config}
+    local session="$root/logs/production-aws/aws-session.config"
+    mkdir -p "${session%/*}"
+    printf '[profile orion-session]\nregion = %s\ncredential_process = env AWS_CONFIG_FILE="%s" aws configure export-credentials --profile %s --format process\n' \
+      "$region" "$config" "$origin" >"$session"
+    unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_CREDENTIAL_EXPIRATION
+    export AWS_CONFIG_FILE=$session AWS_PROFILE=orion-session
+  fi
+  aws sts get-caller-identity >/dev/null 2>&1 ||
+    fail "identifiants AWS refusés (session expirée ?) : refaire aws login, ou relancer le workflow. Le cluster reste FACTURÉ tant que « $0 stop » n'a pas réussi"
+}
+
 check_tools() {
   local tool
   for tool in aws terraform gh curl kubectl helm python3; do
