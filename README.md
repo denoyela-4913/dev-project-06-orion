@@ -240,6 +240,7 @@ scripts/ci_local.sh images e2e
 scripts/local/cluster.sh up && scripts/ci_local.sh images staging   # sur le même cluster que la CI
 ```
 
+Les étapes d'un job, leur résultat et leur durée se lisent dans son journal : [`docs/CI.md`](./docs/CI.md#lire-le-journal-dun-job).
 Les outils manquants sont signalés avant de commencer. `images` reprend les produits des tests si `test-front` et
 `test-back` font partie de la même commande ; sinon le Dockerfile compile, pour ne jamais tester un ancien produit. Les ports de Compose
 doivent être libres. Ni Sonar ni la publication ne sont rejoués.
