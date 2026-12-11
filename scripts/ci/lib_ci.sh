@@ -6,9 +6,8 @@
 export BACK_IMAGE=${BACK_IMAGE:-microcrm-back:ci}
 export FRONT_IMAGE=${FRONT_IMAGE:-microcrm-front:ci}
 
-# Journaux repliables dans GitHub ; simple titre sur un poste.
-title() { if [[ -n "${GITHUB_ACTIONS:-}" ]]; then echo "::group::$*"; else echo "--- $*"; fi; }
-end() { if [[ -n "${GITHUB_ACTIONS:-}" ]]; then echo "::endgroup::"; fi; }
+# shellcheck source=../lib/lib_log.sh
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/lib_log.sh"
 
 # Environnement en cours d'essai. À la sortie : journaux si l'essai a échoué, puis suppression, volumes compris.
 running=""
