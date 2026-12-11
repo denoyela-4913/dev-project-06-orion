@@ -27,6 +27,7 @@ port=4443
 url="https://localhost:$port"
 tf_dir="$root/deploy/terraform/aws-production"
 account="" # lu par aws_names
+session_prefix=sessions # dossier du seau pour la copie de session et l'échéance (eks_aws.sh en change en staging)
 
 # Noms des ressources permanentes, déduits du compte : ni la CI ni un autre poste n'ont l'état de la partie permanente.
 aws_names() {
@@ -76,18 +77,18 @@ configure() {
 # --- Échéance de la session (objet S3, lu aussi par la machine) -----------------------------------------------------
 deadline() {
   aws_names
-  aws s3 cp --only-show-errors "s3://$backup_bucket/sessions/echeance" - 2>/dev/null || true
+  aws s3 cp --only-show-errors "s3://$backup_bucket/$session_prefix/echeance" - 2>/dev/null || true
 }
 
 write_deadline() {
   aws_names
-  echo "$1" | aws s3 cp --only-show-errors --sse AES256 - "s3://$backup_bucket/sessions/echeance"
+  echo "$1" | aws s3 cp --only-show-errors --sse AES256 - "s3://$backup_bucket/$session_prefix/echeance"
   log "fin de session prévue : $(date -d "@$1" '+%Y-%m-%d %H:%M %Z')"
 }
 
 clear_deadline() {
   aws_names
-  aws s3 rm --only-show-errors "s3://$backup_bucket/sessions/echeance"
+  aws s3 rm --only-show-errors "s3://$backup_bucket/$session_prefix/echeance"
 }
 
 duration_hours() {
