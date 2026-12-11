@@ -206,7 +206,7 @@ La production tourne sur EKS : la répétition qui conditionne `promote` s'y fai
 le cluster jetable `microcrm-eks-staging`, y installe la version avec les empreintes de sa release (comme `promote`), écrit
 une donnée témoin, la sauvegarde, l'efface, la reprend de la sauvegarde, puis détruit tout et contrôle qu'il ne reste ni
 cluster ni volume. Réussie, elle pose le statut `staging-aws` sur le commit de la version : `eks_aws.sh` n'ouvre la
-production qu'avec lui. Une quarantaine de minutes, **facturée** ; en CI, `.github/workflows/staging-aws.yml` après
+production qu'avec lui. Une trentaine de minutes, **facturée** ; en CI, `.github/workflows/staging-aws.yml` après
 l'approbation de l'environnement `staging-aws`, ou à la main :
 
 ```bash
@@ -316,7 +316,7 @@ resterait, à partir de l'état Terraform gardé dans S3. Un cycle réussi se te
 **Déclenchement.** Le workflow est à part du pipeline normal (`ci.yml`) : il ne le ralentit pas. Il part :
 - **à la main** (bouton « Run workflow » de l'onglet Actions, ou `gh workflow run staging-aws.yml`) ;
 - **à la fusion sur `main` d'un changement de `deploy/**` ou `scripts/aws/**`**, après l'approbation du relecteur de
-  l'environnement `staging-aws` (ressources facturées pendant une quarantaine de minutes). Sans version donnée, il valide la
+  l'environnement `staging-aws` (ressources facturées pendant une trentaine de minutes). Sans version donnée, il valide la
   release la plus récente à ce moment-là, qui peut ne pas être celle du push : lancer alors à la main avec `to_version`.
 
 Pas de PR : un `plan` EKS écrit un verrou dans le seau d'état, ce qu'un rôle en lecture seule ne peut pas faire. Rien ne part pour
