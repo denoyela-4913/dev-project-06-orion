@@ -10,7 +10,7 @@
 #   6. staging : réplicas (perte d'un pod, rolling update)     (essais/essai_replicas.sh)
 #   7. staging : réseau (base inaccessible depuis le front)    (essais/essai_reseau.sh)
 #   8. staging : supprimer                                     (deploy/deploy_demo.sh)
-# Un échec arrête le scénario ; après l'étape 1, l'état du cluster est alors affiché.
+# Un échec arrête le scénario ; après l'étape 1, le diagnostic (état du cluster) est alors affiché.
 # Images :
 #   - PLANNED=true (une version est prévue) : le cluster tire les images candidates sur GHCR par leur empreinte ;
 #   - sinon : les images locales microcrm-<partie>:ci sont chargées dans le cluster.
@@ -57,7 +57,7 @@ state_on_failure() {
   local status=$?
   end
   if [[ $status -ne 0 ]]; then
-    echo "--- État du cluster après l'échec"
+    echo "!!! Diagnostic : état du cluster après l'échec"
     kubectl get all,pvc -A || true
     kubectl get events -A --sort-by=.lastTimestamp | tail -40 || true
   fi
