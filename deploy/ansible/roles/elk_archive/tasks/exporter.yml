@@ -1,0 +1,62 @@
+---
+- name: Préparation
+  ansible.builtin.include_tasks: main.yml
+
+- name: Export sur la machine
+  ansible.builtin.command:
+    cmd: "python3 {{ elk_aws_repo_dir }}/scripts/elk/elk_archive.py export"
+  register: elk_archive_export
+  changed_when: true
+
+# Le dossier d'ELK est fermé à l'utilisateur de la connexion (il contient les mots de passe) : l'archive passe par un
+# dossier temporaire à lui, créé en 0700. Rapatriée sans « become », elle passe par le seau S3 au lieu d'être lue en
+# mémoire à travers Session Manager.
+- name: Utilisateur de la connexion
+  ansible.builtin.command: id -un
+  become: false
+  register: elk_archive_utilisateur
+  changed_when: false
+
+- name: Dossier temporaire de la connexion
+  ansible.builtin.tempfile:
+    state: directory
+    prefix: elk-archive-
+  become: false
+  register: elk_archive_temporaire
+
+- name: Rapatriement
+  block:
+    - name: Archive copiée pour la connexion
+      ansible.builtin.copy:
+        src: "{{ elk_aws_repo_dir }}/artifacts/elk-archive/{{ item }}"
+        dest: "{{ elk_archive_temporaire.path }}/{{ item }}"
+        remote_src: true
+        owner: "{{ elk_archive_utilisateur.stdout }}"
+        mode: "0600"
+      loop: [manifest.json, logs.ndjson.gz, dora.ndjson.gz, tableaux-de-bord.ndjson]
+
+    - name: Archive rapatriée sur le poste
+      ansible.builtin.fetch:
+        src: "{{ elk_archive_temporaire.path }}/{{ item }}"
+        dest: "{{ elk_archive_dir }}/{{ item }}"
+        flat: true
+      become: false
+      loop: [manifest.json, logs.ndjson.gz, dora.ndjson.gz, tableaux-de-bord.ndjson]
+  always:
+    - name: Copies de travail retirées de la machine
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop: ["{{ elk_archive_temporaire.path }}", "{{ elk_aws_repo_dir }}/artifacts/elk-archive"]
+
+- name: Archive lisible par son seul propriétaire
+  ansible.builtin.file:
+    path: "{{ elk_archive_dir }}/{{ item }}"
+    mode: "0600"
+  delegate_to: localhost
+  become: false
+  loop: [manifest.json, logs.ndjson.gz, dora.ndjson.gz, tableaux-de-bord.ndjson]
+
+- name: Contenu
+  ansible.builtin.debug:
+    msg: "{{ elk_archive_export.stdout }}"
