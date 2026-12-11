@@ -1,10 +1,64 @@
 """Titres repliables des journaux : lib_log.sh, et les étapes du job `staging`."""
 
 import os
+import shutil
 import subprocess
 import unittest
 
-from test_shell_scripts import SCRIPTS
+from test_shell_scripts import SCRIPTS, ScriptCase
+
+DEPLOY = [
+    "dev : déployer et smoke test",
+    "dev : supprimer",
+    "staging : déployer et smoke test",
+    "staging : backup + restore, rollback",
+    "staging : réplicas (perte d'un pod, rolling update)",
+    "staging : réseau (base inaccessible depuis le front)",
+    "staging : supprimer",
+]
+# Variables qui changeraient le scénario : ces tests tournent aussi dans la CI et sur un poste configuré.
+SCENARIO_VARIABLES = (
+    "GITHUB_ACTIONS", "GITHUB_OUTPUT", "GITHUB_SHA", "PLANNED", "ENVIRONMENTS", "RECOVERY", "BACK_DIGEST",
+    "FRONT_DIGEST", "IMAGE_PULL_SECRET", "LOCAL_CLUSTER",
+)
+
+
+def groups(output):
+    return [line.removeprefix("::group::") for line in output.splitlines() if line.startswith("::group::")]
+
+
+class StagingTreeCase(ScriptCase):
+    """Les vrais scripts, copiés à part ; les essais, appelés par leur chemin, y sont remplacés par des faux."""
+
+    def setUp(self):
+        super().setUp()
+        self.tree = self.bin / "tree"
+        for name in ("deploy/deploy_demo.sh", "ci/staging.sh", "lib/lib_log.sh", "lib/lib_cluster.sh",
+                     "lib/lib_tf_local.sh"):
+            target = self.tree / "scripts" / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(SCRIPTS / name, target)
+        for name in ("deploy/verify_deployment.sh", "essais/essai_reprise.sh", "essais/essai_replicas.sh",
+                     "essais/essai_reseau.sh"):
+            self.fake_tree_script(name)
+        self.fake("terraform")
+        self.fake("kind", 'if [ "$1 $2" = "get clusters" ]; then echo orion; fi')
+        self.fake("kubectl", 'case "$1 $2" in "config current-context") echo kind-orion ;; '
+                             '"get namespace") exit 1 ;; esac')
+
+    def fake_tree_script(self, name, body=""):
+        path = self.tree / "scripts" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f'#!/bin/sh\necho "{name} $*" >> "{self.log}"\n{body}\n')
+        path.chmod(0o755)
+
+    def run_tree(self, script, *args, **variables):
+        env = {key: value for key, value in os.environ.items() if key not in SCENARIO_VARIABLES}
+        env["PATH"] = f"{self.bin}{os.pathsep}{env['PATH']}"
+        return subprocess.run(
+            [str(self.tree / "scripts" / script), *args], env={**env, **variables},
+            capture_output=True, text=True, timeout=30,
+        )
 
 
 def bash(code, **env):
@@ -27,3 +81,21 @@ class LibLogTests(unittest.TestCase):
     def test_end_without_a_group_is_silent_and_succeeds(self):
         result = bash("end", GITHUB_ACTIONS="true")
         self.assertEqual((result.returncode, result.stdout), (0, ""))
+
+
+class DeployStepTests(StagingTreeCase):
+    def deploy(self, **variables):
+        return self.run_tree(
+            "deploy/deploy_demo.sh", "v1", KUBE_CONTEXT="kind-orion", GITHUB_ACTIONS="true", **variables
+        )
+
+    def test_each_step_is_a_closed_group_in_order(self):
+        result = self.deploy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(groups(result.stdout), DEPLOY)
+        self.assertEqual(result.stdout.count("::endgroup::"), len(DEPLOY))
+
+    def test_without_recovery_only_deploy_and_delete_steps_remain(self):
+        result = self.deploy(RECOVERY="0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(groups(result.stdout), DEPLOY[:3] + DEPLOY[-1:])
