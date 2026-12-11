@@ -278,8 +278,8 @@ cluster neuf.
 
 ## 7. Déploiement de démonstration
 
-Les jobs `staging` (dev puis staging) et le workflow de production créent chacun un cluster **kind** dans le runner
-et lancent `scripts/deploy/deploy_demo.sh` (le job `staging` passe par `scripts/ci/staging.sh`) : pour chaque
+Le job `staging` (dev puis staging) crée un cluster **kind** dans le runner
+et lance `scripts/deploy/deploy_demo.sh` (par `scripts/ci/staging.sh`) : pour chaque
 environnement, `terraform apply`, contrôle que les pods désignent les empreintes attendues quand elles sont fournies,
 test de déploiement par port-forward, puis `terraform destroy`.
 Sur staging, `scripts/essais/essai_reprise.sh` éprouve en plus la sauvegarde et la restauration, l'annulation d'une version
@@ -287,9 +287,9 @@ qui ne démarre pas et le retour arrière d'une version qui échoue au test. Sur
 chargées dans le cluster : **le déploiement par empreinte ne s'exécute que sur `main`**.
 
 **Ce que cela prouve, et ses limites** : le chart, le code Terraform, les images et les procédures de secours
-fonctionnent sur un vrai cluster Kubernetes. Mais ces clusters sont **jetables**, y compris la « production » : il
-n'y a pas d'environnement permanent, ni de domaine, de certificat public ou de stockage durable. Le choix d'un
-hébergement est en attente (backlog).
+fonctionnent sur un vrai cluster Kubernetes. Mais ce cluster est **jetable**. La production, elle, est une session
+éphémère sur AWS (instance EC2, ou cluster EKS à la demande) : [`DEPLOIEMENT_AWS.md`](DEPLOIEMENT_AWS.md). Il n'y a ni
+domaine ni certificat public.
 
 Rejouer en local sur un cluster de test (sans empreintes, les images doivent y être chargées) :
 
