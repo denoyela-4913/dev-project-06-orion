@@ -32,8 +32,8 @@ session_prefix=sessions # dossier du seau pour la copie de session et l'échéan
 # Noms des ressources permanentes, déduits du compte : ni la CI ni un autre poste n'ont l'état de la partie permanente.
 aws_names() {
   if [[ -z "$account" ]]; then account=$(aws sts get-caller-identity --query Account --output text); fi
-  backup_bucket="$name-sauvegardes-$account-$region"
-  state_bucket="$name-etat-$account-$region"
+  backup_bucket="${bucket_prefix:-$name}-sauvegardes-$account-$region"
+  state_bucket="${bucket_prefix:-$name}-etat-$account-$region"
   alert_topic="arn:aws:sns:$region:$account:$name-alertes"
 }
 

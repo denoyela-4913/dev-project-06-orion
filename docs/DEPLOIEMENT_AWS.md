@@ -112,10 +112,11 @@ Les données ne reviennent pas en arrière : `scripts/deploy/restore.sh` pour re
 Un staging EKS à part s'ouvre depuis un poste : `EKS_ENV=staging scripts/aws/eks_aws.sh start` (facturé). **Aucun arrêt
 programmé ne le détruit** : `elk_aws.sh destroy staging` puis `EKS_ENV=staging scripts/aws/eks_aws.sh stop`.
 
-Avant son premier démarrage, ses deux seaux S3 (état et sauvegardes), sans second budget ni seconde alerte :
+Avant son premier démarrage, ses deux seaux S3 (état et sauvegardes), sans second budget ni seconde alerte. Leur préfixe
+`microcrm-eks-staging` n'est pas celui du staging EC2 : la répétition `staging-aws` crée et vide `microcrm-staging-sauvegardes-…` :
 
 ```bash
-terraform -chdir=deploy/terraform/aws-production-base apply -state=staging.tfstate -var name=microcrm-staging \
+terraform -chdir=deploy/terraform/aws-production-base apply -state=eks-staging.tfstate -var name=microcrm-eks-staging \
   -target=aws_s3_bucket_policy.this -target=aws_s3_bucket_server_side_encryption_configuration.this \
   -target=aws_s3_bucket_lifecycle_configuration.backups
 ```
