@@ -16,7 +16,11 @@ WORKFLOWS = [SCRIPTS.parent / ".github" / "workflows" / name for name in ("ci.ym
 # Jobs liés à des services, des droits ou des résultats propres à GitHub : pas de script rejouable.
 GITHUB_ONLY = {"sonar-front", "sonar-back", "sonar-infra", "candidate", "release", "notify"}
 # Variables posées par la CI qui changeraient le comportement des scripts : ces tests tournent aussi dans la CI.
-CI_VARIABLES = ("GITHUB_ACTIONS", "GITHUB_OUTPUT", "IMAGE_ARTIFACTS", "BASE", "PLANNED", "LOCAL_CLUSTER")
+CI_VARIABLES = (
+    "GITHUB_ACTIONS", "GITHUB_OUTPUT", "IMAGE_ARTIFACTS", "BASE", "PLANNED", "LOCAL_CLUSTER",
+    # Journal du job qui lance ces tests : leurs scripts ne doivent pas s'y ajouter.
+    "GITHUB_STEP_SUMMARY", "GITHUB_JOB", "LOG_RECAP_FILE", "LOG_RECAP_OWNER",
+)
 
 
 def jobs():

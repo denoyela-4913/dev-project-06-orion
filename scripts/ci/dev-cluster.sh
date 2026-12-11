@@ -5,6 +5,12 @@
 # nouvelles images (même code, autre label de révision), suppression. En staging, une donnée créée doit survivre à la
 # mise à niveau, qui doit d'abord l'avoir sauvegardée, puis au rollback lancé à la main (rollback.sh).
 # Le script refuse de commencer si le cluster « orion » existe : il ne supprime que ce qu'il a créé.
+# Scénario : un échec arrête le job (le cluster créé est supprimé dans tous les cas).
+#   1. Cluster : créer
+#   2. $env_name : installation            (dev, puis staging)
+#   3. $env_name : mise à niveau
+#   4. $env_name : rollback à la main      (staging seulement)
+#   5. $env_name : suppression
 # Usage: scripts/ci_local.sh dev-cluster       (Docker, Helm, Terraform, kubectl, minikube ou kind, Python 3, curl)
 # Paramètres: LOCAL_CLUSTER (minikube par défaut) ; LOCAL_PORT (port de `open` pendant l'essai, défaut 18082).
 set -euo pipefail
@@ -41,6 +47,7 @@ trap cleanup EXIT
 export BACKUP_DIR=$backups
 port=${LOCAL_PORT:-18082}
 base=http://localhost:$port
+title "Cluster : créer"
 scripts/local/cluster.sh up
 
 # `open` ne rend pas la main : lancé en arrière-plan, puis arrêté. Il remplace son processus par kubectl.
@@ -57,7 +64,7 @@ image_of() { kubectl -n "$1" get deployment microcrm-back -o jsonpath='{.spec.te
 
 for env_name in dev staging; do
   namespace=microcrm-$env_name
-  echo "--- $env_name : installation"
+  title "$env_name : installation"
   scripts/local/deploy.sh "$env_name"
   first=$(image_of "$namespace")
   open_app "$env_name"
@@ -68,7 +75,7 @@ for env_name in dev staging; do
   fi
   close_app
 
-  echo "--- $env_name : mise à niveau"
+  title "$env_name : mise à niveau"
   # Un autre label change l'identité des images, donc leur étiquette, sans toucher au code.
   IMAGE_REVISION="essai-mise-a-niveau-$$" scripts/local/deploy.sh "$env_name"
   [[ $(image_of "$namespace") != "$first" ]] || fail "la mise à niveau n'a pas remplacé l'image ($first)"
@@ -84,7 +91,7 @@ for env_name in dev staging; do
   close_app
 
   if [[ $env_name == staging ]]; then
-    echo "--- $env_name : rollback à la main"
+    title "$env_name : rollback à la main"
     scripts/deploy/rollback.sh "$namespace"
     [[ $(image_of "$namespace") == "$first" ]] || fail "le rollback n'a pas rétabli l'image $first"
     open_app "$env_name"
@@ -94,7 +101,7 @@ for env_name in dev staging; do
     pass "rollback.sh sans révision rétablit la version précédente, données comprises"
   fi
 
-  echo "--- $env_name : suppression"
+  title "$env_name : suppression"
   scripts/local/deploy.sh "$env_name" destroy
   if kubectl get namespace "$namespace" >/dev/null 2>&1; then fail "l'espace de noms existe encore"; fi
 done

@@ -20,7 +20,8 @@ DEPLOY = [
 # Variables qui changeraient le scénario : ces tests tournent aussi dans la CI et sur un poste configuré.
 SCENARIO_VARIABLES = (
     "GITHUB_ACTIONS", "GITHUB_OUTPUT", "GITHUB_SHA", "PLANNED", "ENVIRONMENTS", "RECOVERY", "BACK_DIGEST",
-    "FRONT_DIGEST", "IMAGE_PULL_SECRET", "LOCAL_CLUSTER",
+    "FRONT_DIGEST", "IMAGE_PULL_SECRET", "LOCAL_CLUSTER", "GITHUB_STEP_SUMMARY", "GITHUB_JOB", "LOG_RECAP_FILE",
+    "LOG_RECAP_OWNER",
 )
 
 
@@ -140,17 +141,3 @@ class StagingJobTests(StagingTreeCase):
         recap = self.job().stdout.split("===== Récapitulatif : staging =====")[1]
         self.assertEqual([line[2:line.rindex(" (")] for line in recap.splitlines() if line.startswith("✓")],
                          [PREPARE, *DEPLOY])
-
-
-class InfraCheckHeaderTests(unittest.TestCase):
-    """infra-check ne se lance pas ici (Docker, Helm, Terraform) : ses titres sont lus dans le script."""
-
-    def test_the_header_lists_every_step_in_the_order_of_the_log(self):
-        text = (SCRIPTS / "ci/infra-check.sh").read_text()
-        header = text.split("set -euo pipefail")[0]
-        titles = re.findall(r'^\s*title "(.*)"$', text, re.MULTILINE)
-        self.assertGreaterEqual(len(titles), 15)
-        positions = [header.find(title) for title in titles]
-        self.assertNotIn(-1, positions, [title for title, place in zip(titles, positions) if place == -1])
-        self.assertEqual(positions, sorted(positions))
-

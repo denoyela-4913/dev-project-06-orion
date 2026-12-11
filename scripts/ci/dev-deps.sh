@@ -2,6 +2,8 @@
 # But: job `dev-deps` (workflow « Scripts développeur ») : exécuter réellement scripts/dev/deps.sh.
 # Fonctionnement: `install`, `outdated` puis `lock` sur le front et le back. `lock` ne doit rien modifier : un écart
 # signale un verrou en retard sur le projet. Les fichiers qu'il aurait réécrits sont laissés en place, à relire.
+# Scénario : un écart des verrous arrête le job. Une étape par action :
+#   1. deps.sh : $action   (install, puis outdated, puis lock)
 # Usage: scripts/ci/dev-deps.sh     ou  scripts/ci_local.sh dev-deps       (Node, JDK 21 et Git requis)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -15,7 +17,7 @@ unchanged() { [[ -z $(git status --porcelain -- "${locks[@]}") ]]; }
 unchanged || fail "des modifications sont en cours dans : ${locks[*]} (les commiter ou les mettre de côté)"
 
 for action in install outdated lock; do
-  echo "--- deps.sh $action"
+  title "deps.sh : $action"
   scripts/dev/deps.sh "$action"
   if ! unchanged; then
     git diff --stat -- "${locks[@]}"

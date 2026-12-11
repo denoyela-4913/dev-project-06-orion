@@ -12,6 +12,8 @@ import unittest
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent.parent
+# Variables du job ou du poste qui changeraient le comportement des scripts essayés (le journal du job, par exemple).
+HOST_VARIABLES = ("GITHUB_ACTIONS", "IMAGE_ARTIFACTS", "GITHUB_STEP_SUMMARY", "GITHUB_JOB", "LOG_RECAP_FILE", "LOG_RECAP_OWNER")
 
 
 class ScriptCase(unittest.TestCase):
@@ -32,7 +34,7 @@ class ScriptCase(unittest.TestCase):
 
     def run_script(self, *command):
         # Sans les variables de la CI : ces tests y tournent aussi, et les scripts doivent se comporter comme sur un poste.
-        env = {key: value for key, value in os.environ.items() if key not in ("GITHUB_ACTIONS", "IMAGE_ARTIFACTS")}
+        env = {key: value for key, value in os.environ.items() if key not in HOST_VARIABLES}
         env["PATH"] = f"{self.bin}{os.pathsep}{env['PATH']}"
         return subprocess.run(
             [str(SCRIPTS / command[0]), *command[1:]], env=env, capture_output=True, text=True, timeout=30

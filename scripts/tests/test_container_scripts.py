@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from test_shell_scripts import HOST_VARIABLES
+
 SCRIPTS = Path(__file__).resolve().parent.parent
 
 # `container inspect <nom>` échoue (aucun conteneur), le reste réussit.
@@ -30,7 +32,8 @@ class ScriptCase(unittest.TestCase):
         path.chmod(0o755)
 
     def run_script(self, *command):
-        env = dict(os.environ, PATH=f"{self.bin}{os.pathsep}{os.environ['PATH']}", RUN_TIMEOUT="0")
+        env = {key: value for key, value in os.environ.items() if key not in HOST_VARIABLES}
+        env.update(PATH=f"{self.bin}{os.pathsep}{os.environ['PATH']}", RUN_TIMEOUT="0")
         return subprocess.run(
             [str(SCRIPTS / command[0]), *command[1:]], env=env, capture_output=True, text=True, timeout=30
         )
@@ -114,6 +117,9 @@ class CiTestTests(ScriptCase):
         copy.parent.mkdir(parents=True)
         copy.write_bytes((SCRIPTS / "qualite" / "ci_test.sh").read_bytes())
         copy.chmod(0o755)
+        library = copy.parents[1] / "lib" / "lib_log.sh"
+        library.parent.mkdir()
+        library.write_bytes((SCRIPTS / "lib" / "lib_log.sh").read_bytes())
         return self.run_script(str(copy), "back")
 
     def test_the_back_runs_every_check_and_keeps_going(self):
