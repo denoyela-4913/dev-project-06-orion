@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# But: déploiement de démonstration d'environnements avec Terraform sur un cluster de test (kind dans la
-# CI, minikube sur un poste), puis épreuve des secours sur staging.
-# Fonctionnement: pour chaque environnement demandé (dev, staging puis production par défaut): `terraform apply`,
+# But: déploiement de démonstration d'environnements avec Terraform sur le cluster de test (kind, ou minikube), puis
+# épreuve des secours sur staging.
+# Fonctionnement: pour chaque environnement demandé (dev puis staging par défaut): `terraform apply`,
 # contrôle des images déployées si leurs empreintes sont données, test de déploiement, et sur staging
-# scripts/essais/essai_reprise.sh. Chaque environnement est détruit après sa vérification pour libérer le cluster.
+# scripts/essais/essai_reprise.sh, essai_replicas.sh et essai_reseau.sh. Chaque environnement est détruit après sa vérification pour libérer le cluster.
 # Usage: scripts/deploy/deploy_demo.sh <version des images> [préfixe de registre]
 # Les images doivent être déjà présentes dans le cluster (ou lisibles dans le registre).
 # Paramètres: KUBECONFIG, KUBE_CONTEXT (obligatoire: évite de viser par erreur un autre cluster),
-# IMAGE_PULL_SECRET, RECOVERY=0 pour sauter les secours, ENVIRONMENTS (liste, défaut « dev staging production »),
+# IMAGE_PULL_SECRET, RECOVERY=0 pour sauter les secours, ENVIRONMENTS (liste, défaut « dev staging »),
 # BACK_DIGEST et FRONT_DIGEST (empreintes `sha256:…`, ensemble: les pods désignent alors les images par elles).
 set -euo pipefail
 
@@ -15,13 +15,14 @@ set -euo pipefail
 version=$1
 prefix=${2:-}
 context=${KUBE_CONTEXT:?KUBE_CONTEXT est obligatoire (contexte du cluster de test)}
-kubeconfig=${KUBECONFIG:-$HOME/.kube/config}
 here="$(cd "$(dirname "$0")" && pwd)"
-read -r -a environments <<<"${ENVIRONMENTS:-dev staging production}"
+# shellcheck source=../lib/lib_tf_local.sh
+. "$here/../lib/lib_tf_local.sh"
+read -r -a environments <<<"${ENVIRONMENTS:-dev staging}"
 back_digest=${BACK_DIGEST:-}
 front_digest=${FRONT_DIGEST:-}
 for environment in "${environments[@]}"; do
-  [[ "$environment" =~ ^(dev|staging|production)$ ]] || { echo "Environnement inconnu: $environment" >&2; exit 2; }
+  [[ "$environment" =~ ^(dev|staging)$ ]] || { echo "Environnement inconnu: $environment" >&2; exit 2; }
 done
 if [[ -n "$back_digest$front_digest" ]]; then
   for digest in "$back_digest" "$front_digest"; do
@@ -38,17 +39,13 @@ trap 'rm -rf "$state"' EXIT
 for environment in "${environments[@]}"; do
   echo
   echo "===== Environnement $environment: version $version ====="
-  directory="$here/../../deploy/terraform/environments/$environment"
-  variables=(-var "kubeconfig_path=$kubeconfig" -var "kube_context=$context" -var "image_tag=$version"
-    -var "image_repository_prefix=$prefix")
+  variables=(-var "image_tag=$version" -var "image_repository_prefix=$prefix")
   if [[ -n "$back_digest" ]]; then
     variables+=(-var "image_digests={back=\"$back_digest\",front=\"$front_digest\"}")
   fi
   if [[ -n "${IMAGE_PULL_SECRET:-}" ]]; then variables+=(-var "image_pull_secrets=[\"$IMAGE_PULL_SECRET\"]"); fi
 
-  terraform -chdir="$directory" init -input=false -lockfile=readonly -reconfigure \
-    -backend-config="path=$state/$environment.tfstate" >/dev/null
-  terraform -chdir="$directory" apply -input=false -auto-approve "${variables[@]}"
+  tf_local apply "$environment" "$state/$environment.tfstate" "$context" "${variables[@]}"
   # Preuve que l'environnement exécute les images attendues, et pas seulement la bonne étiquette.
   if [[ -n "$back_digest" ]]; then
     for component in back front; do
@@ -73,8 +70,9 @@ for environment in "${environments[@]}"; do
     "$here/../essais/essai_reprise.sh" staging "$version" "${options[@]}"
     # Plusieurs instances du back, sur la base commune (values-prodlike.yaml): perte d'un pod, mise à jour sans coupure.
     "$here/../essais/essai_replicas.sh" "microcrm-$environment"
+    "$here/../essais/essai_reseau.sh" "microcrm-$environment"
   fi
 
-  terraform -chdir="$directory" destroy -input=false -auto-approve "${variables[@]}" >/dev/null
+  tf_local destroy "$environment" "$state/$environment.tfstate" "$context" "${variables[@]}" >/dev/null
   echo "Environnement $environment vérifié puis supprimé."
 done

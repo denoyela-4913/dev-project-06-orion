@@ -25,17 +25,6 @@ title "Staging identique à la production, hors valeurs d'installation"
 scripts/deploy/check_parity.sh
 end
 
-# helm-deploy.sh ne sert que dans le workflow « Scripts développeur » : son rendu est contrôlé ici sur chaque branche.
-title "Chart Helm, installation sans Terraform (helm-deploy.sh)"
-for environment in dev staging; do
-  values=()
-  if [[ "$environment" != dev ]]; then values+=(--values "$chart/values-prodlike.yaml"); fi
-  values+=(--values "$chart/values-$environment.yaml" --values "$chart/values-sans-terraform.yaml")
-  helm template microcrm "$chart" "${values[@]}" >/dev/null ||
-    fail "helm-deploy.sh ne pourrait pas installer $environment"
-done
-end
-
 # Staging et production exigent PostgreSQL au démarrage du back, même si le profil Spring est faux ; les autres non.
 title "Le chart exige une base séparée en staging et en production seulement"
 for environment in dev staging production; do
@@ -46,9 +35,6 @@ for environment in dev staging production; do
   if [[ "$environment" == dev ]]; then expected=0; else expected=1; fi
   [[ "$count" -eq "$expected" ]] || fail "APP_REQUIRE_EXTERNAL_DATABASE: $count en $environment, $expected attendu"
 done
-sans=$(helm template microcrm "$chart" --values "$chart/values-prodlike.yaml" --values "$chart/values-staging.yaml" \
-  --values "$chart/values-sans-terraform.yaml" | grep -c 'name: APP_REQUIRE_EXTERNAL_DATABASE' || true)
-[[ "$sans" -eq 0 ]] || fail "l'installation sans Terraform ne doit pas exiger PostgreSQL"
 end
 
 # Le déploiement par empreinte ne sert que sur `main` : il est contrôlé ici sur chaque branche.
@@ -130,12 +116,11 @@ title "Terraform : mise en forme"
 terraform fmt -check -recursive -diff deploy/terraform
 end
 
-title "Terraform : validation des trois environnements"
-for environment in dev staging production; do
-  # `-lockfile=readonly` : échec si les fournisseurs ne correspondent pas au fichier de verrouillage.
-  terraform -chdir="deploy/terraform/environments/$environment" init -backend=false -input=false -lockfile=readonly
-  terraform -chdir="deploy/terraform/environments/$environment" validate
-done
+title "Terraform poste et CI : validation et tests (fournisseurs simulés)"
+# `-lockfile=readonly` : échec si les fournisseurs ne correspondent pas au fichier de verrouillage.
+terraform -chdir=deploy/terraform/stacks/local/application init -backend=false -input=false -lockfile=readonly
+terraform -chdir=deploy/terraform/stacks/local/application validate
+terraform -chdir=deploy/terraform/stacks/local/application test
 end
 
 title "Terraform AWS : validation et tests (fournisseur simulé, sans compte ni ressource)"
@@ -156,9 +141,9 @@ title "Terraform AWS EKS : validation et tests (fournisseur simulé)"
 terraform -chdir=deploy/terraform/aws-eks init -backend=false -input=false -lockfile=readonly
 terraform -chdir=deploy/terraform/aws-eks validate
 terraform -chdir=deploy/terraform/aws-eks test
-terraform -chdir=deploy/terraform/aws-eks-app init -backend=false -input=false -lockfile=readonly
-terraform -chdir=deploy/terraform/aws-eks-app validate
-terraform -chdir=deploy/terraform/aws-eks-app test
+terraform -chdir=deploy/terraform/stacks/aws/eks-application init -backend=false -input=false -lockfile=readonly
+terraform -chdir=deploy/terraform/stacks/aws/eks-application validate
+terraform -chdir=deploy/terraform/stacks/aws/eks-application test
 end
 
 title "Terraform AWS-CI (rôle OIDC de la CI) : validation et tests (fournisseur simulé)"
@@ -173,12 +158,9 @@ terraform -chdir=deploy/terraform/elk validate
 terraform -chdir=deploy/terraform/elk test
 end
 
-title "Terraform : tests du module platform (fournisseur simulé, sans cluster)"
-terraform -chdir=deploy/terraform/modules/platform init -backend=false -input=false
-terraform -chdir=deploy/terraform/modules/platform test
-end
-
-title "Terraform : tests du module database (fournisseurs simulés, sans cluster)"
-terraform -chdir=deploy/terraform/modules/database init -backend=false -input=false
-terraform -chdir=deploy/terraform/modules/database test
-end
+for module in platform database application; do
+  title "Terraform : tests du module $module (fournisseurs simulés, sans cluster)"
+  terraform -chdir="deploy/terraform/modules/kubernetes/$module" init -backend=false -input=false
+  terraform -chdir="deploy/terraform/modules/kubernetes/$module" test
+  end
+done

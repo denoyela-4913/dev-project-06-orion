@@ -1,5 +1,5 @@
 terraform {
-  # Même version que les autres environnements (deploy/terraform/environments).
+  # Même version que les autres environnements (deploy/terraform/stacks).
   required_version = "~> 1.17"
 
   required_providers {

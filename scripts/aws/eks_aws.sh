@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # But: ouvrir et fermer une session de MicroCRM sur EKS (production ou staging). Les données passent d'une session à la
 # suivante par la copie <dossier de session>/derniere.dump du seau permanent (deploy/terraform/aws-production-base).
-# Fonctionnement: `start` crée le cluster (deploy/terraform/aws-eks), y installe l'application (aws-eks-app), reprend la
+# Fonctionnement: `start` crée le cluster (deploy/terraform/aws-eks), y installe l'application (stacks/aws/eks-application), reprend la
 # dernière session et fixe l'échéance ; pendant une session, il sauvegarde puis met à niveau par
 # scripts/deploy/deploy.sh, qui revient en arrière si la version ne répond pas. `stop` sauvegarde, détruit
 # l'application (et ses volumes), puis le cluster. Échéance, contrôles et empreintes sont ceux de production_aws.sh.
@@ -22,7 +22,7 @@ case $environment in
 esac
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 namespace=microcrm-$environment
-url=http://localhost:18080 # origine du navigateur, par `kubectl port-forward` (variable public_url d'aws-eks-app)
+url=http://localhost:18080 # origine du navigateur, par `kubectl port-forward` (variable public_url d'eks-application)
 export PRODUCTION_DUREE_HEURES=${PRODUCTION_DUREE_HEURES:-8} # EKS coûte plus cher qu'une instance
 app_version=destruction app_front="" app_back="" # remplis par cmd_start ; Terraform les exige même pour détruire
 
@@ -66,7 +66,7 @@ connect() {
 }
 
 # stack <cluster|app> : dossier Terraform et clé de l'état.
-stack_dir() { if [[ $1 == cluster ]]; then echo "$root/deploy/terraform/aws-eks"; else echo "$root/deploy/terraform/aws-eks-app"; fi; }
+stack_dir() { if [[ $1 == cluster ]]; then echo "$root/deploy/terraform/aws-eks"; else echo "$root/deploy/terraform/stacks/aws/eks-application"; fi; }
 stack_key() {
   local key=eks
   [[ $1 == cluster ]] || key=eks-app
@@ -89,7 +89,7 @@ tf_stack() {
     variables=(-var "region=$region" -var "name=$name" -var "permissions_boundary_name=microcrm-limite-eks"
       -var "admin_principal_arn=${EKS_ADMIN_ARN:-}")
   else
-    variables=(-var "environment=$environment" -var "kubeconfig_path=$KUBECONFIG" -var "kube_context=$name"
+    variables=(-var-file="envs/$environment.public.tfvars" -var "kubeconfig_path=$KUBECONFIG" -var "kube_context=$name"
       -var "image_tag=$app_version" -var "public_url=$url")
     if [[ -n "$app_back" ]]; then
       variables+=(-var "image_repository_prefix=ghcr.io/${repository,,}/"
