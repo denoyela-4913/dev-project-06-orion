@@ -3,7 +3,8 @@
 # install-*.sh et upgrade-*.sh, sur minikube.
 # Fonctionnement: en dev puis en staging, installation, refus d'une seconde installation, `status`, `open`, mise à
 # niveau vers de nouvelles images (même code, autre label de révision), `uninstall`. En staging, une donnée créée
-# doit survivre à la mise à niveau, qui doit d'abord l'avoir sauvegardée, et le volume reste après `uninstall`.
+# doit survivre à la mise à niveau, qui doit d'abord l'avoir sauvegardée, puis au retour arrière lancé à la main
+# (rollback.sh), et le volume reste après `uninstall`.
 # Le script refuse de commencer si microcrm-dev ou microcrm-staging existe : il ne supprime que ce qu'il a créé.
 # Comme helm-deploy.sh, il reconstruit les images « microcrm-<partie>:local ».
 # Usage: minikube start && scripts/ci_local.sh dev-helm       (Docker, Helm, kubectl, minikube, Python 3, curl)
@@ -93,6 +94,18 @@ for env_name in dev staging; do
     pass "les données ont été sauvegardées avant la mise à niveau"
   fi
   close_app
+
+  if [[ $env_name == staging ]]; then
+    # Sans révision, comme un opérateur : deploy.sh, seul autre appelant, en donne toujours une (job `staging`).
+    echo "--- $env_name : retour arrière à la main"
+    scripts/deploy/rollback.sh "$namespace"
+    [[ $(image_of "$namespace") == "$first" ]] || fail "le retour arrière n'a pas rétabli l'image $first"
+    open_app "$env_name"
+    scripts/deploy/smoke_test.sh "$base"
+    has_person "$base/api" "$id" "$email"
+    close_app
+    pass "rollback.sh sans révision rétablit la version précédente, données comprises"
+  fi
 
   echo "--- $env_name : désinstallation"
   scripts/deploy/helm-deploy.sh uninstall "$env_name"
