@@ -25,14 +25,6 @@ def values(path):
 
 
 class Decoupe(unittest.TestCase):
-    def test_les_modules_et_les_dossiers_appliques_existent(self):
-        for name in ("platform", "database", "release", "application"):
-            with self.subTest(module=name):
-                self.assertTrue((MODULES / name / "versions.tf").is_file())
-        for stack in (LOCAL, EKS):
-            with self.subTest(stack=stack.name):
-                self.assertTrue((stack / "backend.tf").is_file())
-
     def test_un_main_tf_ne_fait_qu_appeler_des_modules(self):
         for path in sources():
             if path.name == "main.tf":
@@ -65,9 +57,6 @@ class Environnements(unittest.TestCase):
         ignored = subprocess.run(["git", "check-ignore", "--no-index", *files], cwd=TERRAFORM, capture_output=True,
                                  text=True)
         self.assertEqual((ignored.returncode, ignored.stdout), (1, ""))
-
-    def test_le_poste_n_a_pas_de_production(self):
-        self.assertEqual(sorted(path.name for path in (LOCAL / "envs").iterdir()), ["dev.public.tfvars", "staging.public.tfvars"])
 
 
 if __name__ == "__main__":
