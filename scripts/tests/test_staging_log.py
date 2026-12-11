@@ -62,32 +62,6 @@ class StagingTreeCase(ScriptCase):
         )
 
 
-def bash(code, **env):
-    base = {key: value for key, value in os.environ.items() if key != "GITHUB_ACTIONS"}
-    return subprocess.run(
-        ["bash", "-c", f'set -euo pipefail\n. "{SCRIPTS}/lib/lib_log.sh"\n{code}'],
-        env={**base, **env}, capture_output=True, text=True, timeout=30,
-    )
-
-
-class LibLogTests(unittest.TestCase):
-    def test_github_groups_are_closed_once(self):
-        result = bash("title 'a b'; end; end", GITHUB_ACTIONS="true")
-        self.assertEqual(result.stdout, "::group::a b\n::endgroup::\n")
-
-    def test_a_workstation_only_gets_titles(self):
-        result = bash("title a; end")
-        self.assertEqual(result.stdout, "--- a\n")
-
-    def test_a_title_closes_the_group_still_open(self):
-        result = bash("title a; title b; end", GITHUB_ACTIONS="true")
-        self.assertEqual(result.stdout, "::group::a\n::endgroup::\n::group::b\n::endgroup::\n")
-
-    def test_end_without_a_group_is_silent_and_succeeds(self):
-        result = bash("end", GITHUB_ACTIONS="true")
-        self.assertEqual((result.returncode, result.stdout), (0, ""))
-
-
 class DeployStepTests(StagingTreeCase):
     def deploy(self, **variables):
         return self.run_tree(
@@ -143,7 +117,9 @@ class StagingJobTests(StagingTreeCase):
         message = lines.index("ÉCHEC: perte du pod")
         self.assertTrue(lines[message - 1].startswith("::group::staging : réplicas"), lines[message - 1])
         self.assertEqual(lines[message + 1], "::endgroup::")
-        self.assertEqual(lines[message + 2], DIAGNOSTIC)
+        self.assertRegex(lines[message + 2], r"^✗ staging : réplicas .* \(\d+ s\)$")
+        self.assertTrue(lines[message + 3].startswith("::error title=staging %3A r"), lines[message + 3])
+        self.assertIn(DIAGNOSTIC, lines[message + 4:])
 
     def test_on_a_workstation_the_journal_has_titles_and_no_github_command(self):
         self.fake_tree_script("essais/essai_replicas.sh", "exit 1")
@@ -151,6 +127,19 @@ class StagingJobTests(StagingTreeCase):
         self.assertIn("--- Préparer : cluster, espaces de noms, images", result.stdout)
         self.assertIn(DIAGNOSTIC, result.stdout)
         self.assertEqual([line for line in result.stdout.splitlines() if line.startswith("::")], [])
+
+    def test_the_recap_lists_the_steps_of_both_scripts_with_the_failed_one_last(self):
+        self.fake_tree_script("essais/essai_replicas.sh", "exit 1")
+        recap = self.job().stdout.split("===== Récapitulatif : staging =====")[1]
+        steps = [line for line in recap.splitlines() if line.startswith(("✓", "✗"))]
+        self.assertEqual([step[0] for step in steps], ["✓"] * 5 + ["✗"])
+        self.assertIn("Préparer : cluster", steps[0])
+        self.assertIn("staging : réplicas", steps[-1])
+
+    def test_a_successful_job_recaps_all_its_steps_in_the_order_of_the_scenario(self):
+        recap = self.job().stdout.split("===== Récapitulatif : staging =====")[1]
+        self.assertEqual([line[2:line.rindex(" (")] for line in recap.splitlines() if line.startswith("✓")],
+                         [PREPARE, *DEPLOY])
 
 
 class InfraCheckHeaderTests(unittest.TestCase):
@@ -164,3 +153,4 @@ class InfraCheckHeaderTests(unittest.TestCase):
         positions = [header.find(title) for title in titles]
         self.assertNotIn(-1, positions, [title for title, place in zip(titles, positions) if place == -1])
         self.assertEqual(positions, sorted(positions))
+

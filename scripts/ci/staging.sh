@@ -28,7 +28,6 @@ cd "$(dirname "$0")/../.."
 . scripts/lib/lib_cluster.sh
 
 title "Préparer : cluster, espaces de noms, images"
-trap end EXIT
 cluster_select || exit 2
 cluster_require
 # Terraform crée puis détruit ces espaces de noms : une installation existante ne doit pas être touchée.
@@ -53,14 +52,16 @@ fi
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then echo "version=$version" >>"$GITHUB_OUTPUT"; fi
 end
 
+# Diagnostic après un échec des étapes suivantes, puis récapitulatif des étapes (celles de deploy_demo.sh comprises).
 state_on_failure() {
   local status=$?
-  end
+  log_close_step "$status"
   if [[ $status -ne 0 ]]; then
-    echo "!!! Diagnostic : état du cluster après l'échec"
+    diagnostic "état du cluster après l'échec"
     kubectl get all,pvc -A || true
     kubectl get events -A --sort-by=.lastTimestamp | tail -40 || true
   fi
+  log_finish "$status"
 }
 trap state_on_failure EXIT
 

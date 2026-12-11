@@ -26,14 +26,16 @@ backups=$(mktemp -d)
 forward=""
 cleanup() {
   local status=$?
+  log_close_step "$status"
   if [[ -n $forward ]]; then kill "$forward" 2>/dev/null || true; fi
   if [[ $status -ne 0 ]]; then
-    echo "--- État du cluster après l'échec"
+    diagnostic "état du cluster après l'échec"
     kubectl get all,pvc -A || true
     kubectl get events -A --sort-by=.lastTimestamp | tail -40 || true
   fi
   scripts/local/cluster.sh down || true # absent au départ : tout ce qu'il contient vient de cet essai
   rm -rf "$backups"
+  log_finish "$status"
 }
 trap cleanup EXIT
 export BACKUP_DIR=$backups
