@@ -79,20 +79,22 @@ spec:
         - name: filebeat
           image: docker.elastic.co/beats/filebeat:9.5.7@sha256:6249b9ebe009870253817e73276ada580751aba41844bbb7923f9b764d3e94ad
           args: ["--strict.perms=false"]
-          # root : les journaux du nœud ne sont lisibles que par lui. Aucune autre capacité que les lire.
+          # root : les journaux du nœud lui appartiennent et ne sont lisibles que par lui. Aucune capacité n'est utile.
           securityContext:
             runAsUser: 0
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
-              add: [DAC_READ_SEARCH]
           resources:
             requests:
               cpu: 50m
               memory: 96Mi
+              ephemeral-storage: 32Mi
             limits:
               memory: 256Mi
+              # Position de lecture sur le nœud, journaux sur la sortie d'erreur : peu d'écriture propre au conteneur.
+              ephemeral-storage: 256Mi
           volumeMounts:
             - name: config
               mountPath: /usr/share/filebeat/filebeat.yml
