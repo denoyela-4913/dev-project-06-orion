@@ -68,6 +68,9 @@ spec:
         app.kubernetes.io/name: filebeat
     spec:
       automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       # Le certificat de Logstash porte le nom « logstash » : l'adresse de la machine d'ELK lui est associée ici.
       hostAliases:
         - ip: __ELK_ADDRESS__
@@ -84,8 +87,6 @@ spec:
             capabilities:
               drop: [ALL]
               add: [DAC_READ_SEARCH]
-            seccompProfile:
-              type: RuntimeDefault
           resources:
             requests:
               cpu: 50m
