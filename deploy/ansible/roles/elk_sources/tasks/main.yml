@@ -3,15 +3,20 @@
 # sont sur le poste, y compris ce qui n'est pas encore commité. Le rôle `elk` s'en sert ensuite comme du dépôt.
 # Pas de clone Git : l'instance n'a ainsi besoin d'aucun accès au dépôt, et ce qui est essayé est ce qui est sur le poste.
 # Jamais déposés : les mots de passe et certificats du poste (deploy/elk/.env, deploy/elk/certs), propres à chaque machine.
+# La liste désigne ce qui part, sans jamais donner deploy/elk en entier : le module prend tout le contenu d'un dossier
+# listé, et son `exclude_path` n'écarte rien à l'intérieur. Un nouveau fichier ou dossier d'ELK s'ajoute ici
+# (scripts/tests/test_elk_sources.py échoue sinon).
 - name: Archive des fichiers d'ELK (sur le poste)
   community.general.archive:
     path:
-      - "{{ elk_sources_root }}/deploy/elk"
+      - "{{ elk_sources_root }}/deploy/elk/*.md"
+      - "{{ elk_sources_root }}/deploy/elk/*.yaml"
+      - "{{ elk_sources_root }}/deploy/elk/dora"
+      - "{{ elk_sources_root }}/deploy/elk/elasticsearch"
+      - "{{ elk_sources_root }}/deploy/elk/filebeat"
+      - "{{ elk_sources_root }}/deploy/elk/logstash"
       - "{{ elk_sources_root }}/scripts/elk/*.py"
       - "{{ elk_sources_root }}/scripts/elk/*.sh"
-    exclude_path:
-      - "{{ elk_sources_root }}/deploy/elk/.env"
-      - "{{ elk_sources_root }}/deploy/elk/certs"
     dest: "{{ elk_sources_archive }}"
     format: gz
     mode: "0600"
