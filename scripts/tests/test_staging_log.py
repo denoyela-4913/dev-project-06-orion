@@ -1,6 +1,7 @@
 """Titres repliables des journaux : lib_log.sh, et les étapes du job `staging`."""
 
 import os
+import re
 import shutil
 import subprocess
 import unittest
@@ -52,12 +53,12 @@ class StagingTreeCase(ScriptCase):
         path.write_text(f'#!/bin/sh\necho "{name} $*" >> "{self.log}"\n{body}\n')
         path.chmod(0o755)
 
-    def run_tree(self, script, *args, **variables):
+    def run_tree(self, script, *args, merged=False, **variables):
         env = {key: value for key, value in os.environ.items() if key not in SCENARIO_VARIABLES}
         env["PATH"] = f"{self.bin}{os.pathsep}{env['PATH']}"
         return subprocess.run(
-            [str(self.tree / "scripts" / script), *args], env={**env, **variables},
-            capture_output=True, text=True, timeout=30,
+            [str(self.tree / "scripts" / script), *args], env={**env, **variables}, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT if merged else subprocess.PIPE, text=True, timeout=30,
         )
 
 
@@ -77,6 +78,10 @@ class LibLogTests(unittest.TestCase):
     def test_a_workstation_only_gets_titles(self):
         result = bash("title a; end")
         self.assertEqual(result.stdout, "--- a\n")
+
+    def test_a_title_closes_the_group_still_open(self):
+        result = bash("title a; title b; end", GITHUB_ACTIONS="true")
+        self.assertEqual(result.stdout, "::group::a\n::endgroup::\n::group::b\n::endgroup::\n")
 
     def test_end_without_a_group_is_silent_and_succeeds(self):
         result = bash("end", GITHUB_ACTIONS="true")
@@ -102,11 +107,12 @@ class DeployStepTests(StagingTreeCase):
 
 
 PREPARE = "Préparer : cluster, espaces de noms, images"
+DIAGNOSTIC = "!!! Diagnostic : état du cluster après l'échec"
 
 
 class StagingJobTests(StagingTreeCase):
-    def job(self):
-        return self.run_tree("ci/staging.sh", GITHUB_ACTIONS="true", GITHUB_SHA="a" * 40)
+    def job(self, **variables):
+        return self.run_tree("ci/staging.sh", **{"GITHUB_ACTIONS": "true", "GITHUB_SHA": "a" * 40, **variables})
 
     def test_the_log_follows_the_scenario_of_the_header(self):
         result = self.job()
@@ -120,7 +126,7 @@ class StagingJobTests(StagingTreeCase):
         self.fake_tree_script("essais/essai_replicas.sh", "exit 1")
         result = self.job()
         self.assertNotEqual(result.returncode, 0)
-        before, state = result.stdout.split("--- État du cluster après l'échec")
+        before, state = result.stdout.split(DIAGNOSTIC)
         self.assertEqual(before.count("::group::"), before.count("::endgroup::"))
         self.assertNotIn("::group::", state)
 
@@ -129,4 +135,20 @@ class StagingJobTests(StagingTreeCase):
         result = self.job()
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertEqual(result.stdout.count("::endgroup::"), 1)
-        self.assertNotIn("État du cluster", result.stdout)
+        self.assertNotIn(DIAGNOSTIC, result.stdout)
+
+    def test_the_error_message_stays_inside_the_group_of_its_step(self):
+        self.fake_tree_script("essais/essai_replicas.sh", 'echo "ÉCHEC: perte du pod" >&2; exit 1')
+        lines = self.run_tree("ci/staging.sh", GITHUB_ACTIONS="true", GITHUB_SHA="a" * 40, merged=True).stdout.splitlines()
+        message = lines.index("ÉCHEC: perte du pod")
+        self.assertTrue(lines[message - 1].startswith("::group::staging : réplicas"), lines[message - 1])
+        self.assertEqual(lines[message + 1], "::endgroup::")
+        self.assertEqual(lines[message + 2], DIAGNOSTIC)
+
+    def test_on_a_workstation_the_journal_has_titles_and_no_github_command(self):
+        self.fake_tree_script("essais/essai_replicas.sh", "exit 1")
+        result = self.job(GITHUB_ACTIONS="")
+        self.assertIn("--- Préparer : cluster, espaces de noms, images", result.stdout)
+        self.assertIn(DIAGNOSTIC, result.stdout)
+        self.assertEqual([line for line in result.stdout.splitlines() if line.startswith("::")], [])
+
