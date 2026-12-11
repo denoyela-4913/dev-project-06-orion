@@ -131,6 +131,17 @@ data "aws_iam_policy_document" "eks" {
       values   = ["eks.amazonaws.com", "eks-nodegroup.amazonaws.com"]
     }
   }
+
+  # CreateNodegroup vérifie avec les droits de l'appelant que le rôle lié existe déjà ;
+  # sans iam:GetRole il échoue (« missing permissions for iam:GetRole »), même si le rôle est là.
+  statement {
+    sid     = "LireLesRolesLiesDEks"
+    actions = ["iam:GetRole"]
+    resources = [
+      "arn:aws:iam::${local.account}:role/aws-service-role/eks.amazonaws.com/*",
+      "arn:aws:iam::${local.account}:role/aws-service-role/eks-nodegroup.amazonaws.com/*",
+    ]
+  }
 }
 
 resource "aws_iam_policy" "eks_ci" {

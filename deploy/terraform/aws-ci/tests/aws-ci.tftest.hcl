@@ -298,10 +298,17 @@ run "les_droits_eks_de_la_production_sont_bornes" {
   assert {
     condition = alltrue([
       for st in data.aws_iam_policy_document.eks[0].statement :
-      anytrue([for a in st.actions : startswith(a, "iam:") && a != "iam:CreateServiceLinkedRole"]) ?
+      st.sid != "LireLesRolesLiesDEks" && anytrue([for a in st.actions : startswith(a, "iam:") && a != "iam:CreateServiceLinkedRole"]) ?
       alltrue([for r in st.resources : can(regex(":role/microcrm-eks-(cluster|noeud|ebs)$", r))]) : true
     ])
     error_message = "les actions IAM ne visent que les trois rôles du cluster"
+  }
+  assert {
+    condition = anytrue([for st in data.aws_iam_policy_document.eks[0].statement :
+      st.sid == "LireLesRolesLiesDEks" && st.actions == toset(["iam:GetRole"]) &&
+      alltrue([for r in st.resources : can(regex(":role/aws-service-role/eks(-nodegroup)?\\.amazonaws\\.com/\\*$", r))])
+    ])
+    error_message = "EKS vérifie par iam:GetRole que ses rôles liés existent : lecture seule, limitée à ces deux services"
   }
   assert {
     condition = alltrue([
