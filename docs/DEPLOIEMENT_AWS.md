@@ -71,6 +71,45 @@ environnement `production-aws` limité à `main` et aux tags `v*`, **sans relect
 avec le secret `AWS_ROLE_ARN` (`terraform output -state=production.tfstate -raw role_arn`) ; variables de dépôt
 `PRODUCTION_AWS=true` et, au besoin, `PRODUCTION_DUREE_HEURES`.
 
+## Production sur EKS (à la demande)
+
+La même production éphémère peut tourner sur un cluster EKS au lieu de l'instance. **Jamais essayé sur AWS** : le
+Terraform est testé avec un fournisseur simulé, et l'application, ses mises à niveau, son retour arrière, ses
+sauvegardes et la collecte des journaux ont été essayés sur minikube.
+
+| Élément | Détail |
+|---|---|
+| Cible | variable de dépôt `PRODUCTION_CIBLE=eks` ; sans elle, l'instance EC2. À changer sans session ouverte |
+| Cluster | `deploy/terraform/aws-eks` : 2 nœuds `c7i-flex.large`, aucune règle entrante sur les nœuds |
+| Application | `deploy/terraform/aws-eks-app` : mêmes modules que les environnements Kubernetes, volumes EBS chiffrés |
+| Session | `scripts/aws/eks_aws.sh` (mêmes commandes que `production_aws.sh`), 8 h par défaut |
+| Coût | plan de contrôle 0,10 USD/h, plus les deux nœuds, leurs disques et leurs adresses |
+| Accès | `aws eks update-kubeconfig --name microcrm`, puis `kubectl port-forward` ; ni Ingress ni répartiteur |
+
+Avant la première session : appliquer `deploy/terraform/aws-ci` (état de production), qui crée le plafond
+`microcrm-limite-eks` et les droits de la CI ; facultatif, le secret `EKS_ADMIN_ARN` de l'environnement
+`production-aws` pour administrer depuis un poste le cluster que la CI crée.
+
+### Retour arrière
+
+Une mise à niveau qui échoue au test revient seule à la version précédente. À la main, session ouverte :
+
+```bash
+aws eks update-kubeconfig --region eu-north-1 --name microcrm
+scripts/deploy/rollback.sh microcrm-production      # staging : --name microcrm-staging et microcrm-staging
+```
+
+Les données ne reviennent pas en arrière : `scripts/deploy/restore.sh` pour reprendre une sauvegarde.
+
+Un staging EKS à part s'ouvre depuis un poste : `EKS_ENV=staging scripts/aws/eks_aws.sh start` (facturé).
+
+### Journaux vers ELK
+
+Filebeat tourne sur les nœuds (`deploy/elk/kubernetes/filebeat.yaml`) ; ELK se place dans le réseau du cluster avec
+`APP_STACK=microcrm-eks scripts/aws/elk_aws.sh create production --application`. **La commande `connect` ne gère pas
+encore EKS** : signature du certificat, secret `filebeat-certs` et adresse d'ELK restent à poser à la main (voir
+l'en-tête du manifeste). Détruire ELK avant d'arrêter le cluster.
+
 ## Avant de commencer
 
 1. Compte protégé : MFA sur le compte racine, et **ne pas travailler avec lui**. Utiliser un accès IAM Identity Center
