@@ -6,18 +6,19 @@
 # Usage: scripts/ci_local.sh <job>...      dans l'ordre donné, arrêt au premier échec
 #        scripts/ci_local.sh all           les jobs de la CI, sauf `staging`
 # Jobs: lint test-front test-back test-postgres coverage infra-check images compose-test e2e scan staging
-#   scripts développeur, hors de `all` : dev-deps dev-app dev-run dev-helm dev-elk
+#   scripts développeur, hors de `all` : dev-deps dev-app dev-run dev-cluster dev-elk
 #   coverage : après test-front et test-back ; compose-test, e2e, scan et staging : après images.
 #   images : reprend les produits des tests si test-front ET test-back ont tourné dans la même commande ; sinon le
 #   Dockerfile compile, pour ne jamais reprendre un produit périmé.
 # Non rejoués: sonar-* (jeton réservé à la CI), candidate, release, notify (publication et services de GitHub).
-# Écarts avec la CI: les outils sont ceux du poste (ex. version de Helm), minikube remplace kind.
+# Écarts avec la CI: les outils sont ceux du poste (ex. version de Helm). `staging` demande le cluster
+# (scripts/local/cluster.sh up), le même que celui de la CI.
 # Les outils nécessaires aux jobs demandés sont vérifiés avant de commencer.
 set -euo pipefail
 
 all=(lint test-front test-back test-postgres coverage infra-check images compose-test e2e scan)
-# Hors de `all` : `staging` et `dev-helm` demandent minikube ; les `dev-*` vérifient les scripts développeur.
-extra=(staging dev-deps dev-app dev-run dev-helm dev-elk)
+# Hors de `all` : `staging` et `dev-cluster` demandent un cluster ; les `dev-*` vérifient les scripts développeur.
+extra=(staging dev-deps dev-app dev-run dev-cluster dev-elk)
 usage() { echo "Usage: $0 all | <${all[*]} ${extra[*]}>..." >&2; exit 2; }
 [[ $# -ge 1 ]] || usage
 steps=("$@")
@@ -37,10 +38,10 @@ tools_of() {
     test-postgres) echo docker java ;;
     coverage) echo python3 git ;;
     infra-check) echo docker helm terraform ;;
-    staging) echo docker helm terraform kubectl minikube python3 ;;
+    staging) echo docker helm terraform kubectl "${LOCAL_CLUSTER:-kind}" python3 ;;
     dev-deps) echo npm java git ;;
     dev-app | dev-run) echo docker curl ;;
-    dev-helm) echo docker helm kubectl minikube python3 curl ;;
+    dev-cluster) echo docker helm terraform kubectl "${LOCAL_CLUSTER:-minikube}" python3 curl ;;
     dev-elk) echo docker openssl python3 curl gh git ;;
   esac
 }
@@ -56,6 +57,13 @@ if [[ ${#missing[@]} -gt 0 ]]; then
 fi
 
 scripts="$(cd "$(dirname "$0")" && pwd)/ci"
+# Écart de version avec la CI : signalé une fois, pour les outils des jobs demandés, sans rien bloquer.
+# shellcheck source=lib/lib_versions.sh
+. "$scripts/../lib/lib_versions.sh"
+needed=" $(for step in "${steps[@]}"; do tools_of "$step"; done | tr '\n' ' ') "
+for tool in helm kind terraform; do
+  if [[ $needed == *" $tool "* ]]; then warn_tool_versions "$tool"; fi
+done
 # Une valeur héritée du terminal ferait reprendre d'anciens produits.
 unset IMAGE_ARTIFACTS
 tested=""

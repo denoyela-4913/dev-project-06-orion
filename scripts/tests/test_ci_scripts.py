@@ -16,7 +16,7 @@ WORKFLOWS = [SCRIPTS.parent / ".github" / "workflows" / name for name in ("ci.ym
 # Jobs liés à des services, des droits ou des résultats propres à GitHub : pas de script rejouable.
 GITHUB_ONLY = {"sonar-front", "sonar-back", "sonar-infra", "candidate", "release", "notify"}
 # Variables posées par la CI qui changeraient le comportement des scripts : ces tests tournent aussi dans la CI.
-CI_VARIABLES = ("GITHUB_ACTIONS", "GITHUB_OUTPUT", "IMAGE_ARTIFACTS", "BASE", "PLANNED", "STAGING_CLUSTER")
+CI_VARIABLES = ("GITHUB_ACTIONS", "GITHUB_OUTPUT", "IMAGE_ARTIFACTS", "BASE", "PLANNED", "LOCAL_CLUSTER")
 
 
 def jobs():
@@ -142,17 +142,18 @@ class ComposeJobTests(JobScriptCase):
 
 class StagingJobTests(JobScriptCase):
     def test_an_unknown_cluster_is_refused_before_any_action(self):
-        result = self.run_job("staging", STAGING_CLUSTER="production")
+        result = self.run_job("staging", LOCAL_CLUSTER="production")
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertEqual(self.calls(), "")
 
     def test_the_planned_version_is_reported_even_when_the_deployment_fails(self):
         # Version prévue : rien n'est chargé dans le cluster. kubectl vise un autre contexte, le déploiement échoue.
-        self.fake("kubectl", 'if [ "$1 $2" = "config current-context" ]; then echo elsewhere; fi')
-        self.fake("kind")
+        self.fake("kubectl", 'if [ "$1 $2" = "config current-context" ]; then echo kind-orion; else exit 1; fi')
+        self.fake("kind", 'if [ "$1 $2" = "get clusters" ]; then echo orion; fi')
+        self.fake("terraform", "exit 1")
         output = self.bin / "github-output"
         result = self.run_job(
-            "staging", STAGING_CLUSTER="kind", PLANNED="true", PLANNED_VERSION="9.8.7",
+            "staging", PLANNED="true", PLANNED_VERSION="9.8.7",
             GITHUB_REPOSITORY="Owner/Repo", GITHUB_OUTPUT=str(output),
         )
         self.assertNotEqual(result.returncode, 0)
@@ -163,24 +164,13 @@ class StagingJobTests(JobScriptCase):
 class DevScriptJobTests(JobScriptCase):
     """Les refus qui protègent le poste : rien ne doit être modifié ni supprimé."""
 
-    def fake_minikube(self, existing_namespace):
+    def test_dev_cluster_never_deletes_an_existing_cluster(self):
         self.fake("minikube")
-        self.fake("helm")
-        self.fake("kubectl", f'''case "$*" in
-"config current-context") echo minikube ;;
-"get namespace {existing_namespace}") exit 0 ;;
-"get namespace "*) exit 1 ;;
-esac''')
-
-    def test_dev_helm_never_touches_an_existing_installation(self):
-        for namespace in ("microcrm-dev", "microcrm-staging"):
-            with self.subTest(namespace=namespace):
-                self.fake_minikube(namespace)
-                result = self.run_job("dev-helm")
-                self.assertEqual(result.returncode, 1, result.stderr)
-                self.assertIn(f"{namespace} existe déjà", result.stderr)
-                self.assertNotIn("delete namespace", self.calls())
-                self.assertNotIn("docker", self.calls())
+        result = self.run_job("dev-cluster")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("existe déjà", result.stderr)
+        self.assertNotIn("delete", self.calls())
+        self.assertNotIn("docker", self.calls())
 
     def test_dev_deps_refuses_to_start_over_a_modified_lock(self):
         self.fake("git", 'echo " M back/gradle.lockfile"')
