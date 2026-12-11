@@ -14,15 +14,16 @@ running=""
 ci_compose() { COMPOSE_PROJECT="ci-$running" scripts/compose.sh "$running" "$@"; }
 compose_cleanup() {
   local status=$?
+  # L'étape en échec est refermée avant les journaux : ils ne restent pas repliés avec elle.
+  log_close_step "$status"
   if [[ -n "$running" ]]; then
     if [[ $status -ne 0 ]]; then
-      # Le groupe ouvert est refermé, pour que les journaux ne restent pas repliés avec l'étape en échec.
-      end
-      echo "--- Journaux de « $running » après l'échec"
+      diagnostic "journaux de « $running »"
       ci_compose logs --tail 100 || true
     fi
     ci_compose down -v >/dev/null 2>&1 || true
   fi
+  log_finish "$status"
 }
 trap compose_cleanup EXIT
 

@@ -34,7 +34,12 @@ if [[ -n "$back_digest$front_digest" ]]; then
   done
 fi
 state=$(mktemp -d)
-trap 'end; rm -rf "$state"' EXIT
+cleanup() {
+  local status=$?
+  log_finish "$status"
+  rm -rf "$state"
+}
+trap cleanup EXIT
 
 [[ "$(kubectl config current-context)" = "$context" ]] ||
   { echo "Le contexte courant de kubectl doit être « $context »." >&2; exit 1; }

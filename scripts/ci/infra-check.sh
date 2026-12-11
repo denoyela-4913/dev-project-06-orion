@@ -22,7 +22,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-fail() { echo "ÉCHEC: $*" >&2; exit 1; }
 # shellcheck source=../lib/lib_log.sh
 . scripts/lib/lib_log.sh
 chart=deploy/helm/microcrm

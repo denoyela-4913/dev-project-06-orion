@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # Fonctions communes aux essais des scripts développeur, ci/dev-*.sh (à inclure avec `.`, pas à exécuter).
 
-fail() { echo "ÉCHEC: $*" >&2; exit 1; }
-pass() { echo "OK: $*"; }
+# shellcheck source=../lib/lib_log.sh
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/lib_log.sh"
 
 # refuses <message attendu> <commande...> : la commande doit échouer ET le dire. Un échec pour une autre raison
 # (outil absent, faute de frappe) ne compte pas comme un refus.

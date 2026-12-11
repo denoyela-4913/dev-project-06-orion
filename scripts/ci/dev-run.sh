@@ -17,10 +17,11 @@ containers=(ci-run-front ci-run-back ci-run-other)
 
 cleanup() {
   local status=$? name
+  log_close_step "$status"
   for name in "${containers[@]}"; do
     if docker container inspect "$name" >/dev/null 2>&1; then
       if [[ $status -ne 0 ]]; then
-        echo "--- Journaux de $name après l'échec"
+        diagnostic "journaux de $name"
         docker logs --tail 50 "$name" || true
       fi
       docker rm --force "$name" >/dev/null || true
@@ -28,6 +29,7 @@ cleanup() {
   done
   docker network rm ci-run-run >/dev/null 2>&1 || true
   docker volume rm "$volume" >/dev/null 2>&1 || true
+  log_finish "$status"
 }
 trap cleanup EXIT
 # Restes d'un essai interrompu : ces noms n'appartiennent qu'à ce script.

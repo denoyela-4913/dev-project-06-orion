@@ -24,10 +24,10 @@ export ELK_PROJECT=ci-elk APP_PROJECT=ci-$app_env
 elk_started=""
 cleanup() {
   local status=$?
+  log_close_step "$status"
   if [[ -n "$elk_started" ]]; then
     if [[ $status -ne 0 ]]; then
-      end
-      echo "--- État et journaux d'ELK après l'échec"
+      diagnostic "état et journaux d'ELK"
       scripts/elk/elk.sh status || true
       scripts/elk/elk.sh logs --tail 60 || true
     fi
