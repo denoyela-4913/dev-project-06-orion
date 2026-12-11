@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # But: déployer une version avec Helm, vérifier qu'elle répond, et revenir en arrière sinon. C'est aussi la
-# livraison manuelle de secours: elle ne dépend que de kubectl et helm, pas de la CI.
+# livraison manuelle (fallback): elle ne dépend que de kubectl et helm, pas de la CI.
 # Fonctionnement: 1) sauvegarde des données si une version est déjà installée avec des données conservées;
 # 2) `helm upgrade --install` qui annule de lui-même si les pods ne deviennent pas prêts; 3) test de déploiement
 # (scripts/deploy/smoke_test.sh) à travers un port-forward; 4) en cas d'échec du test, `helm rollback`.

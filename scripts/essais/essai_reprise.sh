@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# But: éprouver les secours sur une release installée avec des données conservées (environnement de test
+# But: essayer backup + restore et rollback sur une release installée avec des données conservées (environnement de test
 # seulement: le script modifie les données et provoque des déploiements en échec).
 # Fonctionnement, chaque étape devant réussir:
 #   1. sauvegarde, modification des données, restauration: les données reviennent à l'état sauvegardé;
@@ -83,4 +83,4 @@ SKIP_BACKUP=1 "$here/../deploy/deploy.sh" "$env_name" "$version" "$@" --set fron
 has_person AvantSauvegarde || fail "données perdues après le retour arrière à la main"
 
 echo
-echo "Secours éprouvés: sauvegarde et restauration, annulation, retour arrière automatique et à la main."
+echo "Essais réussis: backup + restore, annulation par Helm, rollback par le script et à la main."

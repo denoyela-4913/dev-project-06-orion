@@ -1,11 +1,11 @@
-# Livraison manuelle de secours (« forcer » sur le schéma) : quand l'automatisation de ci.yml n'a pas livré, ou
+# Livraison manuelle, le fallback (« forcer » sur le schéma) : quand l'automatisation de ci.yml n'a pas livré, ou
 # pour rejouer le déploiement d'une version publiée. Se lance à la main (onglet Actions, droit d'écriture requis).
 #   - publish = true  : construit les images depuis la référence choisie, les scanne et les publie sur GHCR sous
 #     la version donnée (refusé si la version existe déjà) ;
 #   - dans les deux cas : déploie la version sur le cluster de démonstration et la vérifie.
 # Si GitHub Actions lui-même est indisponible, les mêmes scripts se lancent depuis un poste
-# (docs/DEPLOIEMENT.md, « Livraison manuelle de secours »).
-name: Livraison manuelle de secours
+# (docs/DEPLOIEMENT.md, « Fallback : livraison manuelle »).
+name: "Fallback : livraison manuelle"
 
 on:
   workflow_dispatch:

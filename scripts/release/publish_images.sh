@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # But: publier dans un registre les images d'une version, de la même façon depuis la CI et à la main
-# (livraison de secours).
+# (livraison manuelle, fallback).
 # Fonctionnement: pour chaque cible, l'image locale `microcrm-<cible>:<étiquette source>` est renommée
 # `<préfixe>microcrm-<cible>:<version>` puis envoyée. Pas d'étiquette `latest`: une version désigne toujours le
 # même contenu, donc une version déjà publiée est refusée.
