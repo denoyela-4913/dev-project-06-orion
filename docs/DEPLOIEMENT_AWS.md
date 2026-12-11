@@ -75,13 +75,13 @@ avec le secret `AWS_ROLE_ARN` (`terraform output -state=production.tfstate -raw 
 
 La même production éphémère peut tourner sur un cluster EKS au lieu de l'instance. **Jamais essayé sur AWS** : le
 Terraform est testé avec un fournisseur simulé, et l'application, ses mises à niveau, son retour arrière, ses
-sauvegardes et la collecte des journaux ont été essayés sur minikube.
+sauvegardes ont été essayés sur le cluster du poste (kind) ; la collecte des journaux, à la main, sur minikube.
 
 | Élément | Détail |
 |---|---|
 | Cible | variable de dépôt `PRODUCTION_CIBLE=eks` ; sans elle, l'instance EC2. À changer sans session ouverte |
 | Cluster | `deploy/terraform/aws-eks` : 2 nœuds `c7i-flex.large`, aucune règle entrante sur les nœuds |
-| Application | `deploy/terraform/aws-eks-app` : mêmes modules que les environnements Kubernetes, volumes EBS chiffrés |
+| Application | `deploy/terraform/stacks/aws/eks-application` : même module que le poste et la CI, volumes EBS chiffrés |
 | Session | `scripts/aws/eks_aws.sh` (mêmes commandes que `production_aws.sh`), 8 h par défaut |
 | Coût | plan de contrôle 0,10 USD/h, plus les deux nœuds, leurs disques et leurs adresses |
 | Accès | `aws eks update-kubeconfig --name microcrm`, puis `kubectl port-forward` ; ni Ingress ni répartiteur |

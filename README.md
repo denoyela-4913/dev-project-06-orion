@@ -39,7 +39,7 @@ sont faux. L'en-tête de chaque fichier détaille son fonctionnement, ses option
 |---|---|
 | lancer l'application et les tests | Docker (avec Compose et BuildKit), `curl` |
 | développer avec rechargement à chaud | [JDK 21](https://openjdk.org/), [Node.js 24](https://nodejs.org/) |
-| Kubernetes sur le poste | minikube, `kubectl`, Helm (la CI utilise la 4), Python 3 ; Terraform 1.17 pour la démonstration Terraform |
+| Kubernetes sur le poste | [kind](https://kind.sigs.k8s.io/) 0.33 (ou minikube), `kubectl`, Helm (la CI utilise la 4), Terraform 1.17, Python 3 ; environ 5 Gio de mémoire libre |
 | rejouer toute la CI | les mêmes, plus Git |
 
 ## Utiliser l'application
@@ -85,24 +85,32 @@ cd front && npm start                 # http://localhost:4200, dans un autre ter
 **Docker Compose**, pour les trois environnements : `scripts/compose.sh <dev|staging|production> <commande compose>`
 (la production prend les ports 80 et 443).
 
-**Kubernetes avec Helm, sur minikube** :
+**Kubernetes sur le poste**, avec le même cluster, le même Terraform et le même chart que la CI :
 
 ```shell
-minikube start
-scripts/deploy/install-dev.sh               # première installation (ou install-staging.sh)
-scripts/deploy/helm-deploy.sh status dev
-scripts/deploy/helm-deploy.sh open dev      # http://localhost:8080, Ctrl+C pour arrêter
-scripts/deploy/upgrade-dev.sh               # après un changement de code
-scripts/deploy/helm-deploy.sh uninstall dev
+scripts/local/cluster.sh up                       # kind : Kubernetes 1.36, deux nœuds (deploy/local/kind.yaml)
+scripts/local/deploy.sh staging                   # construit les images, installe ou met à niveau, puis teste
+scripts/local/deploy.sh staging open              # http://localhost:8080, Ctrl+C pour arrêter
+scripts/deploy/rollback.sh microcrm-staging       # revient à la version précédente et vérifie
+scripts/local/deploy.sh staging destroy           # supprime l'environnement et ses données (sauvegarde avant)
+scripts/local/cluster.sh down
 ```
 
-Ces scripts ne visent que minikube. La mise à niveau passe par `deploy.sh` : sauvegarde (en staging), test de
-déploiement et retour arrière en cas d'échec. Secours à la main : `scripts/deploy/rollback.sh microcrm-staging`,
-`scripts/deploy/backup.sh microcrm-staging`, `CONFIRM=oui scripts/deploy/restore.sh <archive> microcrm-staging`. Après
-`uninstall` en staging, le volume de données est conservé.
+`dev` à la place de `staging` : une instance, sans base séparée. Le staging est identique à la production, hors ce qui
+est propre à AWS (cluster, volumes, état). Avant une mise à niveau, ses données sont sauvegardées dans `backups/` ; sans
+sauvegarde écrite, rien n'est modifié. Autres secours : `scripts/deploy/backup.sh microcrm-staging`,
+`CONFIRM=oui scripts/deploy/restore.sh <sauvegarde> microcrm-staging`.
 
-**Terraform** (dev puis staging créés, vérifiés et détruits, secours compris) :
-`scripts/ci_local.sh test-front test-back images staging` (ou `images staging` : le Dockerfile compile). Autres clusters et détails : [`docs/DEPLOIEMENT.md`](./docs/DEPLOIEMENT.md).
+Si Helm, kind ou Terraform n'a pas la version écrite dans `ci.yml`, les scripts le signalent sans s'arrêter : on peut
+ainsi essayer une nouvelle version sur le poste avant de la passer dans la CI.
+
+**minikube** reste possible, avec la même version de Kubernetes et un profil à part (`orion`) :
+`scripts/local/cluster.sh up minikube`, puis `LOCAL_CLUSTER=minikube scripts/local/deploy.sh staging`. Il n'a qu'un
+nœud ; cette variante est essayée chaque semaine, kind à chaque PR.
+
+**Comme la CI** (dev puis staging créés, vérifiés et détruits, secours compris), sur un cluster sans ces espaces de noms :
+`scripts/ci_local.sh test-front test-back images staging` (ou `images staging` : le Dockerfile compile). Détails :
+[`docs/DEPLOIEMENT.md`](./docs/DEPLOIEMENT.md).
 
 ## Quel outil pour quel environnement
 
@@ -110,10 +118,10 @@ déploiement et retour arrière en cas d'échec. Secours à la main : `scripts/d
 |---|---|---|
 | dev, au quotidien | lancement direct (rechargement à chaud) | `./gradlew bootRun`, `npm start` |
 | dev, avant de pousser | Compose | `scripts/dev/app.sh start` |
-| staging | CI (cluster jetable) ; sur le poste : Compose | `scripts/dev/app.sh start staging` |
+| staging | CI (cluster kind jetable) ; sur le poste : kind, ou Compose | `scripts/local/deploy.sh staging` |
 | production | AWS, le temps d'une session (24 h par défaut) | passage en « release » ; [`docs/DEPLOIEMENT_AWS.md`](./docs/DEPLOIEMENT_AWS.md) |
 
-minikube sert quand le chart change ou pour montrer un retour arrière.
+Le cluster du poste sert quand le chart ou le Terraform change, et pour répéter une mise à niveau ou un retour arrière.
 
 ## Référence des scripts
 
@@ -151,8 +159,8 @@ seul dossier, et va dans `lib/` s'il est partagé.
 | `aws/configure_app.sh` | installer l'application sur l'instance AWS avec Ansible | `<empreinte front> <empreinte back> [options]` ; `TF_STATE`, `IMAGE_PREFIX` |
 | `aws/install_ansible.sh` | Ansible et ses collections aux versions du dépôt, à part du système | aucun ; `ANSIBLE_VENV` |
 | `compose.sh` | Compose par environnement | `<env> <commande compose>` |
-| `deploy/helm-deploy.sh` | Helm sur minikube (`lib_minikube.sh`) | `install\|upgrade\|status\|open\|uninstall <dev\|staging>` ; `SKIP_BUILD`, `LOCAL_PORT` |
-| `deploy/install-*.sh`, `deploy/upgrade-*.sh` | raccourcis de `helm-deploy.sh` | aucun |
+| `local/cluster.sh` | cluster du poste et de la CI (`lib_cluster.sh`) | `up\|down\|status [kind\|minikube]` ; `LOCAL_CLUSTER` |
+| `local/deploy.sh` | installer ou mettre à niveau sur ce cluster (`lib_tf_local.sh`) | `<dev\|staging> [open\|destroy]` ; `SKIP_BUILD`, `LOCAL_PORT`, `BACKUP_DIR` |
 | `ci_local.sh` | rejouer la CI et le contrôle des scripts développeur | `all` ou noms de jobs |
 | `ci/<job>.sh` | ce que fait le job de même nom (`lib_ci.sh`, `lib_dev.sh`) | aucun ; variables en tête de fichier |
 | `qualite/ci_test.sh` | tests dans l'étape de compilation, produit extrait | `<front\|back>` |
@@ -217,7 +225,7 @@ et `scripts/ci_local.sh compose-test` lance le même.
 | `compose-test` | déploiement et journaux (sans adresse électronique) des trois environnements | `images` | Docker, openssl |
 | `e2e` | parcours dans un navigateur | `images` | Docker |
 | `scan` | Trivy sur le dépôt et les images | `images` | Docker |
-| `staging` | dev et staging avec Terraform, secours compris | `images` ; minikube démarré | Docker, Helm, Terraform, kubectl, minikube, Python 3 |
+| `staging` | dev et staging avec Terraform, secours compris | `images` ; `local/cluster.sh up` | Docker, Helm, Terraform, kubectl, kind, Python 3 |
 
 `sonar-*`, `candidate`, `release` et `notify` dépendent de GitHub et ne se rejouent pas. Les contrôles s'écrivent
 dans les scripts, pas dans `ci.yml`, qui ne décrit que les déclencheurs, les outils, les artefacts et les droits.
@@ -228,7 +236,7 @@ dans les scripts, pas dans `ci.yml`, qui ne décrit que les déclencheurs, les o
 scripts/ci_local.sh all                               # tous les jobs rejouables sauf staging
 scripts/ci_local.sh test-front test-back coverage     # ou seulement certains jobs
 scripts/ci_local.sh images e2e
-scripts/ci_local.sh images staging                    # sur minikube
+scripts/local/cluster.sh up && scripts/ci_local.sh images staging   # sur le même cluster que la CI
 ```
 
 Les outils manquants sont signalés avant de commencer. `images` reprend les produits des tests si `test-front` et
@@ -251,15 +259,15 @@ exécute réellement chaque lundi à 04 h 30 UTC, sans rien publier. Même règl
 | `dev-app` | `app.sh` en dev et staging, données de staging conservées | Docker ; ports 4280, 4281, 4443, 8080 libres |
 | `dev-run` | `run_back.sh`, `run_front.sh`, `run_all.sh` | Docker ; ports 4280, 8080, 14280, 14443, 15000, 15001, 18081 libres |
 | `dev-elk` | `elk.sh` : relance, 17 essais, collecte DORA, tableaux de bord dans un navigateur | Docker, `gh` ; ports 4281, 4443, 5601, 9200 libres (staging) ; environ 5 Gio de mémoire |
-| `dev-helm` | `helm-deploy.sh`, `install-*.sh`, `upgrade-*.sh` | minikube démarré, sans espace `microcrm-dev` ni `microcrm-staging` |
+| `dev-cluster` | `local/cluster.sh` et `local/deploy.sh` sur minikube, retour arrière compris | minikube, Terraform ; pas de cluster `orion` |
 
 ```shell
-scripts/ci_local.sh dev-deps dev-app dev-run     # hors de `all` ; ajouter dev-helm avec minikube
+scripts/ci_local.sh dev-deps dev-app dev-run     # hors de `all` ; ajouter dev-cluster avec minikube
 gh workflow run dev-scripts.yml --ref <branche>  # après avoir modifié un de ces scripts : rien ne le lance sur une PR
 ```
 
-`dev-app` et `dev-run` utilisent des noms, volumes et images réservés. `dev-helm`, comme `helm-deploy.sh`,
-reconstruit les images `microcrm-*:local`, et ne supprime que les espaces de noms qu'il a créés.
+`dev-app` et `dev-run` utilisent des noms, volumes et images réservés. `dev-cluster`, comme `local/deploy.sh`,
+reconstruit les images `microcrm-*:local`, et ne supprime que le cluster qu'il a créé.
 
 Chaque script de `scripts/ci/` se lance aussi seul. `ci_test.sh <front|back>` et `build_images.sh [artifacts]` sont
 les outils qu'ils appellent. Autres commandes de test : [`docs/TESTS.md`](./docs/TESTS.md).
