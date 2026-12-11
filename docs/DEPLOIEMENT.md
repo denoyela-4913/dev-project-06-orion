@@ -138,9 +138,6 @@ s'écrit donc dans le fichier partagé.
 | Ingress et TLS (coupé sur le cluster de démonstration) | non | oui (domaine à fixer) | oui (domaine à fixer) |
 | NetworkPolicy (back joignable du front seul) | non | oui | oui |
 
-Exception : `scripts/deploy/helm-deploy.sh` (minikube, sans Terraform) n'a pas de PostgreSQL. En dev comme en staging, il
-ajoute `values-sans-terraform.yaml` : une seule instance du back, HSQLDB sur un volume de 5 Gi.
-
 Tous les pods tournent sans root, système de fichiers en lecture seule, sans aucune capacité Linux, avec un
 stockage temporaire borné. Le chart est compatible avec le niveau `restricted` des normes de sécurité des pods.
 
@@ -162,7 +159,7 @@ si ce test échoue. Il ne dépend pas de la CI : c'est la **livraison manuelle d
 |---|---|
 | `scripts/deploy/verify_deployment.sh <espace>` | test de déploiement d'une release installée |
 | `scripts/deploy/rollback.sh <espace> [release] [révision]` | retour arrière puis vérification |
-| `scripts/deploy/backup.sh <espace> [release]` | PostgreSQL : `pg_dump` (fichier `.dump` dans `backups/`, **sans coupure**) ; volume HSQLDB (installation sans Terraform) : copie à froid, coupure d'environ une minute |
+| `scripts/deploy/backup.sh <espace> [release]` | PostgreSQL : `pg_dump` (fichier `.dump` dans `backups/`, **sans coupure**) ; volume HSQLDB (installation sans base séparée) : copie à froid, coupure d'environ une minute |
 | `CONFIRM=oui scripts/deploy/restore.sh <sauvegarde> <espace>` | **remplace** les données (`pg_restore --clean`, back arrêté le temps de la restauration) |
 
 Un retour arrière ne touche pas aux données : si une version a modifié le schéma, restaurer la sauvegarde. Les
@@ -190,22 +187,23 @@ fusionné), avec les valeurs de production :
 Aucune des deux versions ne modifie le schéma de la base : un retour arrière après un changement de schéma n'a pas
 été essayé. Le retour arrière du **staging** est éprouvé à chaque run avec staging (`essai_reprise.sh`).
 
-### Raccourcis sur minikube, et essai (27/11/2026)
-
-`scripts/deploy/install-dev.sh`, `install-staging.sh`, `upgrade-dev.sh`, `upgrade-staging.sh` et `helm-deploy.sh` (cf.
-README). Essai sur un runner GitHub jetable (minikube 1.39.0, run `46070319151`, workflow temporaire non fusionné),
-réussi : installation en dev et accès par `open`, seconde installation refusée, mise à niveau après un changement de
-code, désinstallation ; en staging, installation, mise à niveau avec sauvegarde, `rollback.sh`, désinstallation ;
-puis `scripts/ci_local.sh test images staging` (secours compris ; `test` est depuis devenu `test-front` et `test-back`). Non essayés sur un poste de développeur.
-
 ## 5. Terraform
 
-Terraform prépare l'environnement (espace de noms au niveau `restricted`, quota) puis y installe le chart. Code
-découpé en deux modules et un dossier par environnement, chacun avec son état : voir
+Terraform prépare l'environnement (espace de noms au niveau `restricted`, quota, base) puis y installe le chart. Un même
+module sert sur le poste, en CI et sur EKS ; les environnements ne diffèrent que par leur fichier de valeurs : voir
 [`deploy/terraform/README.md`](../deploy/terraform/README.md).
 
-Essai en local (minikube, 27/11/2026) : `apply` de staging, pods prêts et test de déploiement réussi (hors écriture,
-qui a révélé le défaut d'origine corrigé dans le Caddyfile).
+### Le même cluster sur le poste et en CI
+
+[`deploy/local/kind.yaml`](../deploy/local/kind.yaml) décrit le cluster (Kubernetes 1.36, deux nœuds de travail comme
+sur EKS). `scripts/local/cluster.sh up` le crée, sur le poste comme dans les workflows.
+
+| Ce que le cluster du poste permet d'éprouver | Ce qu'il ne montre pas (staging EKS) |
+|---|---|
+| chart, modules Terraform, quota, sécurité des pods | droits IAM |
+| mise à niveau, retour arrière, sauvegarde et restauration | volumes EBS |
+| NetworkPolicy de la base | réseau d'AWS (autre CNI) |
+| plusieurs instances, perte d'un pod | reprise depuis S3, ELK dans le réseau AWS |
 
 ## 6. De la candidate à la production
 
@@ -278,12 +276,13 @@ cluster neuf.
 
 ## 7. Déploiement de démonstration
 
-Le job `staging` (dev puis staging) crée un cluster **kind** dans le runner
+Le job `staging` (dev puis staging) crée ce cluster **kind** dans le runner
 et lance `scripts/deploy/deploy_demo.sh` (par `scripts/ci/staging.sh`) : pour chaque
 environnement, `terraform apply`, contrôle que les pods désignent les empreintes attendues quand elles sont fournies,
 test de déploiement par port-forward, puis `terraform destroy`.
 Sur staging, `scripts/essais/essai_reprise.sh` éprouve en plus la sauvegarde et la restauration, l'annulation d'une version
-qui ne démarre pas et le retour arrière d'une version qui échoue au test. Sur une PR, les images du run sont
+qui ne démarre pas, le retour arrière d'une version qui échoue au test et `rollback.sh` lancé à la main ;
+`essai_reseau.sh` vérifie que le front ne joint pas la base. Sur une PR, les images du run sont
 chargées dans le cluster : **le déploiement par empreinte ne s'exécute que sur `main`**.
 
 **Ce que cela prouve, et ses limites** : le chart, le code Terraform, les images et les procédures de secours
@@ -326,7 +325,7 @@ Enchaînement des jobs et workflows : [`CI.md`](CI.md). Rejouer un job sur un po
   sans root, mot de passe généré par Terraform et monté en fichier, NetworkPolicy: seul le back de la release la
   joint), **hors de la release Helm**: un `helm rollback` ou `uninstall` ne la touche pas. **Le mot de passe est dans
   l'état Terraform** (local aujourd'hui): un état distant chiffré est nécessaire avant tout vrai hébergement.
-  Une installation sans Terraform (`scripts/deploy/helm-deploy.sh`) garde HSQLDB sur un volume. Une seule instance de
+  Une seule instance de
   PostgreSQL reste un point de panne unique. **Deux instances du back** (et du front) en staging et production: mise à jour
   `RollingUpdate` sans coupure (`maxUnavailable: 0`), PodDisruptionBudget, arrêt en douceur, garde-fou du chart sur les
   connexions ((instances + 1) × pool ≤ `max_connections`). Pas d'autoscaling (HPA) avant les tests de charge. Essayé sur minikube le 02/12 (sauvegarde, restauration, annulation, retour arrière).

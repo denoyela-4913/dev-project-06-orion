@@ -36,8 +36,8 @@ scripts/compose.sh dev up -d --build --wait && scripts/dev/e2e.sh && scripts/com
 Les tests de bout en bout n'ont besoin que de Docker : le navigateur est dans l'image de Playwright. En cas
 d'échec, la CI publie le rapport et les traces (artefact `e2e-report`).
 
-Les scripts développeur (`deps.sh`, `app.sh`, `run_*.sh`, Helm sur minikube) sont exécutés réellement chaque
-lundi par le workflow *Scripts développeur* (`dev-deps`, `dev-app`, `dev-run`, `dev-helm`), lançable à la main
+Les scripts développeur (`deps.sh`, `app.sh`, `run_*.sh`, cluster du poste sur minikube) sont exécutés réellement chaque
+lundi par le workflow *Scripts développeur* (`dev-deps`, `dev-app`, `dev-run`, `dev-cluster`), lançable à la main
 (cf. README, « Tester la CI à la main »).
 
 ## Couverture
