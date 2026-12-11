@@ -73,9 +73,10 @@ avec le secret `AWS_ROLE_ARN` (`terraform output -state=production.tfstate -raw 
 
 ## Production sur EKS (à la demande)
 
-La même production éphémère peut tourner sur un cluster EKS au lieu de l'instance. **Jamais essayé sur AWS** : le
-Terraform est testé avec un fournisseur simulé, et l'application, ses mises à niveau, son retour arrière, ses
-sauvegardes ont été essayés sur le cluster du poste (kind) ; la collecte des journaux, à la main, sur minikube.
+La même production éphémère peut tourner sur un cluster EKS au lieu de l'instance. **Essayé sur AWS le 11/12/2026**, sur un
+staging EKS puis sur la production : cluster, application, reprise des données, collecte des journaux dans ELK ;
+montée de version puis `rollback.sh` à la main sur le staging, donnée témoin conservée. La formule gratuite du compte
+autorise EKS. Le Terraform reste aussi testé avec un fournisseur simulé, et l'application sur le cluster du poste (kind).
 
 | Élément | Détail |
 |---|---|
@@ -90,6 +91,13 @@ Avant la première session : appliquer `deploy/terraform/aws-ci` (état de produ
 `microcrm-limite-eks` et les droits de la CI ; facultatif, le secret `EKS_ADMIN_ARN` de l'environnement
 `production-aws` pour administrer depuis un poste le cluster que la CI crée.
 
+Cluster créé depuis un poste : donner la CI comme administrateur, sinon `promote` et l'arrêt programmé n'y accèdent pas
+(`EKS_ADMIN_ARN=<ARN du rôle de la CI> scripts/aws/eks_aws.sh start vX.Y.Z`). Les variables de dépôt
+`PRODUCTION_CIBLE=eks` (sans elle, `promote` crée une production sur EC2) et `PRODUCTION_DUREE_HEURES` (8 par défaut,
+jusqu'à 168) se règlent sans session ouverte. La création dure une vingtaine de minutes ; les identifiants de
+`aws login` sont renouvelés pendant ce temps par le script (ils durent 15 minutes). Si une création est tout de même
+interrompue, Terraform écrit `errored.tfstate` : `terraform state push errored.tfstate` après `terraform force-unlock`.
+
 ### Retour arrière
 
 Une mise à niveau qui échoue au test revient seule à la version précédente. À la main, session ouverte :
@@ -101,7 +109,8 @@ scripts/deploy/rollback.sh microcrm-production      # staging : --name microcrm-
 
 Les données ne reviennent pas en arrière : `scripts/deploy/restore.sh` pour reprendre une sauvegarde.
 
-Un staging EKS à part s'ouvre depuis un poste : `EKS_ENV=staging scripts/aws/eks_aws.sh start` (facturé).
+Un staging EKS à part s'ouvre depuis un poste : `EKS_ENV=staging scripts/aws/eks_aws.sh start` (facturé). **Aucun arrêt
+programmé ne le détruit** : `elk_aws.sh destroy staging` puis `EKS_ENV=staging scripts/aws/eks_aws.sh stop`.
 
 Avant son premier démarrage, ses deux seaux S3 (état et sauvegardes), sans second budget ni seconde alerte :
 
@@ -122,7 +131,7 @@ scripts/aws/elk_aws.sh destroy production                # AVANT d'arrêter le c
 ```
 
 Staging : `staging` à la place de `production`. La clé privée de Filebeat est créée sur le poste dans un dossier
-temporaire, effacé ensuite ; elle reste dans un secret du cluster et disparaît avec lui. **Jamais essayé sur AWS.**
+temporaire, effacé ensuite ; elle reste dans un secret du cluster et disparaît avec lui. Essayé sur AWS le 11/12/2026 (staging et production).
 
 ## Avant de commencer
 
