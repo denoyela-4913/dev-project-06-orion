@@ -107,7 +107,7 @@ retry "$ansible_env/bin/ansible-galaxy" collection install -r deploy/ansible/req
 (
   cd deploy/ansible
   export PATH="$ansible_env/bin:$PATH"
-  for playbook in application.yml elk.yml elk_installer.yml elk_verifier.yml elk_rapport.yml journaux.yml; do ansible-playbook --syntax-check "$playbook"; done
+  for playbook in application.yml elk.yml elk_installer.yml elk_verifier.yml elk_rapport.yml journaux.yml journaux_eks.yml; do ansible-playbook --syntax-check "$playbook"; done
   ansible-lint
 )
 end

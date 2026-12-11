@@ -48,6 +48,7 @@ ansible-pull -U <dépôt> -C <commit> -i deploy/ansible/inventory.ini deploy/ans
 - Pour ELK, seul le premier passage du rôle `elk` est signalé « changé ».
 - Le Filebeat de l'application ([`journaux.yml`](journaux.yml)) n'est pas installé avec elle : il se branche à la
   demande sur l'ELK de l'environnement ([`ELK_AWS.md`](../../docs/ELK_AWS.md)).
+  Sur EKS, [`journaux_eks.yml`](journaux_eks.yml) le déploie sur les nœuds du cluster.
 - Terraform ne configure rien sur la machine : après l'avoir créée, lancer `configure_app.sh` (le script de staging le
   fait lui-même).
 
