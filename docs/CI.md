@@ -34,6 +34,22 @@ flowchart LR
 
 La CI ne se déclenche pas quand seule la documentation change (`**.md`, `docs/`).
 
+## Lire le journal d'un job
+
+GitHub ne montre un ✓ ou un ✗ que par étape du workflow, et un job n'en a qu'une : le script `scripts/ci/<job>.sh`.
+Le script marque donc lui-même ses étapes (`scripts/lib/lib_log.sh`).
+
+- Chaque étape est un **groupe repliable**, au nom de la liste « Scénario » écrite en tête du script. Après chaque groupe,
+  une ligne `✓ étape (12 s)` ou `✗ étape (12 s)` : la dernière étape sans ✓ est celle qui tourne.
+- Un **échec** ajoute une annotation sur la page du run (« Annotations ») qui nomme l'étape : déplier ce groupe, GitHub
+  les laisse repliés. Dessous, `!!! Diagnostic : …` donne l'état utile (journaux Compose, état du cluster).
+- À la fin, un **récapitulatif** des étapes et de leurs durées, repris en tableau dans le résumé du job.
+- Sur un poste : les mêmes titres (`--- étape`) et les mêmes lignes ✓/✗, sans groupes.
+
+Ajouter une étape : `title "sujet : action"` dans le script, et la même ligne dans son « Scénario »
+(`scripts/tests/test_job_headers.py` vérifie la concordance). Un script qui pose son propre `trap … EXIT` y appelle
+`log_finish`. Les scripts sans « Scénario » (`images`, `test-postgres`) n'ont qu'une commande.
+
 ## Jobs non rejouables
 
 | Job | Rôle | Pourquoi | Ce qu'on peut faire à la main |
