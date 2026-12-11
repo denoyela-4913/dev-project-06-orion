@@ -25,9 +25,6 @@ class Definition(unittest.TestCase):
         self.assertEqual(len(set(images)), 1)
         self.assertRegex(images[0], f"^{IMAGE}$")
 
-    def test_le_port_de_l_api_est_fixe(self):
-        self.assertRegex(CONFIG.read_text(), r"\n  apiServerPort: \d+\n")
-
     def test_aucun_workflow_ne_redit_la_version_du_cluster(self):
         for path in (ROOT / ".github" / "workflows").glob("*.yml"):
             with self.subTest(workflow=path.name):

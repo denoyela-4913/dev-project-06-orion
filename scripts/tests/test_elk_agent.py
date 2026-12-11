@@ -47,7 +47,6 @@ class AgentKubernetes(unittest.TestCase):
     def test_aucun_droit_dans_le_cluster_ni_ecriture_des_journaux(self):
         self.assertIn("automountServiceAccountToken: false", self.text)
         self.assertNotRegex(self.text, r"kind: (Cluster)?Role")
-        self.assertIn("drop: [ALL]", self.text)
         # root lit des fichiers qui lui appartiennent : aucune capacité à rendre.
         self.assertIn("drop: [ALL]", self.text)
         self.assertNotIn("add:", self.text)
