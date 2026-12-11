@@ -159,7 +159,7 @@ cmd_start() {
   repository=$(github repo view --json nameWithOwner --jq .nameWithOwner)
   machine=$(instance)
   if [[ -n "$machine" && "$machine" != None && -n "$(deadline)" ]]; then
-    log "session déjà ouverte : mise à niveau, avec sauvegarde et retour arrière"
+    log "session déjà ouverte : mise à niveau, avec sauvegarde et rollback"
     remote "microcrm deploy $to_front $to_back"
   else
     tf_init

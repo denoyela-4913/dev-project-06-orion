@@ -30,7 +30,7 @@ session à la suivante par `sessions/derniere.dump`, dans un seau S3 permanent.
 | Événement | Effet |
 |---|---|
 | une pré-version devient « release » | `promote.yml` : crée la machine, installe la version, restaure la dernière session, fixe l'échéance |
-| autre release pendant la session | mise à niveau par `microcrm deploy` (sauvegarde et retour arrière), échéance repoussée |
+| autre release pendant la session | mise à niveau par `microcrm deploy` (sauvegarde et rollback), échéance repoussée |
 | échéance passée (contrôle toutes les heures) | `production-aws-stop.yml` : sauvegarde, relit la copie, détruit |
 | à la main | `gh workflow run production-aws-stop.yml` (`-f action=stop`, `extend -f hours=48`, `status`) |
 
@@ -98,7 +98,7 @@ jusqu'à 168) se règlent sans session ouverte. La création dure une vingtaine 
 `aws login` sont renouvelés pendant ce temps par le script (ils durent 15 minutes). Si une création est tout de même
 interrompue, Terraform écrit `errored.tfstate` : `terraform state push errored.tfstate` après `terraform force-unlock`.
 
-### Retour arrière
+### Rollback
 
 Une mise à niveau qui échoue au test revient seule à la version précédente. À la main, session ouverte :
 
@@ -190,7 +190,7 @@ Pour rassembler les journaux de l'application dans ELK, sur AWS : [`ELK_AWS.md`]
 | sauvegarder maintenant (courte coupure) | `sudo microcrm backup` ; chaque jour à 02 h UTC |
 | lister | `sudo microcrm list` |
 | restaurer, **efface les données actuelles** | `sudo CONFIRM=oui microcrm restore <nom>` |
-| nouvelle version | `sudo microcrm deploy <empreinte front> <empreinte back>` : sauvegarde, mise à jour, retour arrière en cas d'échec (les données ne sont pas rétablies d'office) |
+| nouvelle version | `sudo microcrm deploy <empreinte front> <empreinte back>` : sauvegarde, mise à jour, rollback en cas d'échec (les données ne sont pas rétablies d'office) |
 
 **Ne jamais recréer l'instance pour mettre à jour** : les données sont sur son disque. Terraform ignore donc les
 changements de l'image Ubuntu ; une évolution des fichiers Compose ou de l'outil `microcrm` s'installe en rejouant

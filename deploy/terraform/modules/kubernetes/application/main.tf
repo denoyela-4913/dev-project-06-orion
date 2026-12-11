@@ -9,7 +9,7 @@ module "platform" {
   quota       = var.quota
 }
 
-# Base PostgreSQL, à part de la release Helm de l'application (un retour arrière Helm ne la touche pas). Pas en dev.
+# Base PostgreSQL, à part de la release Helm de l'application (un rollback Helm ne la touche pas). Pas en dev.
 module "database" {
   source = "../database"
   count  = var.environment == "dev" ? 0 : 1

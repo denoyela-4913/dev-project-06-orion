@@ -7,7 +7,7 @@
 #   (rien)   installe, ou met à niveau
 #   open     port-forward vers http://localhost:8080 (Ctrl+C pour arrêter)
 #   destroy  supprime l'environnement ET ses données
-# Retour arrière à la main : scripts/deploy/rollback.sh microcrm-<environnement>
+# Rollback à la main : scripts/deploy/rollback.sh microcrm-<environnement>
 # Paramètres: LOCAL_CLUSTER (kind ou minikube), SKIP_BUILD=1 (réutilise les images `microcrm-*:local`), LOCAL_PORT.
 # Le cluster doit exister : scripts/local/cluster.sh up.
 set -euo pipefail

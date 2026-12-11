@@ -3,7 +3,7 @@
 # (scripts/local/cluster.sh et deploy.sh), sur la variante minikube, que le job `staging` de la CI ne couvre pas.
 # Fonctionnement: crée le cluster, puis en dev et en staging : installation, test de santé, mise à niveau vers de
 # nouvelles images (même code, autre label de révision), suppression. En staging, une donnée créée doit survivre à la
-# mise à niveau, qui doit d'abord l'avoir sauvegardée, puis au retour arrière lancé à la main (rollback.sh).
+# mise à niveau, qui doit d'abord l'avoir sauvegardée, puis au rollback lancé à la main (rollback.sh).
 # Le script refuse de commencer si le cluster « orion » existe : il ne supprime que ce qu'il a créé.
 # Usage: scripts/ci_local.sh dev-cluster       (Docker, Helm, Terraform, kubectl, minikube ou kind, Python 3, curl)
 # Paramètres: LOCAL_CLUSTER (minikube par défaut) ; LOCAL_PORT (port de `open` pendant l'essai, défaut 18082).
@@ -82,9 +82,9 @@ for env_name in dev staging; do
   close_app
 
   if [[ $env_name == staging ]]; then
-    echo "--- $env_name : retour arrière à la main"
+    echo "--- $env_name : rollback à la main"
     scripts/deploy/rollback.sh "$namespace"
-    [[ $(image_of "$namespace") == "$first" ]] || fail "le retour arrière n'a pas rétabli l'image $first"
+    [[ $(image_of "$namespace") == "$first" ]] || fail "le rollback n'a pas rétabli l'image $first"
     open_app "$env_name"
     scripts/deploy/smoke_test.sh "$base"
     has_person "$base/api" "$id" "$email"

@@ -4,7 +4,7 @@
 # Fonctionnement, chaque étape devant réussir:
 #   1. sauvegarde, modification des données, restauration: les données reviennent à l'état sauvegardé;
 #   2. version dont l'image n'existe pas: Helm l'annule, le service reste en place;
-#   3. version dont les pods démarrent mais qui échoue au test de déploiement: retour arrière par rollback.sh;
+#   3. version dont les pods démarrent mais qui échoue au test de déploiement: rollback par rollback.sh;
 #   4. version saine à annuler après coup: rollback.sh lancé à la main, sans révision.
 # Usage: scripts/essais/essai_reprise.sh <staging|production> <version installée> [options helm de l'installation...]
 # Paramètres: NAMESPACE (défaut microcrm-<env>), LOCAL_PORT (défaut 18080).
@@ -53,6 +53,7 @@ echo "Données restaurées à l'état sauvegardé."
 image_before=$(back_image)
 
 step "Version qui ne démarre pas: annulation par Helm"
+echo "Échec attendu : cette version n'existe pas, Helm doit annuler le déploiement."
 # Délai court: l'image n'existant pas, les pods ne seront jamais prêts. Il doit rester assez long pour que le
 # retour à la version précédente, soumis au même délai, aboutisse.
 # Les empreintes sont effacées (après "$@", la dernière valeur l'emporte): sinon elles désigneraient toujours les
@@ -65,22 +66,23 @@ fi
 "$here/../deploy/verify_deployment.sh" "$namespace"
 has_person AvantSauvegarde || fail "données perdues après l'annulation"
 
-step "Version qui échoue au test de déploiement: retour arrière"
+step "Version qui échoue au test de déploiement: rollback"
+echo "Échec attendu : le smoke test doit échouer, puis rollback.sh doit rétablir la version précédente."
 # Le service du front change de port: les pods sont prêts, mais l'application n'est plus joignable comme attendu.
 if SKIP_BACKUP=1 SMOKE_TIMEOUT=20 "$here/../deploy/deploy.sh" "$env_name" "$version" "$@" --set service.port=8099; then
   fail "le déploiement injoignable aurait dû échouer"
 fi
 "$here/../deploy/verify_deployment.sh" "$namespace"
-has_person AvantSauvegarde || fail "données perdues après le retour arrière"
+has_person AvantSauvegarde || fail "données perdues après le rollback"
 
-step "Retour arrière lancé à la main: rollback.sh sans révision"
+step "Rollback lancé à la main: rollback.sh sans révision"
 # Une version saine mais à annuler: une instance de plus du front. deploy.sh, seul autre appelant, donne toujours la révision.
 front_replicas() { kubectl -n "$namespace" get deployment microcrm-front -o jsonpath='{.spec.replicas}'; }
 replicas_before=$(front_replicas)
 SKIP_BACKUP=1 "$here/../deploy/deploy.sh" "$env_name" "$version" "$@" --set front.replicas=$((replicas_before + 1))
 "$here/../deploy/rollback.sh" "$namespace"
-[[ "$(front_replicas)" = "$replicas_before" ]] || fail "le retour arrière n'a pas rétabli la version précédente"
-has_person AvantSauvegarde || fail "données perdues après le retour arrière à la main"
+[[ "$(front_replicas)" = "$replicas_before" ]] || fail "le rollback n'a pas rétabli la version précédente"
+has_person AvantSauvegarde || fail "données perdues après le rollback à la main"
 
 echo
 echo "Essais réussis: backup + restore, annulation par Helm, rollback par le script et à la main."

@@ -68,7 +68,7 @@ variable "release_name" {
 }
 
 variable "timeout_seconds" {
-  description = "Attente maximale que les pods soient prêts, avant retour arrière."
+  description = "Attente maximale que les pods soient prêts, avant rollback."
   type        = number
   default     = 300
 }
