@@ -3,8 +3,12 @@ mock_provider "aws" {
   mock_data "aws_availability_zones" {
     defaults = { names = ["eu-north-1a", "eu-north-1b"] }
   }
+  # Par défaut, le cluster est créé depuis un poste (rôle qui n'est pas celui de la CI).
   mock_data "aws_caller_identity" {
-    defaults = { account_id = "000000000000" }
+    defaults = {
+      account_id = "000000000000"
+      arn        = "arn:aws:sts::000000000000:assumed-role/exemple-poste/session"
+    }
   }
   mock_resource "aws_iam_role" {
     defaults = { arn = "arn:aws:iam::000000000000:role/exemple" }
@@ -37,7 +41,7 @@ run "acces_par_l_api_et_support_standard" {
   }
   assert {
     condition     = length(aws_eks_access_entry.admin) == 0
-    error_message = "sans administrateur désigné, aucune entrée en plus du créateur"
+    error_message = "sans administrateur désigné, aucune entrée d'administrateur"
   }
 }
 
@@ -66,6 +70,55 @@ run "l_administrateur_designe_a_son_entree" {
   assert {
     condition     = length(aws_eks_access_entry.admin) == 1 && length(aws_eks_access_policy_association.admin) == 1
     error_message = "un cluster créé par la CI doit rester administrable depuis le poste"
+  }
+}
+
+# Sans son entrée, la CI ne pourrait ni sauvegarder ni détruire à l'échéance un cluster ouvert depuis un poste.
+run "cree_depuis_un_poste_la_ci_a_son_entree" {
+  assert {
+    condition = (length(aws_eks_access_entry.ci) == 1
+    && aws_eks_access_entry.ci[0].principal_arn == "arn:aws:iam::000000000000:role/microcrm-ci")
+    error_message = "le rôle de la CI de production doit pouvoir entrer dans le cluster"
+  }
+  assert {
+    condition = (length(aws_eks_access_policy_association.ci) == 1
+    && endswith(aws_eks_access_policy_association.ci[0].policy_arn, "AmazonEKSClusterAdminPolicy"))
+    error_message = "l'entrée seule ne donne aucun droit Kubernetes"
+  }
+}
+
+run "en_staging_c_est_le_role_de_la_ci_du_staging" {
+  variables {
+    name = "microcrm-eks-staging"
+  }
+  assert {
+    condition     = aws_eks_access_entry.ci[0].principal_arn == "arn:aws:iam::000000000000:role/microcrm-eks-staging-ci"
+    error_message = "chaque environnement a son rôle de CI"
+  }
+}
+
+# Le créateur a déjà une entrée (bootstrap) : une seconde pour le même rôle serait refusée par EKS.
+run "cree_par_la_ci_pas_de_seconde_entree" {
+  override_data {
+    target = data.aws_caller_identity.current
+    values = {
+      account_id = "000000000000"
+      arn        = "arn:aws:sts::000000000000:assumed-role/microcrm-ci/production-1"
+    }
+  }
+  assert {
+    condition     = length(aws_eks_access_entry.ci) == 0 && length(aws_eks_access_policy_association.ci) == 0
+    error_message = "la CI est déjà administratrice du cluster qu'elle crée"
+  }
+}
+
+run "le_role_de_la_ci_designe_comme_administrateur_n_a_qu_une_entree" {
+  variables {
+    admin_principal_arn = "arn:aws:iam::000000000000:role/microcrm-ci"
+  }
+  assert {
+    condition     = length(aws_eks_access_entry.admin) == 1 && length(aws_eks_access_entry.ci) == 0
+    error_message = "EKS refuse deux entrées pour le même rôle"
   }
 }
 

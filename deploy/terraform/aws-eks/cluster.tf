@@ -102,3 +102,32 @@ resource "aws_eks_access_policy_association" "admin" {
     type = "cluster"
   }
 }
+
+# La CI (promotion, arrêt à l'échéance) doit aussi entrer dans un cluster créé depuis un poste. Son rôle, `<nom>-ci`, est
+# celui de deploy/terraform/aws-ci (un préalable : le plafond des rôles vient de là). Quand c'est la CI qui crée, elle a
+# déjà son entrée de créateur ; EKS refuse deux entrées pour un même rôle. L'ARN du créateur se lit sans droit IAM en plus.
+# Limite : une ouverture ratée par la CI ne se reprend pas depuis un poste (« stop --sans-sauvegarde », puis « start »).
+locals {
+  ci_role_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${var.name}-ci"
+  add_ci_access = (!strcontains(data.aws_caller_identity.current.arn, ":assumed-role/${var.name}-ci/")
+  && var.admin_principal_arn != local.ci_role_arn)
+}
+
+resource "aws_eks_access_entry" "ci" {
+  count = local.add_ci_access ? 1 : 0
+
+  cluster_name  = aws_eks_cluster.this.name
+  principal_arn = local.ci_role_arn
+}
+
+resource "aws_eks_access_policy_association" "ci" {
+  count = local.add_ci_access ? 1 : 0
+
+  cluster_name  = aws_eks_cluster.this.name
+  principal_arn = aws_eks_access_entry.ci[0].principal_arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+
+  access_scope {
+    type = "cluster"
+  }
+}
