@@ -139,6 +139,22 @@ scripts/aws/elk_aws.sh destroy production                # AVANT d'arrêter le c
 Staging : `staging` à la place de `production`. La clé privée de Filebeat est créée sur le poste dans un dossier
 temporaire, effacé ensuite ; elle reste dans un secret du cluster et disparaît avec lui. Essayé sur AWS le 11/12/2026 (staging et production).
 
+### Reste à faire sur EKS
+
+Ce que Terraform ne crée pas encore, et ce que cela empêche :
+
+| Manque | Conséquence | En attendant |
+|---|---|---|
+| `metrics-server` | ni `kubectl top` ni `scripts/essais/essai_charge.sh` (il s'arrête), ni autoscaling des pods | l'ajouter à la main, session ouverte (commande ci-dessous) ; il disparaît avec le cluster |
+| Sauvegarde périodique | un cluster perdu emporte les données de toute la session | la session sauvegarde seulement avant une mise à niveau et à la fermeture |
+| Alarmes et métriques des nœuds et des pods | une panne ou une saturation ne prévient personne | lecture des journaux dans ELK |
+| Autoscaling des nœuds | le groupe reste à 2 nœuds : des pods de plus n'auraient pas de processeur à prendre | agrandir le groupe dans `deploy/terraform/aws-eks/cluster.tf` |
+| Journaux du plan de contrôle | aucune trace des appels à l'API du cluster | à activer avant toute donnée réelle |
+
+```bash
+aws eks create-addon --region eu-north-1 --cluster-name microcrm --addon-name metrics-server
+```
+
 ## Répéter la mise en production sur EKS (`staging-aws`)
 
 La production tourne sur EKS : la répétition qui conditionne `promote` s'y fait aussi. `scripts/aws/staging_eks.sh all` crée
