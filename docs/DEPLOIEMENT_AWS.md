@@ -1,44 +1,48 @@
 # Déployer sur AWS
 
-Procédure pour déployer, exploiter et supprimer MicroCRM sur AWS avec Terraform (code : [`deploy/terraform/aws/`](../deploy/terraform/aws)) et Ansible ([`deploy/ansible/`](../deploy/ansible)) : **Terraform crée les ressources AWS, Ansible configure la machine**. Une instance EC2 sans accès depuis Internet : l'API n'a pas d'authentification, on passe par un tunnel Session Manager. L'instance garde les données sur son disque.
+Procédure pour déployer, exploiter et supprimer MicroCRM sur AWS. **La cible de production est un cluster EKS, créé à la
+demande** puis détruit : les données passent d'une session à l'autre par une sauvegarde sur S3. L'ancienne cible, une
+instance EC2 avec Docker Compose, reste dans le dépôt (dernière partie). Dans les deux cas, aucune règle entrante :
+l'API n'a pas d'authentification.
 
-## Architecture
+## Avant de commencer
 
-```text
- Votre poste                                   AWS, région eu-north-1 (Stockholm)
- navigateur ── https://localhost:4443 ──┐      ┌─ VPC dédié, un sous-réseau public ───────────────┐
- aws ssm start-session (tunnel) ────────┼─────▶│ EC2 t3.small, Ubuntu 24.04, disque chiffré       │
-                                        │ SSM  │   Docker Compose « production » du dépôt         │
-                                        │      │   Caddy (127.0.0.1:443) ─▶ back + PostgreSQL       │
-                                        │      │ AUCUNE règle entrante ; sortie web (80, 443)     │
-                                        │      └──────┬───────────────────────────────────────────┘
- GHCR (images par empreinte) ◀──────────┘             │ sauvegarde quotidienne
- CloudWatch (alarmes) ─▶ SNS ─▶ courriel       S3 : chiffré, versionné, privé, 30 jours
- AWS Budgets ─▶ courriel
-```
+1. Compte protégé : MFA sur le compte racine, et **ne pas travailler avec lui**. Utiliser un accès IAM Identity Center
+   (ou un utilisateur IAM avec MFA) autorisé sur EKS, EC2, VPC, IAM, S3, SNS, CloudWatch, Budgets et Systems Manager.
+2. Outils : AWS CLI 2, greffon Session Manager, Terraform 1.17, et Ansible aux versions du dépôt
+   (`scripts/aws/install_ansible.sh`, dans `~/.cache/orion-ansible`).
+3. Se connecter (`aws sso login`, ou le profil configuré), puis `export AWS_PROFILE=<profil>` et vérifier le compte :
+   `aws sts get-caller-identity`. **Aucune clé dans le dépôt, dans un fichier du projet ou dans une conversation.**
+   Aides : `source scripts/aws/env_credentials.sh` (ajouter `login` si la session a expiré) et `scripts/aws/diag_env.sh`.
+   Les données personnelles restent hors de Git : session et compte dans `~/.aws/`, adresse d'alerte dans
+   `terraform.tfvars`, identifiants des ressources dans `terraform.tfstate` (les deux sont ignorés).
 
 ## Production éphémère (`promote.yml`)
 
-La production ne tourne que le temps d'une session (24 h par défaut), pour limiter le coût. Ses données passent d'une
-session à la suivante par `sessions/derniere.dump`, dans un seau S3 permanent.
+La production ne tourne que le temps d'une session, pour limiter le coût : 8 h par défaut sur EKS, 24 h sur EC2,
+réglable par `PRODUCTION_DUREE_HEURES` (jusqu'à 168). Ses données passent d'une session à la suivante par
+`sessions/derniere.dump`, dans un seau S3 permanent. La variable de dépôt `PRODUCTION_CIBLE` choisit la cible : `eks`,
+sinon EC2.
 
 | Partie | Dossier | Durée de vie |
 |---|---|---|
 | permanente : sauvegardes, état Terraform, alertes, budget | `deploy/terraform/aws-production-base` | jamais détruite par la CI |
-| jetable : réseau, machine | `deploy/terraform/aws-production` | une session |
+| jetable, sur EKS : réseau, cluster, application | `deploy/terraform/aws-eks`, `stacks/aws/eks-application` | une session |
+| jetable, sur EC2 : réseau, machine | `deploy/terraform/aws-production` | une session |
 
 | Événement | Effet |
 |---|---|
-| une pré-version devient « release » | `promote.yml` : crée la machine, installe la version, restaure la dernière session, fixe l'échéance |
-| autre release pendant la session | mise à niveau par `microcrm deploy` (sauvegarde et rollback), échéance repoussée |
+| une pré-version devient « release » | `promote.yml` : crée le cluster (ou la machine), installe la version, restaure la dernière session, fixe l'échéance |
+| autre release pendant la session | sauvegarde puis mise à niveau avec rollback (`deploy.sh`, ou `microcrm deploy` sur EC2), échéance repoussée |
 | échéance passée (contrôle toutes les heures) | `production-aws-stop.yml` : sauvegarde, relit la copie, détruit |
 | à la main | `gh workflow run production-aws-stop.yml` (`-f action=stop`, `extend -f hours=48`, `status`) |
 
 **Garde-fous.** Sauvegarde en échec : rien n'est détruit, le workflow échoue à chaque passage. La machine alerte aussi par
-courriel quand elle dépasse son échéance. Une version n'est acceptée que si elle a réussi le staging AWS (EKS)
+courriel quand elle dépasse son échéance. Une version n'est acceptée que si elle a réussi le staging AWS
 (`gh workflow run staging-aws.yml -f to_version=vX.Y.Z`). Aucune règle entrante : l'accès passe par un tunnel.
 
-Depuis un poste (mêmes gestes, après `aws login`) :
+Depuis un poste (mêmes gestes, après `aws login`) : `scripts/aws/eks_aws.sh <start|status|stop>` sur EKS, et pour
+l'instance EC2 :
 
 ```bash
 scripts/aws/production_aws.sh start            # version « Latest » ; SKIP_STAGING_CHECK=1 pour une version non répétée
@@ -49,7 +53,7 @@ scripts/essais/essai_sauvegarde.sh                    # sauvegarde et restaurati
 
 Avec un ELK dans le réseau de la production, le détruire avant `stop` (`elk_aws.sh report` puis `destroy production`).
 
-### Installer, une fois
+### Installer, une fois (partie permanente et rôle de la production)
 
 Avec les droits d'administration, depuis la racine du dépôt. Les deux états Terraform restent sur le poste qui applique,
 ignorés par git : les conserver.
@@ -73,14 +77,14 @@ avec le secret `AWS_ROLE_ARN` (`terraform output -state=production.tfstate -raw 
 
 ## Production sur EKS (à la demande)
 
-La même production éphémère peut tourner sur un cluster EKS au lieu de l'instance. **Essayé sur AWS le 11/12/2026**, sur un
-staging EKS puis sur la production : cluster, application, reprise des données, collecte des journaux dans ELK ;
-montée de version puis `rollback.sh` à la main sur le staging, donnée témoin conservée. La formule gratuite du compte
+**Essayé sur AWS** : le 11/12/2026,
+cluster, application, reprise des données et collecte des journaux dans ELK ; le 12/12 sur la production, deux montées
+de version (62 s chacune), deux rollbacks à la main (29 et 31 s) et tests de charge, sans redémarrage ni donnée perdue. La formule gratuite du compte
 autorise EKS. Le Terraform reste aussi testé avec un fournisseur simulé, et l'application sur le cluster du poste (kind).
 
 | Élément | Détail |
 |---|---|
-| Cible | variable de dépôt `PRODUCTION_CIBLE=eks` ; sans elle, l'instance EC2. À changer sans session ouverte |
+| Cible | variable de dépôt `PRODUCTION_CIBLE=eks`. À changer sans session ouverte |
 | Cluster | `deploy/terraform/aws-eks` : 2 nœuds `c7i-flex.large`, aucune règle entrante sur les nœuds |
 | Application | `deploy/terraform/stacks/aws/eks-application` : même module que le poste et la CI, volumes EBS chiffrés |
 | Session | `scripts/aws/eks_aws.sh` (mêmes commandes que `production_aws.sh`), 8 h par défaut |
@@ -135,71 +139,6 @@ scripts/aws/elk_aws.sh destroy production                # AVANT d'arrêter le c
 Staging : `staging` à la place de `production`. La clé privée de Filebeat est créée sur le poste dans un dossier
 temporaire, effacé ensuite ; elle reste dans un secret du cluster et disparaît avec lui. Essayé sur AWS le 11/12/2026 (staging et production).
 
-## Avant de commencer
-
-1. Compte protégé : MFA sur le compte racine, et **ne pas travailler avec lui**. Utiliser un accès IAM Identity Center
-   (ou un utilisateur IAM avec MFA) autorisé sur EC2, VPC, IAM, S3, SNS, CloudWatch, Budgets et Systems Manager.
-2. Outils : AWS CLI 2, greffon Session Manager, Terraform 1.17, et Ansible aux versions du dépôt
-   (`scripts/aws/install_ansible.sh`, dans `~/.cache/orion-ansible`).
-3. Se connecter (`aws sso login`, ou le profil configuré), puis `export AWS_PROFILE=<profil>` et vérifier le compte :
-   `aws sts get-caller-identity`. **Aucune clé dans le dépôt, dans un fichier du projet ou dans une conversation.**
-   Aides : `source scripts/aws/env_credentials.sh` (ajouter `login` si la session a expiré) et `scripts/aws/diag_env.sh`.
-   Les données personnelles restent hors de Git : session et compte dans `~/.aws/`, adresse d'alerte dans
-   `terraform.tfvars`, identifiants des ressources dans `terraform.tfstate` (les deux sont ignorés).
-4. `cp deploy/terraform/aws/terraform.tfvars.example deploy/terraform/aws/terraform.tfvars`, puis le compléter
-   (fichier ignoré par Git). Empreintes de la version à installer : `gh release download vX.Y.Z --pattern images-digests.env -O -`.
-   La dernière version **stable** est ancienne (v0.2.4, sans les journaux structurés) ; les pré-versions ont passé le
-   staging de la CI mais n'ont pas été promues. Le choix est à faire explicitement.
-
-## Déployer
-
-Production conservée à la main, état local (la production du pipeline est la production éphémère, ci-dessus).
-
-```bash
-cd deploy/terraform/aws
-terraform init -lockfile=readonly
-terraform plan -out=tfplan          # relire avant d'appliquer : aucune règle entrante
-terraform apply tfplan              # crée les ressources : la consommation (crédits ou facture) commence
-```
-
-Puis :
-
-1. **Confirmer l'abonnement** dans le courriel d'AWS Notifications : sans cela, aucune alarme n'arrive.
-2. Configurer la machine, créée nue, depuis la racine du dépôt, avec les empreintes de la version choisie :
-   `scripts/aws/configure_app.sh <empreinte front> <empreinte back>`. Docker, l'application, la sauvegarde quotidienne et
-   les mises à jour de sécurité sont installés par Session Manager ; les erreurs s'affichent directement. Rejouable.
-   Vérifier ensuite dans un terminal (`terraform -chdir=deploy/terraform/aws output -raw shell_command`) :
-   `sudo microcrm status` (deux services « healthy »).
-3. Ouvrir le tunnel (`terraform output -raw tunnel_command`) et, dans un autre terminal, depuis la racine du dépôt :
-   `SMOKE_INSECURE=1 scripts/deploy/smoke_test.sh https://localhost:4443`.
-4. Dans le navigateur : <https://localhost:4443>. Le certificat vient de l'autorité interne de Caddy : avertissement
-   attendu.
-
-`terraform.tfstate`, créé sur le poste, décrit les ressources et contient l'adresse d'alerte : ignoré par Git, **à
-conserver** (sans lui, Terraform ne sait plus ce qu'il a créé). Un état distant chiffré est à prévoir ensuite.
-
-## Journaux dans ELK
-
-Pour rassembler les journaux de l'application dans ELK, sur AWS : [`ELK_AWS.md`](ELK_AWS.md).
-
-## Exploiter (sur l'instance)
-
-| Action | Commande |
-|---|---|
-| état | `sudo microcrm status` |
-| sauvegarder maintenant (courte coupure) | `sudo microcrm backup` ; chaque jour à 02 h UTC |
-| lister | `sudo microcrm list` |
-| restaurer, **efface les données actuelles** | `sudo CONFIRM=oui microcrm restore <nom>` |
-| nouvelle version | `sudo microcrm deploy <empreinte front> <empreinte back>` : sauvegarde, mise à jour, rollback en cas d'échec (les données ne sont pas rétablies d'office) |
-
-**Ne jamais recréer l'instance pour mettre à jour** : les données sont sur son disque. Terraform ignore donc les
-changements de l'image Ubuntu ; une évolution des fichiers Compose ou de l'outil `microcrm` s'installe en rejouant
-`scripts/aws/configure_app.sh` avec les empreintes en service (pas encore essayé sur une instance qui a des données).
-
-**Chiffrement.** Le compartiment par lequel Ansible passe ses fichiers est chiffré par une clé propre à chaque
-environnement (`alias/<nom>-ansible`), créée et détruite avec lui. Après `terraform destroy`, la clé reste 7 jours « en
-attente de suppression », sans être facturée.
-
 ## Répéter la mise en production sur EKS (`staging-aws`)
 
 La production tourne sur EKS : la répétition qui conditionne `promote` s'y fait aussi. `scripts/aws/staging_eks.sh all` crée
@@ -236,43 +175,6 @@ rollback (`rollback.sh` est un `helm rollback` suivi d'une vérification, identi
 
 Le job échoue dès « configure-aws-credentials » si le rôle ou le secret est faux, avant toute création. Si le runner disparaît
 en cours de route, l'état est dans S3 : `scripts/aws/staging_eks.sh destroy` depuis un poste détruit ce qui reste.
-
-## Staging EC2 à la main (essais d'ELK)
-
-`scripts/aws/staging_aws.sh` rejoue sur AWS, avec une instance EC2 et Docker Compose, le passage d'une version à la suivante,
-puis détruit tout. **La CI ne le lance plus** (la répétition de la production est sur EKS, plus haut) ; il sert aux essais d'ELK
-sur EC2 (`docs/ELK_AWS.md`) :
-
-```bash
-aws login
-scripts/aws/install_ansible.sh                  # une fois
-scripts/aws/staging_aws.sh plan                # ce qui serait créé ; ne crée rien
-scripts/aws/staging_aws.sh all                 # tout le cycle (KEEP=1 pour garder le staging)
-```
-
-Étape par étape : `create`, `test`, `upgrade`, puis **`destroy`** (l'instance est facturée jusque-là).
-
-1. machine nue créée par Terraform, puis version « Latest » (`FROM_VERSION`) installée par Ansible ;
-2. test de santé à travers un tunnel Session Manager (<https://localhost:4444>) ;
-3. écriture d'une donnée témoin, `microcrm deploy` de la release la plus récente (`TO_VERSION`), contrôle que le front
-   et le back tournent avec les empreintes de cette release, nouveau test, puis contrôle que la donnée est toujours là ;
-4. destruction, compartiment des sauvegardes compris, et contrôle qu'il ne reste rien.
-
-**Un seul staging à la fois**, car le poste et la CI utilisent les mêmes noms : avant de créer, le script refuse si un
-cycle `staging-aws` tourne en CI, ou si un staging existe déjà sans être dans son état Terraform. Reste une fenêtre de
-quelques secondes si les deux démarrent ensemble.
-
-Ressources nommées `microcrm-staging`, état Terraform à part (`staging.tfstate`, à conserver tant que le staging
-existe) : la production n'est pas touchée. Traces à l'écran et dans `logs/staging-aws/` : un journal par lancement
-(`.log`, numéro de compte masqué) et la sortie de Terraform à part (`.terraform.log`). L'adresse des alertes vient de
-`terraform.tfvars` ou de `ALERT_EMAIL` ; AWS envoie à chaque création un courriel de confirmation, à ignorer.
-
-Avant de créer quoi que ce soit, le script vérifie que les identifiants fonctionnent et que le dernier `aws login` est
-assez récent pour un cycle complet (une session dure au plus 12 h). L'heure du login est lue dans le cache de
-`aws login` (champ `iat` du jeton d'identité), donc sans rien noter à la main.
-
-Limites : les fichiers Compose, les rôles Ansible et l'outil `microcrm` sont ceux du dépôt courant, y compris pour la
-version de départ ; pas de test de bout en bout (Playwright) ; la CI peut aussi le lancer (section suivante).
 
 ## Lancer la répétition depuis la CI (rôle OIDC)
 
@@ -352,7 +254,118 @@ CI : le cycle lancé avec lui échoue sur le poste, avant tout push. Il n'essaie
 
 3. Lancer : `AWS_PROFILE=microcrm-essai scripts/aws/staging_aws.sh all`. La session du rôle dure 1 h au plus.
 
-## Arrêter et redémarrer
+## Journaux dans ELK
+
+Pour rassembler les journaux de l'application dans ELK, sur AWS : [`ELK_AWS.md`](ELK_AWS.md).
+
+## Ancien chemin : instance EC2
+
+Une instance et Docker Compose, avec Terraform ([`deploy/terraform/aws/`](../deploy/terraform/aws)) et Ansible
+([`deploy/ansible/`](../deploy/ansible)) : **Terraform crée les ressources AWS, Ansible configure la machine**.
+L'instance garde les données sur son disque ; on y accède par un tunnel Session Manager.
+
+### Architecture
+
+```text
+ Votre poste                                   AWS, région eu-north-1 (Stockholm)
+ navigateur ── https://localhost:4443 ──┐      ┌─ VPC dédié, un sous-réseau public ───────────────┐
+ aws ssm start-session (tunnel) ────────┼─────▶│ EC2 t3.small, Ubuntu 24.04, disque chiffré       │
+                                        │ SSM  │   Docker Compose « production » du dépôt         │
+                                        │      │   Caddy (127.0.0.1:443) ─▶ back + PostgreSQL       │
+                                        │      │ AUCUNE règle entrante ; sortie web (80, 443)     │
+                                        │      └──────┬───────────────────────────────────────────┘
+ GHCR (images par empreinte) ◀──────────┘             │ sauvegarde quotidienne
+ CloudWatch (alarmes) ─▶ SNS ─▶ courriel       S3 : chiffré, versionné, privé, 30 jours
+ AWS Budgets ─▶ courriel
+```
+
+### Déployer
+
+Production conservée à la main, état local (la production du pipeline est la production éphémère, plus haut).
+
+D'abord `cp deploy/terraform/aws/terraform.tfvars.example deploy/terraform/aws/terraform.tfvars`, puis le compléter
+(fichier ignoré par Git). Empreintes de la version à installer : `gh release download vX.Y.Z --pattern images-digests.env -O -`.
+« Latest » désigne la dernière version promue ; une pré-version a passé le staging de la CI sans être promue.
+
+```bash
+cd deploy/terraform/aws
+terraform init -lockfile=readonly
+terraform plan -out=tfplan          # relire avant d'appliquer : aucune règle entrante
+terraform apply tfplan              # crée les ressources : la consommation (crédits ou facture) commence
+```
+
+Puis :
+
+1. **Confirmer l'abonnement** dans le courriel d'AWS Notifications : sans cela, aucune alarme n'arrive.
+2. Configurer la machine, créée nue, depuis la racine du dépôt, avec les empreintes de la version choisie :
+   `scripts/aws/configure_app.sh <empreinte front> <empreinte back>`. Docker, l'application, la sauvegarde quotidienne et
+   les mises à jour de sécurité sont installés par Session Manager ; les erreurs s'affichent directement. Rejouable.
+   Vérifier ensuite dans un terminal (`terraform -chdir=deploy/terraform/aws output -raw shell_command`) :
+   `sudo microcrm status` (deux services « healthy »).
+3. Ouvrir le tunnel (`terraform output -raw tunnel_command`) et, dans un autre terminal, depuis la racine du dépôt :
+   `SMOKE_INSECURE=1 scripts/deploy/smoke_test.sh https://localhost:4443`.
+4. Dans le navigateur : <https://localhost:4443>. Le certificat vient de l'autorité interne de Caddy : avertissement
+   attendu.
+
+`terraform.tfstate`, créé sur le poste, décrit les ressources et contient l'adresse d'alerte : ignoré par Git, **à
+conserver** (sans lui, Terraform ne sait plus ce qu'il a créé). Un état distant chiffré est à prévoir ensuite.
+
+### Exploiter (sur l'instance)
+
+| Action | Commande |
+|---|---|
+| état | `sudo microcrm status` |
+| sauvegarder maintenant (courte coupure) | `sudo microcrm backup` ; chaque jour à 02 h UTC |
+| lister | `sudo microcrm list` |
+| restaurer, **efface les données actuelles** | `sudo CONFIRM=oui microcrm restore <nom>` |
+| nouvelle version | `sudo microcrm deploy <empreinte front> <empreinte back>` : sauvegarde, mise à jour, rollback en cas d'échec (les données ne sont pas rétablies d'office) |
+
+**Ne jamais recréer l'instance pour mettre à jour** : les données sont sur son disque. Terraform ignore donc les
+changements de l'image Ubuntu ; une évolution des fichiers Compose ou de l'outil `microcrm` s'installe en rejouant
+`scripts/aws/configure_app.sh` avec les empreintes en service (pas encore essayé sur une instance qui a des données).
+
+**Chiffrement.** Le compartiment par lequel Ansible passe ses fichiers est chiffré par une clé propre à chaque
+environnement (`alias/<nom>-ansible`), créée et détruite avec lui. Après `terraform destroy`, la clé reste 7 jours « en
+attente de suppression », sans être facturée.
+
+### Staging EC2 à la main (essais d'ELK)
+
+`scripts/aws/staging_aws.sh` rejoue sur AWS, avec une instance EC2 et Docker Compose, le passage d'une version à la suivante,
+puis détruit tout. **La CI ne le lance plus** (la répétition de la production est sur EKS, plus haut) ; il sert aux essais d'ELK
+sur EC2 (`docs/ELK_AWS.md`) :
+
+```bash
+aws login
+scripts/aws/install_ansible.sh                  # une fois
+scripts/aws/staging_aws.sh plan                # ce qui serait créé ; ne crée rien
+scripts/aws/staging_aws.sh all                 # tout le cycle (KEEP=1 pour garder le staging)
+```
+
+Étape par étape : `create`, `test`, `upgrade`, puis **`destroy`** (l'instance est facturée jusque-là).
+
+1. machine nue créée par Terraform, puis version « Latest » (`FROM_VERSION`) installée par Ansible ;
+2. test de santé à travers un tunnel Session Manager (<https://localhost:4444>) ;
+3. écriture d'une donnée témoin, `microcrm deploy` de la release la plus récente (`TO_VERSION`), contrôle que le front
+   et le back tournent avec les empreintes de cette release, nouveau test, puis contrôle que la donnée est toujours là ;
+4. destruction, compartiment des sauvegardes compris, et contrôle qu'il ne reste rien.
+
+**Un seul staging à la fois**, car le poste et la CI utilisent les mêmes noms : avant de créer, le script refuse si un
+cycle `staging-aws` tourne en CI, ou si un staging existe déjà sans être dans son état Terraform. Reste une fenêtre de
+quelques secondes si les deux démarrent ensemble.
+
+Ressources nommées `microcrm-staging`, état Terraform à part (`staging.tfstate`, à conserver tant que le staging
+existe) : la production n'est pas touchée. Traces à l'écran et dans `logs/staging-aws/` : un journal par lancement
+(`.log`, numéro de compte masqué) et la sortie de Terraform à part (`.terraform.log`). L'adresse des alertes vient de
+`terraform.tfvars` ou de `ALERT_EMAIL` ; AWS envoie à chaque création un courriel de confirmation, à ignorer.
+
+Avant de créer quoi que ce soit, le script vérifie que les identifiants fonctionnent et que le dernier `aws login` est
+assez récent pour un cycle complet (une session dure au plus 12 h). L'heure du login est lue dans le cache de
+`aws login` (champ `iat` du jeton d'identité), donc sans rien noter à la main.
+
+Limites : les fichiers Compose, les rôles Ansible et l'outil `microcrm` sont ceux du dépôt courant, y compris pour la
+version de départ ; pas de test de bout en bout (Playwright) ; la CI peut aussi le lancer (« Lancer la répétition depuis la CI », plus haut).
+
+### Arrêter et redémarrer
 
 Depuis `deploy/terraform/aws/`, avec le profil AWS actif :
 
@@ -365,9 +378,8 @@ L'instance arrêtée garde son disque (donc la base). Docker doit relancer les c
 (`restart: unless-stopped`) : **ce redémarrage n'a pas encore été essayé.** Le vérifier avec `sudo microcrm status`.
 La sauvegarde quotidienne n'a pas lieu tant que l'instance est arrêtée.
 
-## Supprimer
+### Supprimer
 
 Sauvegarder ce qui doit l'être, puis vider le compartiment S3 (**toutes les versions**, depuis la console : « Empty »),
 puis `terraform destroy`. Le compartiment non vide bloque la suppression : c'est voulu. Vérifier ensuite dans la
 console de facturation qu'il ne reste rien.
-

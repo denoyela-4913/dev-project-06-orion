@@ -119,7 +119,7 @@ nœud ; cette variante est essayée chaque semaine, kind à chaque PR.
 | dev, au quotidien | lancement direct (rechargement à chaud) | `./gradlew bootRun`, `npm start` |
 | dev, avant de pousser | Compose | `scripts/dev/app.sh start` |
 | staging | CI (cluster kind jetable) ; sur le poste : kind, ou Compose | `scripts/local/deploy.sh staging` |
-| production | AWS, le temps d'une session (24 h par défaut) | passage en « release » ; [`docs/DEPLOIEMENT_AWS.md`](./docs/DEPLOIEMENT_AWS.md) |
+| production | AWS EKS, le temps d'une session (8 h par défaut) | passage en « release » ; [`docs/DEPLOIEMENT_AWS.md`](./docs/DEPLOIEMENT_AWS.md) |
 
 Le cluster du poste sert quand le chart ou le Terraform change, et pour répéter une mise à niveau ou un rollback.
 
