@@ -91,8 +91,8 @@ Avant la première session : appliquer `deploy/terraform/aws-ci` (état de produ
 `microcrm-limite-eks` et les droits de la CI ; facultatif, le secret `EKS_ADMIN_ARN` de l'environnement
 `production-aws` pour administrer depuis un poste le cluster que la CI crée.
 
-Cluster créé depuis un poste : donner la CI comme administrateur, sinon `promote` et l'arrêt programmé n'y accèdent pas
-(`EKS_ADMIN_ARN=<ARN du rôle de la CI> scripts/aws/eks_aws.sh start vX.Y.Z`). Les variables de dépôt
+Cluster créé depuis un poste : Terraform y inscrit de lui-même le rôle de la CI (`<nom du cluster>-ci`), sans lequel
+`promote` et l'arrêt programmé n'y accéderaient pas. Les variables de dépôt
 `PRODUCTION_CIBLE=eks` (sans elle, `promote` crée une production sur EC2) et `PRODUCTION_DUREE_HEURES` (8 par défaut,
 jusqu'à 168) se règlent sans session ouverte. La création dure une vingtaine de minutes ; les identifiants de
 `aws login` sont renouvelés pendant ce temps par le script (ils durent 15 minutes). Si une création est tout de même
