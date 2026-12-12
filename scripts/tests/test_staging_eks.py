@@ -47,6 +47,25 @@ db_backup() { echo "SAUVEGARDE"; echo donnees >"$1/microcrm.dump"; }
 db_restore() { echo "REPRISE"; if [[ $RESTORE_BRINGS_BACK == 1 ]]; then echo "$witness" >"$BASE"; fi; }
 """
 
+# Une copie de session déjà restaurée peut contenir le témoin d'un essai précédent : l'API rend une entrée par ligne.
+LEFTOVER = """
+echo temoin-staging-aws@example.org >"$BASE"
+persons() {
+  python3 -c 'import json, sys
+print(json.dumps({"_embedded": {"persons": [
+    {"email": mail, "_links": {"self": {"href": f"http://x/api/persons/{number}"}}}
+    for number, mail in enumerate(sys.stdin.read().split(), 1)]}}))' <"$BASE"
+}
+api() {
+  case "$*" in
+    *"-X POST"*) echo "$witness" >>"$BASE" ;;
+    *"-X DELETE"*) local url=${*: -1}; sed -i "${url##*/}d" "$BASE" ;;
+  esac
+}
+db_backup() { cp "$BASE" "$1/microcrm.dump"; }
+db_restore() { cp "$1" "$BASE"; }
+"""
+
 
 class StagingEksTest(unittest.TestCase):
     def run_code(self, code, fakes=FAKES, **environment):
@@ -113,6 +132,11 @@ class StagingEksTest(unittest.TestCase):
         result = self.run_code("RESTORE_BRINGS_BACK=0; witness_round_trip", ROUND_TRIP)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("n'est pas revenue", result.stdout + result.stderr)
+
+    def test_le_temoin_d_un_essai_precedent_ne_fait_pas_echouer_le_suivant(self):
+        result = self.run_code("witness_round_trip", ROUND_TRIP + LEFTOVER)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("revenue avec la sauvegarde", result.stdout)
 
     def test_usage(self):
         for arguments in ((), ("supprimer",)):
