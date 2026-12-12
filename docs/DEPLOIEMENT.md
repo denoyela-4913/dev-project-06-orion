@@ -274,6 +274,20 @@ installation décrit toujours `0.9.0` : un `terraform apply` sans nouvelles vale
 Le même jour, `v0.9.0` à `v0.12.2` (six versions) ont été passées en release : six `promote.yml` réussis, chacun sur un
 cluster neuf.
 
+### Montées de version et rollbacks sur la production EKS (12/12/2026)
+
+Production ouverte depuis un poste (`scripts/aws/eks_aws.sh`), 2 back, 2 front, PostgreSQL, ELK relié. Après chaque
+étape, `verify_deployment.sh` (7 contrôles) et les empreintes en service.
+
+| Étape | Résultat |
+|---|---|
+| `0.19.0` installée, données reprises de la session précédente | réussie |
+| montées en `0.20.0`, puis `0.21.0` (sauvegarde, mise à jour, test) | réussies, 62 s chacune |
+| **rollbacks** à la main (`rollback.sh`) vers `0.20.0`, puis `0.19.0` | réussis en 29 s et 31 s |
+| retour en `0.21.0` | réussi en 53 s |
+
+Les trois versions ont le même schéma de base. La disponibilité pendant ces mises à jour n'a pas été mesurée.
+
 ## 7. Déploiement de démonstration
 
 Le job `staging` (dev puis staging) crée ce cluster **kind** dans le runner
@@ -324,9 +338,10 @@ Enchaînement des jobs et workflows : [`CI.md`](CI.md). Rejouer un job sur un po
   dev garde HSQLDB. Sur Kubernetes, la base est créée par le module Terraform `database` (StatefulSet à une instance,
   sans root, mot de passe généré par Terraform et monté en fichier, NetworkPolicy: seul le back de la release la
   joint), **hors de la release Helm**: un `helm rollback` ou `uninstall` ne la touche pas. **Le mot de passe est dans
-  l'état Terraform** (local aujourd'hui): un état distant chiffré est nécessaire avant tout vrai hébergement.
+  l'état Terraform** : distant et chiffré (S3) pour la production AWS, local ailleurs.
   Une seule instance de
   PostgreSQL reste un point de panne unique. **Deux instances du back** (et du front) en staging et production: mise à jour
   `RollingUpdate` sans coupure (`maxUnavailable: 0`), PodDisruptionBudget, arrêt en douceur, garde-fou du chart sur les
-  connexions ((instances + 1) × pool ≤ `max_connections`). Pas d'autoscaling (HPA) avant les tests de charge. Essayé sur minikube le 02/12 (sauvegarde, restauration, annulation, rollback).
+  connexions ((instances + 1) × pool ≤ `max_connections`). Pas d'autoscaling (HPA) : sur EKS, la charge sature d'abord le
+  processeur d'un nœud (voir [`TESTS.md`](TESTS.md), « Charge ») ; des pods de plus n'auraient pas de processeur à prendre. Essayé sur minikube le 02/12 (sauvegarde, restauration, annulation, rollback).
 - L'API n'a pas d'authentification (backlog) : ne pas l'exposer sur Internet en l'état.
