@@ -18,7 +18,9 @@ export EKS_ENV=staging
 # shellcheck source=aws/eks_aws.sh
 . "$(dirname "${BASH_SOURCE[0]}")/eks_aws.sh"
 
-witness=temoin-staging-aws@example.org # adresse réservée aux exemples (RFC 2606)
+# Une adresse par essai : la copie de session restaurée peut contenir le témoin d'un essai précédent, qui ferait croire
+# que l'effacement n'a pas eu lieu (échec du 12/12/2026). Domaine réservé aux exemples (RFC 2606).
+witness=temoin-staging-aws-$(date +%s)-$$@example.org
 witness_port=18081
 version=""
 current_step=préparation
