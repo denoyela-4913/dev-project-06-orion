@@ -204,11 +204,12 @@ La documentation complète (infrastructure, CI/CD, plan de déploiement continu,
 À chaque push qui touche autre chose que la documentation (`**.md`, `docs/`) : lint, tests, couverture, analyses, construction et test des images, scan de sécurité. Sur les PR et
 `main`, dev et staging sont déployés sur un cluster jetable. Sur `main`, quand les commits le justifient et que le
 staging est validé, une **pré-version** est publiée (images sur GHCR, release GitHub). La passer au statut de
-release ouvre une session de la production AWS avec les mêmes images, désignées par leur empreinte : la machine est
-créée, la dernière sauvegarde restaurée, puis tout est sauvegardé et détruit à l'échéance (24 h par défaut). Détail : [`docs/DEPLOIEMENT.md`](./docs/DEPLOIEMENT.md).
+release ouvre une session de la production AWS avec les mêmes images, désignées par leur empreinte : la production (EKS,
+ou EC2 selon `PRODUCTION_CIBLE`) est créée, la dernière sauvegarde restaurée, puis tout est sauvegardé et détruit à
+l'échéance (`PRODUCTION_DUREE_HEURES`). Détail : [`docs/DEPLOIEMENT.md`](./docs/DEPLOIEMENT.md).
 
-Quand `deploy/` ou `scripts/aws/` change, le workflow *Staging AWS* répète à part la mise à niveau de la production sur un staging
-jetable. Enchaînement des jobs et autres workflows : [`docs/CI.md`](./docs/CI.md).
+Quand `deploy/` ou `scripts/aws/` change, le workflow *staging-aws* répète à part la mise en production sur un cluster EKS
+jetable (installation, sauvegarde et reprise). Enchaînement des jobs et autres workflows : [`docs/CI.md`](./docs/CI.md).
 
 ## Tester la CI à la main
 

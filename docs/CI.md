@@ -3,6 +3,19 @@
 Ce qui s'enchaîne sur GitHub, ce qui ne se rejoue pas sur un poste, et les workflows à part. Les jobs rejouables, leur
 commande et les logiciels requis sont dans le README, [« Tester la CI à la main »](../README.md#tester-la-ci-à-la-main).
 
+## Qui lance quoi
+
+| Workflow (fichier) | Déclenché par | Script lancé | Cible | Facturé |
+|---|---|---|---|---|
+| CI (`ci.yml`), job `<nom>` | push, PR | `scripts/ci/<nom>.sh` (mêmes noms) | GitHub et kind | non |
+| `staging-aws.yml` | fusion sur `main` (après approbation) ou à la main | `scripts/aws/staging_eks.sh` | cluster EKS de staging, jetable | oui |
+| `promote.yml` | une pré-version devient « release » | `scripts/aws/eks_aws.sh` (ou `production_aws.sh`, après `install_ansible.sh`) | production EKS (ou EC2) | oui |
+| `production-aws-stop.yml` | toutes les heures, ou à la main | `scripts/aws/eks_aws.sh` (ou `production_aws.sh`) | production EKS (ou EC2) | arrête la facture |
+
+La variable de dépôt `PRODUCTION_CIBLE` choisit : `eks`, sinon EC2. `staging_aws.sh` (staging EC2) n'est lancé par aucun
+workflow, mais les scripts EKS **chargent** ses fonctions, ne pas le supprimer : `staging_eks.sh` charge `eks_aws.sh`,
+qui charge `production_aws.sh`, qui charge `staging_aws.sh`.
+
 ## Workflow « CI » (`.github/workflows/ci.yml`)
 
 En vert : rejouable sur un poste. En gris : seulement dans GitHub. En orange : workflow à part.
@@ -66,6 +79,6 @@ Ajouter une étape : `title "sujet : action"` dans le script, et la même ligne 
 | Staging AWS (`staging-aws.yml`) | quand `deploy/` ou `scripts/aws/` change : fusion sur `main` (cycle complet, après approbation) ; ou à la main (`-f to_version=vX.Y.Z`) | crée un cluster EKS jetable, y installe la version, essaie la sauvegarde et la reprise d'une donnée, détruit tout, puis pose le statut `staging-aws` que `promote` exige | `aws login`, puis `scripts/aws/staging_eks.sh plan` (ne crée rien) ou `all` (**facturé**, détruit à la fin). Utilise vos droits, pas ceux du rôle de la CI. [Détail](DEPLOIEMENT_AWS.md) |
 | Scripts développeur (`dev-scripts.yml`) | le lundi, ou à la main | exécute réellement les scripts développeur, sans rien publier | README, « Tester la CI à la main » |
 | Scan de sécurité (`security-scan.yml`) | le lundi, ou à la main | rescanne `main` | `scripts/release/trivy.sh repo && scripts/release/build_images.sh && scripts/release/trivy.sh image microcrm-front:ci microcrm-back:ci` |
-| Passage en production (`promote.yml`) | une pré-version devient « release » | ouvre une session de la production AWS éphémère avec ses images | `scripts/aws/production_aws.sh start <version>` (**facturé**). [Détail](DEPLOIEMENT_AWS.md) |
-| Arrêt de la production AWS (`production-aws-stop.yml`) | toutes les heures (si l'échéance est passée), ou à la main | sauvegarde la base, puis détruit la machine | `scripts/aws/production_aws.sh stop` |
+| Passage en production (`promote.yml`) | une pré-version devient « release » | ouvre une session de la production AWS éphémère avec ses images | `scripts/aws/eks_aws.sh start <version>` (EC2 : `production_aws.sh`) (**facturé**). [Détail](DEPLOIEMENT_AWS.md) |
+| Arrêt de la production AWS (`production-aws-stop.yml`) | toutes les heures (si l'échéance est passée), ou à la main | sauvegarde la base, puis détruit la production | `scripts/aws/eks_aws.sh stop` (EC2 : `production_aws.sh`) |
 | Fallback : livraison manuelle (`manual-delivery.yml`) | à la main | publie et déploie une version | [`DEPLOIEMENT.md`](DEPLOIEMENT.md), « Fallback : livraison manuelle » |

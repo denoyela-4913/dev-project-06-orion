@@ -13,7 +13,7 @@
 # temporaires du rôle `microcrm-eks-staging-ci` (deploy/terraform/aws-ci : voir docs/DEPLOIEMENT_AWS.md). À définir : le secret
 # d'ENVIRONNEMENT AWS_ROLE_ARN de `staging-aws` (il contient le numéro de compte, et ce dépôt est public) et la variable de dépôt
 # AWS_ROLE_SESSION_SECONDS (2 h au moins : le cycle dure moins d'une heure).
-name: Staging AWS (répétition de la production)
+name: "staging-aws : répétition sur EKS (staging_eks.sh)"
 
 on:
   push:

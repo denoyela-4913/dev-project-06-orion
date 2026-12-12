@@ -10,7 +10,7 @@
 # La version doit avoir réussi le staging AWS (statut `staging-aws` sur son commit, posé par scripts/aws/staging_eks.sh).
 # À définir une fois (docs/DEPLOIEMENT_AWS.md) : variable de dépôt PRODUCTION_AWS=true, environnement `production-aws`
 # (limité à `main` et aux tags `v*`) avec le secret AWS_ROLE_ARN du rôle de production.
-name: Passage en production
+name: "promote : production (eks_aws.sh)"
 
 on:
   release:

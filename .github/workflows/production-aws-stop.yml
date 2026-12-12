@@ -3,7 +3,7 @@
 # Sauvegarde en échec : rien n'est détruit et ce workflow échoue à chaque passage, jusqu'à ce que quelqu'un intervienne.
 # GitHub peut retarder les tâches planifiées, et les suspend après 60 jours sans activité du dépôt : la machine envoie
 # aussi elle-même une alerte quand elle dépasse son échéance (`microcrm check-expiry`).
-name: Arrêt de la production AWS
+name: "production-aws-stop : arrêt à l'échéance (eks_aws.sh)"
 
 on:
   schedule:
