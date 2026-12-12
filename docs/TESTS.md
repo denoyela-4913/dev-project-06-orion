@@ -55,7 +55,25 @@ Ce que la couverture ne mesure pas : la justesse des assertions. Règle du proje
 - Pas de nouvel essai automatique : un test instable est un défaut à corriger.
 - Les tests de bout en bout créent leurs données avec un suffixe propre à l'exécution.
 
+## Charge (à la main, hors CI)
+
+`scripts/essais/essai_charge.sh` et `scripts/essais/charge/` (k6, lecture seule). Aucun seuil en CI.
+
+Sur la production EKS le 13/12/2026 (2 nœuds `c7i-flex.large`, 2 back, 2 front, 10 000 personnes, injecteur sur un
+nœud à part, 3 min par palier) :
+
+| Utilisateurs virtuels | Requêtes/s | p95 | Échecs |
+|---|---|---|---|
+| 90 | 854 | 10 ms | 0 % |
+| 150 | 1 327 | 42 ms | 0 % |
+| 250 | 1 633 | 174 ms | 0 % |
+| 350 | 1 651 | 346 ms | 0 % |
+
+Le débit plafonne vers 1 650 requêtes par seconde : le processeur du nœud qui porte la base, un back et un front est à
+100 %. Le seuil de défaillance n'a pas été atteint. Le scénario est à « modèle fermé » (chaque utilisateur attend sa
+réponse) : au-delà du plafond, les centiles sont optimistes.
+
 ## Non couvert
 
-Tests de charge et de performance, accessibilité complète (au-delà des règles ESLint sur les templates et des
+Endurance et écritures sous charge, accessibilité complète (au-delà des règles ESLint sur les templates et des
 libellés), compatibilité d'autres navigateurs que Chromium.
