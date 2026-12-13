@@ -1,6 +1,11 @@
 # Déploiement de MicroCRM
 
-Comment construire, lancer et déployer l'application.
+Comment les images sont construites, lancées et livrées. **Pour faire un geste** (livrer, rollback, backup + restore) :
+[`EXPLOITATION.md`](EXPLOITATION.md).
+
+Sommaire : [1. Images](#1-images-docker) · [2. Compose](#2-docker-compose) · [3. Test de déploiement](#3-test-de-déploiement) ·
+[4. Helm](#4-kubernetes-avec-helm) · [5. Terraform](#5-terraform) · [6. De la candidate à la production](#6-de-la-candidate-à-la-production) ·
+[7. Démonstration et fallback](#7-déploiement-de-démonstration) · [8. CI](#8-dans-la-ci) · [9. Limites](#9-limites-connues)
 
 ## 1. Images Docker
 
@@ -151,6 +156,9 @@ Prérequis : `kubectl` et `helm` (3 ou 4), le contexte `kubectl` pointant sur le
 scripts/deploy/deploy.sh staging 0.1.0 --set images.repositoryPrefix=ghcr.io/<propriétaire>/<dépôt>/
 ```
 
+Sur un cluster sans Ingress (EKS, poste), cette commande ne suffit pas : reprendre celle, complète, de
+[`EXPLOITATION.md`](EXPLOITATION.md#4-livrer-une-version).
+
 `deploy.sh` enchaîne : sauvegarde des données (si une version tourne avec un volume), `helm upgrade --install`
 (annulé par Helm si les pods ne deviennent pas prêts), test de déploiement par port-forward, et `helm rollback`
 si ce test échoue. Il ne dépend pas de la CI : c'est la **livraison manuelle (fallback)**.
@@ -165,27 +173,6 @@ si ce test échoue. Il ne dépend pas de la CI : c'est la **livraison manuelle (
 Un rollback ne touche pas aux données : si une version a modifié le schéma, restaurer la sauvegarde. Les
 sauvegardes contiennent des données personnelles : elles sont créées lisibles par leur seul propriétaire,
 ignorées par git, et restent sur la machine qui les lance (stockage distant et planification : backlog).
-
-### Essais faits en local (minikube, 27/11/2026)
-
-Installation puis mise à jour avec sauvegarde ; restauration (les données reviennent à l'état sauvegardé) ; version
-dont l'image n'existe pas (annulée par Helm, service et données intacts) ; version qui démarre mais échoue au test
-(rollback automatique puis vérification). Ces essais utilisaient Helm 3.22 ; la CI utilise Helm 4.
-
-### Rollback de la production entre deux versions publiées (27/11/2026)
-
-Essai sur un cluster kind jetable d'un runner GitHub (Helm 4.3.2, run `46061833182`, workflow temporaire non
-fusionné), avec les valeurs de production :
-
-| Scénario | Résultat |
-|---|---|
-| installation de `0.2.2`, puis mise à niveau vers les empreintes de `0.2.4` par `deploy.sh` | sauvegarde faite, données conservées |
-| `rollback.sh` vers la version précédente | images `0.2.2` rétablies, test de déploiement réussi, données écrites avant et après la montée présentes |
-| `essai_reprise.sh production` : restauration, version qui ne démarre pas, version qui échoue au test | réussis, `0.2.4` en place à la fin |
-| `deploy_demo.sh` (la méthode de `promote.yml`) sur cette production installée | **échec** : `namespaces "microcrm-production" already exists` |
-
-Aucune des deux versions ne modifie le schéma de la base : un rollback après un changement de schéma n'a pas
-été essayé. Le rollback du **staging** est éprouvé à chaque run avec staging (`essai_reprise.sh`).
 
 ## 5. Terraform
 
@@ -242,51 +229,11 @@ gh release edit vX.Y.Z --prerelease=false --latest
   workflow une fois la cause corrigée.
 - Une release sans `images-digests.env` (antérieure à ce fonctionnement, ou créée à la main) n'est pas déployée.
 
-**Première promotion : `v0.2.4`, le 27/11/2026** (run `46061528997`, réussi). La production a exécuté les deux
-empreintes de `images-digests.env`, le test de déploiement a réussi.
-
-Jusqu'au 10/12/2026, la promotion installait sur un cluster jetable (`deploy_demo.sh`), sans mise à niveau ni sauvegarde.
-
 `scripts/release/candidate_images.sh` envoie les candidates puis ajoute l'étiquette de version ; il vérifie que l'empreinte
 n'a pas changé et refuse de réattribuer une version à d'autres images. Pas d'étiquette `latest` sur les images.
 Les étiquettes `candidate-*` restent sur GHCR, publiques comme les versions : leur nettoyage n'est pas automatisé.
 Pour connaître la prochaine version sans rien publier : `python3 scripts/release/release.py` (écrit `release-notes.md`,
 ignoré par git).
-
-### Montées de version et rollbacks sur une production conservée (03/12/2026)
-
-Production installée sur **minikube** (`microcrm-production` : 2 back, 2 front, PostgreSQL), images désignées par leur
-empreinte. À chaque étape : empreintes en service et donnée témoin vérifiées.
-
-| Étape (03/12, heure de Paris) | Résultat |
-|---|---|
-| installation de `0.9.0` (Terraform), donnée témoin écrite | réussie |
-| montées en `0.10.0`, puis `0.11.0` (`deploy.sh`) | sauvegarde, mise à jour, test réussis |
-| **rollback 1**, à la main (`rollback.sh`), vers `0.10.0` | réussi en 26 s, vérification comprise |
-| montées en `0.11.0`, `0.12.0`, `0.12.1` | réussies |
-| **rollback 2**, automatique : image du back inexistante | version refusée après 125 s (sauvegarde et attente comprises), `0.12.1` conservée |
-| montée en `0.12.2` | réussie |
-
-Les deux versions échangées ont le même schéma de base : un rollback après un changement de schéma reste non
-essayé. La disponibilité pendant les mises à jour n'a pas été mesurée dans cet essai. L'état Terraform de cette
-installation décrit toujours `0.9.0` : un `terraform apply` sans nouvelles valeurs reviendrait à cette version.
-
-Le même jour, `v0.9.0` à `v0.12.2` (six versions) ont été passées en release : six `promote.yml` réussis, chacun sur un
-cluster neuf.
-
-### Montées de version et rollbacks sur la production EKS (12/12/2026)
-
-Production ouverte depuis un poste (`scripts/aws/eks_aws.sh`), 2 back, 2 front, PostgreSQL, ELK relié. Après chaque
-étape, `verify_deployment.sh` (7 contrôles) et les empreintes en service.
-
-| Étape | Résultat |
-|---|---|
-| `0.19.0` installée, données reprises de la session précédente | réussie |
-| montées en `0.20.0`, puis `0.21.0` (sauvegarde, mise à jour, test) | réussies, 62 s chacune |
-| **rollbacks** à la main (`rollback.sh`) vers `0.20.0`, puis `0.19.0` | réussis en 29 s et 31 s |
-| retour en `0.21.0` | réussi en 53 s |
-
-Les trois versions ont le même schéma de base. La disponibilité pendant ces mises à jour n'a pas été mesurée.
 
 ## 7. Déploiement de démonstration
 
@@ -301,7 +248,7 @@ chargées dans le cluster : **le déploiement par empreinte ne s'exécute que su
 
 **Ce que cela prouve, et ses limites** : le chart, le code Terraform, les images et les procédures de backup, restore
 et rollback fonctionnent sur un vrai cluster Kubernetes. Mais ce cluster est **jetable**. La production, elle, est une session
-éphémère sur AWS (instance EC2, ou cluster EKS à la demande) : [`DEPLOIEMENT_AWS.md`](DEPLOIEMENT_AWS.md). Il n'y a ni
+éphémère sur AWS (cluster EKS ; instance EC2 pour l'ancien chemin) : [`DEPLOIEMENT_AWS.md`](DEPLOIEMENT_AWS.md). Il n'y a ni
 domaine ni certificat public.
 
 Rejouer en local sur un cluster de test (sans empreintes, les images doivent y être chargées) :
@@ -323,10 +270,12 @@ prévient les personnes abonnées) et appelle le webhook du secret `NOTIFY_WEBHO
 **Limite** : avec *publish*, ce fallback reconstruit les images et les publie **avant** tout déploiement, sans release
 ni `images-digests.env`. Il ne respecte pas la règle « staging d'abord » et ne passe pas par `promote.yml`.
 
+Ce workflow déploie sur un **cluster jetable** de GitHub : il ne livre ni la production ni un staging durable.
+
 | Situation | Que faire |
 |---|---|
 | L'automatisation n'a pas livré, GitHub Actions fonctionne | onglet *Actions*, workflow **Fallback : livraison manuelle** : version `X.Y.Z`, cocher *publish* pour construire, scanner et publier |
-| GitHub Actions est indisponible | depuis un poste : `scripts/release/build_images.sh`, `scripts/release/trivy.sh image …`, `docker login ghcr.io`, `scripts/release/publish_images.sh ghcr.io/<propriétaire>/<dépôt>/ X.Y.Z`, puis `scripts/deploy/deploy.sh <env> X.Y.Z --set images.repositoryPrefix=…` |
+| GitHub Actions est indisponible | depuis un poste : `scripts/release/build_images.sh`, `scripts/release/trivy.sh image …`, `docker login ghcr.io`, `scripts/release/publish_images.sh ghcr.io/<propriétaire>/<dépôt>/ X.Y.Z`, puis la [livraison à la main](EXPLOITATION.md#4-livrer-une-version) (sans release, il n'y a pas d'`images-digests.env` : retirer les deux `--set images.digests`) |
 
 ## 8. Dans la CI
 

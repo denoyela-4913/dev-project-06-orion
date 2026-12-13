@@ -5,6 +5,12 @@ demande** puis détruit : les données passent d'une session à l'autre par une 
 instance EC2 avec Docker Compose, reste dans le dépôt (dernière partie). Dans les deux cas, aucune règle entrante :
 l'API n'a pas d'authentification.
 
+Ce document installe et explique. **Pour les gestes courants** : [`EXPLOITATION.md`](EXPLOITATION.md).
+
+Sommaire : [Avant de commencer](#avant-de-commencer) · [Production éphémère](#production-éphémère-promoteyml) ·
+[Production sur EKS](#production-sur-eks-à-la-demande) · [Répétition `staging-aws`](#répéter-la-mise-en-production-sur-eks-staging-aws) ·
+[Rôle de la CI](#lancer-la-répétition-depuis-la-ci-rôle-oidc) · [Ancien chemin EC2](#ancien-chemin--instance-ec2)
+
 ## Avant de commencer
 
 1. Compte protégé : MFA sur le compte racine, et **ne pas travailler avec lui**. Utiliser un accès IAM Identity Center
@@ -77,11 +83,6 @@ avec le secret `AWS_ROLE_ARN` (`terraform output -state=production.tfstate -raw 
 
 ## Production sur EKS (à la demande)
 
-**Essayé sur AWS** : le 11/12/2026,
-cluster, application, reprise des données et collecte des journaux dans ELK ; le 12/12 sur la production, deux montées
-de version (62 s chacune), deux rollbacks à la main (29 et 31 s) et tests de charge, sans redémarrage ni donnée perdue. La formule gratuite du compte
-autorise EKS. Le Terraform reste aussi testé avec un fournisseur simulé, et l'application sur le cluster du poste (kind).
-
 | Élément | Détail |
 |---|---|
 | Cible | variable de dépôt `PRODUCTION_CIBLE=eks`. À changer sans session ouverte |
@@ -102,16 +103,11 @@ jusqu'à 168) se règlent sans session ouverte. La création dure une vingtaine 
 `aws login` sont renouvelés pendant ce temps par le script (ils durent 15 minutes). Si une création est tout de même
 interrompue, Terraform écrit `errored.tfstate` : `terraform state push errored.tfstate` après `terraform force-unlock`.
 
-### Rollback
+### Exploiter
 
-Une mise à niveau qui échoue au test revient seule à la version précédente. À la main, session ouverte :
+Session, livraison, rollback, backup + restore, ELK, charge : [`EXPLOITATION.md`](EXPLOITATION.md).
 
-```bash
-aws eks update-kubeconfig --region eu-north-1 --name microcrm
-scripts/deploy/rollback.sh microcrm-production      # staging : --name microcrm-eks-staging et microcrm-staging
-```
-
-Les données ne reviennent pas en arrière : `scripts/deploy/restore.sh` pour reprendre une sauvegarde.
+### Staging EKS à part
 
 Un staging EKS à part s'ouvre depuis un poste : `EKS_ENV=staging scripts/aws/eks_aws.sh start` (facturé). **Aucun arrêt
 programmé ne le détruit** : `elk_aws.sh destroy staging` puis `EKS_ENV=staging scripts/aws/eks_aws.sh stop`.
@@ -128,16 +124,9 @@ terraform -chdir=deploy/terraform/aws-production-base apply -state=eks-staging.t
 
 ### Journaux vers ELK
 
-Filebeat tourne sur chaque nœud (`deploy/elk/kubernetes/filebeat.yaml`). Session EKS ouverte (`kubectl` requis) :
-
-```bash
-scripts/aws/elk_aws.sh create production --application   # ELK dans le réseau du cluster (reconnu à son nom)
-scripts/aws/elk_aws.sh connect production                # certificat, secret et Filebeat sur les nœuds
-scripts/aws/elk_aws.sh destroy production                # AVANT d'arrêter le cluster
-```
-
-Staging : `staging` à la place de `production`. La clé privée de Filebeat est créée sur le poste dans un dossier
-temporaire, effacé ensuite ; elle reste dans un secret du cluster et disparaît avec lui. Essayé sur AWS le 11/12/2026 (staging et production).
+Filebeat tourne sur chaque nœud (`deploy/elk/kubernetes/filebeat.yaml`), posé par `elk_aws.sh connect` : commandes dans
+[`EXPLOITATION.md`](EXPLOITATION.md#8-journaux-dans-elk). La clé privée de Filebeat est créée sur le poste dans un
+dossier temporaire, effacé ensuite ; elle reste dans un secret du cluster et disparaît avec lui.
 
 ### Reste à faire sur EKS
 
@@ -200,7 +189,12 @@ ses identifiants 15 minutes. Une CI n'en a pas besoin. Le workflow `Staging AWS 
 propre au job, AWS l'échange contre des identifiants temporaires. Aucune clé n'est stockée, et chaque lancement en obtient
 de neufs : il n'y a rien à renouveler.
 
-Mise en place, **une seule fois**, avec des droits d'administration (`aws login`) :
+**Pour la répétition EKS**, la seule que la CI lance, la mise en place est celle de la section précédente
+(rôle `microcrm-eks-staging-ci`, secret `AWS_ROLE_ARN` de l'environnement `staging-aws`, variable de dépôt
+`AWS_ROLE_SESSION_SECONDS`). La mise en place ci-dessous ne concerne que les **rôles du staging EC2**, pour essayer
+l'ancien chemin : ne pas mettre leur `role_arn` dans `staging-aws`.
+
+Une seule fois, avec des droits d'administration (`aws login`) :
 
 1. `deploy/terraform/aws-ci` : copier `terraform.tfvars.example` en `terraform.tfvars`, y mettre `<propriétaire>/<dépôt>`
    (casse exacte). **Si le dépôt utilise les sujets OIDC immuables** (réglage « Use immutable subject claim », actif sur ce dépôt),
@@ -208,25 +202,14 @@ Mise en place, **une seule fois**, avec des droits d'administration (`aws login`
    répond « Not authorized to perform sts:AssumeRoleWithWebIdentity ». Renseigner alors `github_subject_prefix` avec
    `gh api repos/<propriétaire>/<dépôt>/actions/oidc/customization/sub --jq .sub_claim_prefix`. Puis `terraform init && terraform apply`. Ce module crée le fournisseur d'identité GitHub et deux rôles
    (`microcrm-staging-ci` et `microcrm-staging-ci-plan`, voir « Droits »). Son état est local : **ne pas le détruire avec le staging**, la CI perdrait son accès.
-2. Dans les réglages du dépôt, créer deux environnements :
-   - **`staging-aws`** (cycle complet, facturé) : y exiger un relecteur. Le `sub` du jeton contient le nom de
-     l'environnement, et la politique de confiance du rôle n'accepte que `<préfixe du dépôt>:environment:staging-aws`
-     (égalité stricte, sans joker : pas d'autre dépôt, pas d'autre environnement ; le préfixe est `repo:<propriétaire>/<dépôt>`,
-     ou `repo:<propriétaire>@<id>/<dépôt>@<id>` avec les sujets immuables, plus sûrs : un dépôt supprimé puis recréé sous le même nom n'a
-     pas les mêmes identifiants) ;
-   - **`staging-aws-plan`** (PR, lecture seule) : sans relecteur, il ne crée rien.
-3. Avec `terraform output`, définir le **secret d'environnement** `AWS_ROLE_ARN` dans chacun des deux environnements (`role_arn` pour
-   `staging-aws`, `plan_role_arn` pour `staging-aws-plan`), et la variable de dépôt `AWS_ROLE_SESSION_SECONDS`. L'ARN est un secret
-   pour être masqué dans les journaux (il contient le numéro de compte, et le dépôt est public) ; un secret d'environnement n'est
-   donné qu'aux jobs de cet environnement.
-4. Lancer : `gh workflow run staging-aws.yml` (version facultative : `-f to_version=…`). Ces rôles `microcrm-staging-ci*` ne
-   servent plus qu'au staging EC2 à la main ; la répétition EKS utilise `microcrm-eks-staging-ci` (plus haut).
+2. `terraform output` donne `role_arn` (cycle complet) et `plan_role_arn` (lecture seule). L'ARN contient le numéro de
+   compte : ne pas le publier.
 
 **Ce qui garantit l'accès dans le temps.** Aucune expiration à surveiller : le jeton est neuf à chaque lancement et dure
-2 h (`max_session_hours`), pour un cycle de quelques minutes. Ce qui peut casser est une modification du rôle, de sa
+2 h (`max_session_hours`). Ce qui peut casser est une modification du rôle, de sa
 politique de confiance ou du fournisseur, ou un renommage du dépôt ou de l'environnement (le `sub` change). L'échec est
 alors immédiat, à l'étape « configure-aws-credentials », avant toute création. Pour le voir avant un vrai besoin, relancer
-le workflow de temps en temps. Pour le rétablir : `terraform apply` dans `deploy/terraform/aws-ci`.
+le workflow de temps en temps. Pour le rétablir : `terraform apply` dans `deploy/terraform/aws-ci`, avec l'état du rôle.
 
 **Si le job est interrompu** (annulation, délai dépassé), l'étape finale `scripts/aws/staging_eks.sh destroy` détruit ce qui
 resterait, à partir de l'état Terraform gardé dans S3. Un cycle réussi se termine par « plus de cluster ni de volume ».
@@ -379,7 +362,7 @@ assez récent pour un cycle complet (une session dure au plus 12 h). L'heure du 
 `aws login` (champ `iat` du jeton d'identité), donc sans rien noter à la main.
 
 Limites : les fichiers Compose, les rôles Ansible et l'outil `microcrm` sont ceux du dépôt courant, y compris pour la
-version de départ ; pas de test de bout en bout (Playwright) ; la CI peut aussi le lancer (« Lancer la répétition depuis la CI », plus haut).
+version de départ ; pas de test de bout en bout (Playwright).
 
 ### Arrêter et redémarrer
 
