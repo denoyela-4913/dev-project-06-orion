@@ -53,6 +53,15 @@
 	# Compression de toutes les réponses.
 	encode gzip
 
+	# En-têtes de sécurité sur toutes les réponses (pages, fichiers et API relayée), vérifiés par
+	# scripts/essais/check_entetes.sh : le navigateur ne devine pas le type d'un contenu, n'affiche pas l'application
+	# dans le cadre d'un autre site (détournement de clics) et ne transmet que l'origine aux autres sites.
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
 	# Santé du serveur de fichiers, pour Kubernetes et Compose.
 	handle /healthz {
 		respond "ok" 200
