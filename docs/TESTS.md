@@ -11,7 +11,7 @@
 | Bout en bout | Playwright, Chromium | l'application assemblée (front, proxy, back) pilotée dans un navigateur | `e2e/tests` | `e2e` |
 | Déploiement | `scripts/deploy/smoke_test.sh` | santé, routes, API, écriture, refus d'une origine étrangère | – | `compose-test`, `staging`, production |
 | Journaux | `StructuredLogMaskingTests`, `scripts/essais/check_logs.sh` | masquage des adresses dans les messages et les traces ; sur l'application déployée : JSON, visites et erreurs présentes avec l'adresse IP, aucune adresse électronique, adresse IP inventée par le client écartée | `back/src/test/java`, `scripts/essais/check_logs.sh` | `test-back`, `compose-test` |
-| Backup + restore, rollback | `scripts/essais/essai_reprise.sh` | restore, annulation par Helm, rollback | – | `staging` (production : essai ponctuel du 27/11, cf. `DEPLOIEMENT.md`) |
+| Backup + restore, rollback | `scripts/essais/essai_reprise.sh` | restore, annulation par Helm, rollback | – | `staging` (production : essai ponctuel du 27/11, cf. [`ESSAIS.md`](ESSAIS.md)) |
 | Scripts | `unittest` | couverture (`coverage_gate.py`), version et notes (`release.py`), lancement des conteneurs et construction des images, garde-fous des scripts de lancement et de CI locale, correspondance entre jobs et scripts | `scripts/tests/**` | `coverage` |
 | Terraform | `terraform test` (fournisseur simulé) | garde-fous du module `platform` | `modules/platform/tests` | `infra-check` |
 
@@ -57,7 +57,8 @@ Ce que la couverture ne mesure pas : la justesse des assertions. Règle du proje
 
 ## Charge (à la main, hors CI)
 
-`scripts/essais/essai_charge.sh` et `scripts/essais/charge/` (k6, lecture seule). Aucun seuil en CI.
+`scripts/essais/essai_charge.sh` et `scripts/essais/charge/` (k6, lecture seule). Aucun seuil en CI. Commandes :
+[`EXPLOITATION.md`](EXPLOITATION.md#10-test-de-charge).
 
 Sur la production EKS le 13/12/2026 (2 nœuds `c7i-flex.large`, 2 back, 2 front, 10 000 personnes, injecteur sur un
 nœud à part, 3 min par palier) :

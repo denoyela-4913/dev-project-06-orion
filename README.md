@@ -28,7 +28,7 @@ Ce [monorepo](https://en.wikipedia.org/wiki/Monorepo) contient :
 | `deploy/` | Docker Compose, chart Helm, Terraform |
 | `scripts/` | développement, déploiement, livraison, qualité, ELK, AWS, essais et leurs tests |
 | `.github/workflows/` | pipeline CI/CD (GitHub Actions) |
-| `docs/` | procédures : CI/CD, déploiement, déploiement sur AWS, sécurité, tests |
+| `docs/` | manuels : [par où commencer](docs/README.md), [gestes de l'opérateur](docs/EXPLOITATION.md) |
 
 Les scripts sont dans `scripts/`. Ils s'arrêtent à la première erreur et sortent en code 2 quand les arguments
 sont faux. L'en-tête de chaque fichier détaille son fonctionnement, ses options et ses variables.
@@ -111,6 +111,11 @@ nœud ; cette variante est essayée chaque semaine, kind à chaque PR.
 **Comme la CI** (dev puis staging créés, vérifiés et détruits, essais de staging compris), sur un cluster sans ces espaces de noms :
 `scripts/ci_local.sh test-front test-back images staging` (ou `images staging` : le Dockerfile compile). Détails :
 [`docs/DEPLOIEMENT.md`](./docs/DEPLOIEMENT.md).
+
+## Exploiter la production ou le staging
+
+Livrer, rollback, backup + restore, ELK, test de charge : [`docs/EXPLOITATION.md`](./docs/EXPLOITATION.md), une section
+par geste.
 
 ## Quel outil pour quel environnement
 

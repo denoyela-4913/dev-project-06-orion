@@ -55,5 +55,13 @@ vrai environnement partagé, il faut un état distant, chiffré et verrouillé :
 
 ## AWS
 
-[`aws/`](aws) : instance EC2 sans port entrant, sauvegardes S3, alarmes et budget. Procédure, coûts et limites :
-[`docs/DEPLOIEMENT_AWS.md`](../../docs/DEPLOIEMENT_AWS.md). Déployé pour des essais, puis détruit.
+| Dossier | Contenu |
+|---|---|
+| [`aws-eks/`](aws-eks) et `stacks/aws/eks-application/` | **la production** : cluster EKS, puis l'application ; créés à la demande, puis détruits |
+| [`aws-production-base/`](aws-production-base) | ce qui reste d'une session à l'autre : sauvegardes, état, alertes, budget |
+| [`aws-ci/`](aws-ci) | rôles que la CI prend par OIDC |
+| [`elk/`](elk) | la machine ELK |
+| [`aws/`](aws) et [`aws-production/`](aws-production) | ancien chemin, instance EC2 |
+
+Procédure, coûts et limites : [`docs/DEPLOIEMENT_AWS.md`](../../docs/DEPLOIEMENT_AWS.md). Gestes courants :
+[`docs/EXPLOITATION.md`](../../docs/EXPLOITATION.md).
