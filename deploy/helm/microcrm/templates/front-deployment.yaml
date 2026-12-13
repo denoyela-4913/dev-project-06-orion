@@ -53,6 +53,13 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          {{- if gt (int .Values.front.replicas) 1 }}
+          # Même pause que le back : laisse au service le temps de retirer ce pod de ses destinations avant l'arrêt.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          {{- end }}
           livenessProbe:
             httpGet:
               path: /healthz
