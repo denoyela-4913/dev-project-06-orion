@@ -189,6 +189,7 @@ seul dossier, et va dans `lib/` s'il est partagé.
 | `essais/mesurer_chauffe.sh` | CPU et latence du back après un redémarrage (environnement jetable) | `<espace>` ; `BASE`, `VUS`, `DUREE`, `SORTIE` |
 | `essais/charge/lecture.js`, `essais/charge/remplir.sql` | scénario de lecture k6 et jeu de données fictives des deux précédents | variables en tête de `lecture.js` |
 | `essais/essai_replicas.sh` | plusieurs instances : même base, perte d'un pod, mise à jour (environnement de test) | `<espace> [release]` |
+| `essais/check_entetes.sh` | en-têtes HTTP ajoutés par le front (pages et API relayée) | `<URL du front>` ; `SMOKE_INSECURE` |
 | `essais/check_logs.sh` | journaux d'une application Compose : JSON, visites et erreurs avec adresse IP, aucune adresse électronique | `<URL> <commande compose…>` |
 | `essais/check_proxy.sh` | derrière un proxy de confiance, le journal donne l'adresse vue par ce proxy | `<URL> <commande compose…>` |
 | `deploy/verify_deployment.sh`, `deploy/smoke_test.sh` | test de déploiement | `<espace de noms>` ; `<URL>` |
