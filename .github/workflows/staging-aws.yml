@@ -73,6 +73,8 @@ jobs:
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          # Le dépôt est public, et le nom des seaux et les ARN contiennent le numéro de compte.
+          mask-aws-account-id: true
           role-duration-seconds: ${{ env.AWS_ROLE_SESSION_SECONDS }}
           aws-region: eu-north-1
           role-session-name: staging-aws-${{ github.run_id }}
@@ -84,8 +86,13 @@ jobs:
       - name: Détruire ce qui resterait
         if: always() && steps.aws.outcome == 'success'
         run: scripts/aws/staging_eks.sh destroy
-      - name: Journaux
+      # Les fichiers publiés ne sont pas couverts par le masquage du journal.
+      - id: masquage
+        name: Retirer le numéro de compte des journaux
         if: always()
+        run: scripts/aws/masquer_compte.sh logs/staging-aws
+      - name: Journaux
+        if: always() && steps.masquage.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: staging-aws-journaux
