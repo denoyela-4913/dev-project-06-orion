@@ -8,7 +8,7 @@ commande et les logiciels requis sont dans le README, [« Tester la CI à la mai
 | Workflow (fichier) | Déclenché par | Script lancé | Cible | Facturé |
 |---|---|---|---|---|
 | CI (`ci.yml`), job `<nom>` | push, PR | `scripts/ci/<nom>.sh` (mêmes noms) | GitHub et kind | non |
-| `staging-aws.yml` | fusion sur `main` (après approbation) ou à la main | `scripts/aws/staging_eks.sh` | cluster EKS de staging, jetable | oui |
+| `staging-aws.yml` | fusion sur `main` (après approbation) ou à la main | `scripts/aws/staging_eks.sh`, `scripts/aws/masquer_compte.sh` | cluster EKS de staging, jetable | oui |
 | `promote.yml` | une pré-version devient « release » | `scripts/aws/eks_aws.sh` (ou `production_aws.sh`, après `install_ansible.sh`) | production EKS (ou EC2) | oui |
 | `production-aws-stop.yml` | toutes les heures, ou à la main | `scripts/aws/eks_aws.sh` (ou `production_aws.sh`) | production EKS (ou EC2) | arrête la facture |
 

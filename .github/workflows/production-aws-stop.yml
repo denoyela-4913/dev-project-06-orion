@@ -75,6 +75,8 @@ jobs:
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          # Le dépôt est public, et le nom des seaux et les ARN contiennent le numéro de compte.
+          mask-aws-account-id: true
           role-duration-seconds: ${{ env.AWS_ROLE_SESSION_SECONDS }}
           aws-region: eu-north-1
           role-session-name: production-${{ github.run_id }}
