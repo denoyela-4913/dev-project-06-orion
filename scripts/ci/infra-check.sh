@@ -7,16 +7,17 @@
 #    3. Chart Helm : base séparée exigée en staging et en production seulement
 #    4. Chart Helm : images désignées par leur empreinte
 #    5. Chart Helm : refus de plusieurs instances sans base séparée, et de trop de connexions
-#    6. ShellCheck : scripts
-#    7. ELK : fichier Compose valide
-#    8. Ansible : syntaxe des playbooks et ansible-lint (environnement Python jetable)
-#    9. Terraform : mise en forme
-#   10. Terraform poste et CI : validation et tests (fournisseurs simulés)
-#   11. Terraform AWS : validation et tests (fournisseur simulé, sans compte ni ressource)
-#   12. Terraform AWS EKS : validation et tests (fournisseur simulé)
-#   13. Terraform AWS-CI (rôle OIDC de la CI) : validation et tests (fournisseur simulé)
-#   14. Terraform ELK : validation et tests (fournisseur simulé)
-#   15. Terraform : tests du module $module (fournisseurs simulés, sans cluster)
+#    6. Chart Helm : pause avant l'arrêt du front et du back quand il y a plusieurs instances
+#    7. ShellCheck : scripts
+#    8. ELK : fichier Compose valide
+#    9. Ansible : syntaxe des playbooks et ansible-lint (environnement Python jetable)
+#   10. Terraform : mise en forme
+#   11. Terraform poste et CI : validation et tests (fournisseurs simulés)
+#   12. Terraform AWS : validation et tests (fournisseur simulé, sans compte ni ressource)
+#   13. Terraform AWS EKS : validation et tests (fournisseur simulé)
+#   14. Terraform AWS-CI (rôle OIDC de la CI) : validation et tests (fournisseur simulé)
+#   15. Terraform ELK : validation et tests (fournisseur simulé)
+#   16. Terraform : tests du module $module (fournisseurs simulés, sans cluster)
 #       (une étape par module : platform, database, application)
 # Usage: scripts/ci/infra-check.sh     ou  scripts/ci_local.sh infra-check       (Docker, Helm et Terraform requis)
 set -euo pipefail
@@ -78,6 +79,17 @@ fi
 if helm template microcrm "$chart" --set database.enabled=true --set back.persistence.enabled=true >/dev/null 2>&1; then
   fail "le chart devrait refuser la base séparée avec le volume HSQLDB"
 fi
+end
+
+# Sans pause, un pod qui s'éteint reçoit encore des requêtes pendant une mise à jour (4 échecs le 13/12/2026, front seul).
+title "Chart Helm : pause avant l'arrêt du front et du back quand il y a plusieurs instances"
+for component in front back; do
+  for replicas in 1 2; do
+    count=$(helm template microcrm "$chart" --set database.enabled=true --set "$component.replicas=$replicas" \
+      --show-only "templates/$component-deployment.yaml" | grep -c 'preStop:' || true)
+    [[ "$count" -eq $((replicas - 1)) ]] || fail "$component avec $replicas instance(s) : $count preStop"
+  done
+done
 end
 
 # Ici et non dans `lint`, réservé à ESLint et hadolint.
