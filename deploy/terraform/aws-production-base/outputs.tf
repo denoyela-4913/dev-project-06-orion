@@ -1,4 +1,4 @@
-# Lus par scripts/aws/production_aws.sh, ou reportés dans les réglages GitHub (docs/DEPLOIEMENT_AWS.md).
+# Lus par scripts/aws/ec2_production.sh, ou reportés dans les réglages GitHub (docs/DEPLOIEMENT_AWS.md).
 output "backup_bucket" {
   value = aws_s3_bucket.this["sauvegardes"].bucket
 }

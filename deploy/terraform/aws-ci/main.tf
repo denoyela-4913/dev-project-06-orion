@@ -1,5 +1,5 @@
 # Rôle que la CI GitHub prend, sans aucun secret stocké, pour répéter la mise en production sur le staging jetable
-# (scripts/aws/staging_aws.sh). À appliquer UNE FOIS, à la main, avec des droits d'administration (`aws login`) : ce module
+# (scripts/aws/ec2_staging.sh). À appliquer UNE FOIS, à la main, avec des droits d'administration (`aws login`) : ce module
 # a son propre état local et n'est jamais détruit avec le staging, sans quoi la CI perdrait son accès à chaque cycle.
 # Pas de verrou ni de sauvegarde de l'état : il ne contient que ce fournisseur et ce rôle, sans valeur sensible.
 

@@ -1,5 +1,5 @@
 # --- Rôle d'essai : les droits de la CI, depuis un poste ---------------------------------------------------------------
-# Sert à trouver un droit manquant avant de pousser : `AWS_PROFILE=<profil de ce rôle> scripts/aws/staging_aws.sh all`.
+# Sert à trouver un droit manquant avant de pousser : `AWS_PROFILE=<profil de ce rôle> scripts/aws/ec2_staging.sh all`.
 # Créé seulement sur demande (`create_test_role`). Seul le rôle IAM de la personne qui applique le module peut le prendre :
 # aucun numéro de compte ni nom d'utilisateur n'est écrit dans le dépôt. Il n'essaie pas la confiance OIDC de la CI.
 data "aws_iam_session_context" "current" {
