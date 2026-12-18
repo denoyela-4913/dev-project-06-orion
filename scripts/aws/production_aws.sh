@@ -26,16 +26,6 @@ name=microcrm
 port=4443
 url="https://localhost:$port"
 tf_dir="$root/deploy/terraform/aws-production"
-account="" # lu par aws_names
-session_prefix=sessions # dossier du seau pour la copie de session et l'échéance
-
-# Noms des ressources permanentes, déduits du compte : ni la CI ni un autre poste n'ont l'état de la partie permanente.
-aws_names() {
-  if [[ -z "$account" ]]; then account=$(aws sts get-caller-identity --query Account --output text); fi
-  backup_bucket="$name-sauvegardes-$account-$region"
-  state_bucket="$name-etat-$account-$region"
-  alert_topic="arn:aws:sns:$region:$account:$name-alertes"
-}
 
 tf_init() {
   aws_names
@@ -74,38 +64,6 @@ configure() {
     fail "Ansible n'a pas pu configurer la machine"
 }
 
-# --- Échéance de la session (objet S3, lu aussi par la machine) -----------------------------------------------------
-deadline() {
-  aws_names
-  aws s3 cp --only-show-errors "s3://$backup_bucket/$session_prefix/echeance" - 2>/dev/null || true
-}
-
-write_deadline() {
-  aws_names
-  echo "$1" | aws s3 cp --only-show-errors --sse AES256 - "s3://$backup_bucket/$session_prefix/echeance"
-  log "fin de session prévue : $(date -d "@$1" '+%Y-%m-%d %H:%M %Z')"
-}
-
-clear_deadline() {
-  aws_names
-  aws s3 rm --only-show-errors "s3://$backup_bucket/$session_prefix/echeance"
-}
-
-duration_hours() {
-  local hours=${1:-${PRODUCTION_DUREE_HEURES:-24}}
-  if [[ ! "$hours" =~ ^[0-9]{1,3}$ ]] || ((10#$hours < 1 || 10#$hours > 168)); then
-    fail "durée invalide : « $hours » (1 à 168 h)"
-  fi
-  echo "$((10#$hours))"
-}
-
-new_deadline() {
-  local hours
-  # `|| exit` : `set -e` n'agit pas à l'intérieur d'une substitution de commande.
-  hours=$(duration_hours "${1:-}") || exit 1
-  echo "$(($(date +%s) + hours * 3600))"
-}
-
 # --- Contrôles -----------------------------------------------------------------------------------------------------
 # ELK placé dans le réseau de la production (elk_aws.sh --application) : ses règles empêchent de supprimer ce réseau.
 elk_attached() {
@@ -114,19 +72,6 @@ elk_attached() {
   elk=$(aws ec2 describe-instances --region "$region" --filters "Name=tag:Projet,Values=$name-elk-production" \
     "Name=instance-state-name,Values=pending,running,stopping,stopped" --query 'Reservations[].Instances[].VpcId' --output text)
   [[ -n "$app" && "$app" != None && "$elk" == *"$app"* ]]
-}
-
-# Une version ne va en production que si staging_aws.sh a réussi à l'installer (statut posé sur son commit).
-check_staging() {
-  local version=$1 state_of_version
-  if [[ "${SKIP_STAGING_CHECK:-}" == 1 && -z "${GITHUB_ACTIONS:-}" ]]; then
-    log "ATTENTION : contrôle du staging AWS levé (SKIP_STAGING_CHECK=1)"
-    return 0
-  fi
-  state_of_version=$(github api "repos/{owner}/{repo}/commits/$version/statuses" \
-    --jq '[.[] | select(.context == "staging-aws")][0].state // ""') || fail "statut de $version illisible"
-  [[ "$state_of_version" == success ]] ||
-    fail "$version n'a pas réussi le staging-aws : « gh workflow run staging-aws.yml -f to_version=$version », puis relancer"
 }
 
 nothing_left() {
@@ -203,58 +148,6 @@ cmd_stop() {
   tf_logged destroy -auto-approve
   clear_deadline
   nothing_left
-}
-
-cmd_expire() {
-  local machine end
-  credentials
-  machine=$(instance)
-  if [[ -z "$machine" || "$machine" == None ]]; then
-    log "aucune machine de production"
-    return 0
-  fi
-  end=$(deadline)
-  [[ "$end" =~ ^[0-9]+$ ]] || fail "machine de production sans échéance lisible : « $0 status », puis start ou stop"
-  if (($(date +%s) < end)); then
-    log "session ouverte jusqu'au $(date -d "@$end" '+%Y-%m-%d %H:%M %Z') : rien à faire"
-    return 0
-  fi
-  cmd_stop
-}
-
-cmd_abandon() {
-  credentials
-  if [[ -n "$(deadline)" ]]; then
-    log "session ouverte : la machine est conservée (« $0 stop » pour l'arrêter)"
-    return 0
-  fi
-  cmd_stop --sans-sauvegarde
-}
-
-cmd_extend() {
-  local end
-  end=$(new_deadline "${1:?usage : extend <heures>}") || exit 1
-  credentials
-  [[ -n "$(deadline)" ]] || fail "aucune session ouverte"
-  write_deadline "$end"
-}
-
-cmd_status() {
-  local machine end
-  credentials
-  machine=$(instance)
-  end=$(deadline)
-  if [[ -z "$machine" || "$machine" == None ]]; then machine=aucune; fi
-  log "machine : $machine"
-  if [[ "$end" =~ ^[0-9]+$ ]]; then log "échéance : $(date -d "@$end" '+%Y-%m-%d %H:%M %Z')"; else log "échéance : aucune"; fi
-}
-
-# La sortie de Terraform (des centaines de lignes) va dans un fichier (ignoré par git), dont tf_logged montre la fin en
-# cas d'échec.
-open_detail() {
-  mkdir -p "$root/logs/production-aws"
-  detail="$root/logs/production-aws/$(date -u +%Y%m%dT%H%M%SZ)-$1.terraform.log"
-  : >"$detail"
 }
 
 production_main() {
