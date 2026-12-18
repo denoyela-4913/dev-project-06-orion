@@ -2,7 +2,7 @@
    <img src="./front/src/favicon.png" width="192px" />
 </p>
 
-# MicroCRM : projet Orion, Option B (mettre en œuvre une démarche DevOps)
+# MicroCRM : projet Orion (mettre en œuvre une démarche DevOps)
 
 MicroCRM est une application de démonstration, socle de la mission d'intégration et de déploiement continus.
 
