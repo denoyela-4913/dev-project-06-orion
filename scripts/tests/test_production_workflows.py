@@ -43,7 +43,7 @@ class ProductionWorkflowsTest(unittest.TestCase):
     def test_eks_seulement_sur_demande_ec2_sinon(self):
         # La bascule est un réglage du dépôt, pas une fusion : sans lui, la production reste l'instance EC2.
         choix = ("PRODUCTION_SCRIPT: ${{ vars.PRODUCTION_CIBLE == 'eks' && 'scripts/aws/eks_aws.sh' "
-                 "|| 'scripts/aws/production_aws.sh' }}")
+                 "|| 'scripts/aws/ec2_production.sh' }}")
         for name in ("promote.yml", "production-aws-stop.yml"):
             with self.subTest(workflow=name):
                 text = code(name)

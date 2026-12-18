@@ -41,8 +41,8 @@ scripts/aws/elk_aws.sh kibana production
   (`deploy/terraform/elk/<environnement>.tfstate`) : lancer toutes les commandes depuis le même clone.
 
 **Ancien chemin EC2** ([`DEPLOIEMENT_AWS.md`](DEPLOIEMENT_AWS.md#ancien-chemin--instance-ec2)) : créer d'abord
-l'application avec `scripts/aws/staging_aws.sh create`, puis les mêmes commandes `elk_aws.sh ... staging` ;
-`scripts/aws/staging_aws.sh test` produit un peu de trafic.
+l'application avec `scripts/aws/ec2_staging.sh create`, puis les mêmes commandes `elk_aws.sh ... staging` ;
+`scripts/aws/ec2_staging.sh test` produit un peu de trafic.
 
 ## Récupérer les résultats
 

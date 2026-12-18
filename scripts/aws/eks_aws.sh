@@ -197,7 +197,7 @@ cmd_start() {
   if [[ $environment == production ]]; then
     # Les deux productions partagent l'échéance et la copie de session : jamais les deux à la fois.
     [[ -z "$(ec2_production)" ]] ||
-      fail "la production EC2 tourne encore : « scripts/aws/production_aws.sh stop » d'abord"
+      fail "la production EC2 tourne encore : « scripts/aws/ec2_production.sh stop » d'abord"
     check_staging "$version"
   fi
   pair=$(digests "$version")

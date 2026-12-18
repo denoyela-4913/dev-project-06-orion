@@ -3,23 +3,23 @@
 # la copie sessions/derniere.dump du seau permanent (deploy/terraform/aws-production-base).
 # Fonctionnement: `start` crée la machine (deploy/terraform/aws-production), la configure avec Ansible, restaure la
 # dernière session et fixe l'échéance ; pendant une session, il met seulement à niveau (`microcrm deploy`). `stop`
-# sauvegarde, puis détruit la machine. Les identifiants, l'accès à l'instance et le tunnel sont ceux de staging_aws.sh.
+# sauvegarde, puis détruit la machine. Les identifiants, l'accès à l'instance et le tunnel sont ceux de ec2_staging.sh.
 # Usage (depuis la racine du dépôt, après `aws login`) :
-#   scripts/aws/production_aws.sh plan                  montre ce qui serait créé ; ne crée rien
-#   scripts/aws/production_aws.sh start [version]       ouvre une session (défaut : la version « Latest »)
-#   scripts/aws/production_aws.sh stop                  sauvegarde puis détruit ; --sans-sauvegarde si la session ne
+#   scripts/aws/ec2_production.sh plan                  montre ce qui serait créé ; ne crée rien
+#   scripts/aws/ec2_production.sh start [version]       ouvre une session (défaut : la version « Latest »)
+#   scripts/aws/ec2_production.sh stop                  sauvegarde puis détruit ; --sans-sauvegarde si la session ne
 #                                                       s'est jamais ouverte (la dernière copie n'est pas touchée)
-#   scripts/aws/production_aws.sh expire                comme stop, seulement si l'échéance est passée
-#   scripts/aws/production_aws.sh abandon               après une ouverture ratée : détruit si la session ne s'est
+#   scripts/aws/ec2_production.sh expire                comme stop, seulement si l'échéance est passée
+#   scripts/aws/ec2_production.sh abandon               après une ouverture ratée : détruit si la session ne s'est
 #                                                       jamais ouverte, ne touche à rien sinon
-#   scripts/aws/production_aws.sh extend <heures>       reporte l'échéance à maintenant + <heures>
-#   scripts/aws/production_aws.sh status                machine et échéance
+#   scripts/aws/ec2_production.sh extend <heures>       reporte l'échéance à maintenant + <heures>
+#   scripts/aws/ec2_production.sh status                machine et échéance
 # La machine est FACTURÉE tant que `stop` n'a pas réussi.
 # Paramètres: PRODUCTION_DUREE_HEURES (défaut 24, de 1 à 168) ; SKIP_STAGING_CHECK=1 (depuis un poste seulement) ouvre
 # une version sans cycle staging-aws réussi ; AWS_PROFILE.
 # Préalables, une fois : aws-production-base appliqué, rôle et plafond de production créés (docs/DEPLOIEMENT_AWS.md).
-# shellcheck source=aws/staging_aws.sh
-. "$(dirname "${BASH_SOURCE[0]}")/staging_aws.sh"
+# shellcheck source=aws/ec2_staging.sh
+. "$(dirname "${BASH_SOURCE[0]}")/ec2_staging.sh"
 
 # --- La production plutôt que le staging ----------------------------------------------------------------------------
 name=microcrm

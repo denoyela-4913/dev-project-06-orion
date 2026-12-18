@@ -3,12 +3,12 @@
 # production, y écrire une donnée, la mettre à niveau avec `microcrm deploy`, vérifier que tout répond et que la
 # donnée est toujours là, puis tout détruire.
 # Usage (depuis la racine du dépôt, après `aws login`) :
-#   scripts/aws/staging_aws.sh all       tout le cycle ; détruit à la fin, même après un échec (KEEP=1 pour garder)
-#   scripts/aws/staging_aws.sh plan      montre ce qui serait créé ; ne crée rien
-#   scripts/aws/staging_aws.sh create    crée le staging avec la version de départ
-#   scripts/aws/staging_aws.sh test      test de santé à travers un tunnel
-#   scripts/aws/staging_aws.sh upgrade   écrit une donnée, met à niveau, vérifie les images, reteste et la donnée
-#   scripts/aws/staging_aws.sh destroy   détruit tout et vérifie qu'il ne reste rien
+#   scripts/aws/ec2_staging.sh all       tout le cycle ; détruit à la fin, même après un échec (KEEP=1 pour garder)
+#   scripts/aws/ec2_staging.sh plan      montre ce qui serait créé ; ne crée rien
+#   scripts/aws/ec2_staging.sh create    crée le staging avec la version de départ
+#   scripts/aws/ec2_staging.sh test      test de santé à travers un tunnel
+#   scripts/aws/ec2_staging.sh upgrade   écrit une donnée, met à niveau, vérifie les images, reteste et la donnée
+#   scripts/aws/ec2_staging.sh destroy   détruit tout et vérifie qu'il ne reste rien
 # L'instance est FACTURÉE tant que `destroy` n'a pas réussi.
 # Paramètres: FROM_VERSION (défaut : la version « Latest » des releases), TO_VERSION (défaut : la release la plus
 # récente, pré-version comprise), ALERT_EMAIL (sinon : alert_email de deploy/terraform/aws/terraform.tfvars),
@@ -363,7 +363,7 @@ cmd_destroy() {
   log "OK: plus aucune ressource du staging"
 }
 
-# Statut posé sur le commit de la version : production_aws.sh n'ouvre que les versions qui l'ont.
+# Statut posé sur le commit de la version : ec2_production.sh n'ouvre que les versions qui l'ont.
 record_success() {
   local sha
   if ! sha=$(github api "repos/{owner}/{repo}/commits/$to" --jq .sha) ||
@@ -430,5 +430,5 @@ main() {
   "cmd_$command"
 }
 
-# Rien n'est lancé quand le fichier est sourcé (tests : scripts/tests/test_staging_aws.py).
+# Rien n'est lancé quand le fichier est sourcé (tests : scripts/tests/test_ec2_staging.py).
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then main "$@"; fi

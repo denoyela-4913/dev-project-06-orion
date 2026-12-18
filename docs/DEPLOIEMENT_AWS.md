@@ -51,9 +51,9 @@ Depuis un poste (mêmes gestes, après `aws login`) : `scripts/aws/eks_aws.sh <s
 l'instance EC2 :
 
 ```bash
-scripts/aws/production_aws.sh start            # version « Latest » ; SKIP_STAGING_CHECK=1 pour une version non répétée
-scripts/aws/production_aws.sh status
-scripts/aws/production_aws.sh stop             # sauvegarde puis détruit
+scripts/aws/ec2_production.sh start            # version « Latest » ; SKIP_STAGING_CHECK=1 pour une version non répétée
+scripts/aws/ec2_production.sh status
+scripts/aws/ec2_production.sh stop             # sauvegarde puis détruit
 scripts/essais/essai_sauvegarde.sh                    # sauvegarde et restauration, sans AWS (Docker)
 ```
 
@@ -88,7 +88,7 @@ avec le secret `AWS_ROLE_ARN` (`terraform output -state=production.tfstate -raw 
 | Cible | variable de dépôt `PRODUCTION_CIBLE=eks`. À changer sans session ouverte |
 | Cluster | `deploy/terraform/aws-eks` : 2 nœuds `c7i-flex.large`, aucune règle entrante sur les nœuds |
 | Application | `deploy/terraform/stacks/aws/eks-application` : même module que le poste et la CI, volumes EBS chiffrés |
-| Session | `scripts/aws/eks_aws.sh` (mêmes commandes que `production_aws.sh`), 8 h par défaut |
+| Session | `scripts/aws/eks_aws.sh` (mêmes commandes que `ec2_production.sh`), 8 h par défaut |
 | Coût | plan de contrôle 0,10 USD/h, plus les deux nœuds, leurs disques et leurs adresses |
 | Accès | `aws eks update-kubeconfig --name microcrm`, puis `kubectl port-forward` ; ni Ingress ni répartiteur |
 
@@ -251,7 +251,7 @@ CI : le cycle lancé avec lui échoue sur le poste, avant tout push. Il n'essaie
    aws configure set region eu-north-1 --profile microcrm-essai
    ```
 
-3. Lancer : `AWS_PROFILE=microcrm-essai scripts/aws/staging_aws.sh all`. La session du rôle dure 1 h au plus.
+3. Lancer : `AWS_PROFILE=microcrm-essai scripts/aws/ec2_staging.sh all`. La session du rôle dure 1 h au plus.
 
 ## Journaux dans ELK
 
@@ -329,15 +329,15 @@ attente de suppression », sans être facturée.
 
 ### Staging EC2 à la main (essais d'ELK)
 
-`scripts/aws/staging_aws.sh` rejoue sur AWS, avec une instance EC2 et Docker Compose, le passage d'une version à la suivante,
+`scripts/aws/ec2_staging.sh` rejoue sur AWS, avec une instance EC2 et Docker Compose, le passage d'une version à la suivante,
 puis détruit tout. **La CI ne le lance plus** (la répétition de la production est sur EKS, plus haut) ; il sert aux essais d'ELK
 sur EC2 (`docs/ELK_AWS.md`) :
 
 ```bash
 aws login
 scripts/aws/install_ansible.sh                  # une fois
-scripts/aws/staging_aws.sh plan                # ce qui serait créé ; ne crée rien
-scripts/aws/staging_aws.sh all                 # tout le cycle (KEEP=1 pour garder le staging)
+scripts/aws/ec2_staging.sh plan                # ce qui serait créé ; ne crée rien
+scripts/aws/ec2_staging.sh all                 # tout le cycle (KEEP=1 pour garder le staging)
 ```
 
 Étape par étape : `create`, `test`, `upgrade`, puis **`destroy`** (l'instance est facturée jusque-là).
