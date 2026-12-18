@@ -34,10 +34,11 @@ class ElkAws(unittest.TestCase):
             (folder / name).write_text(content)
             (folder / name).chmod(0o755)
         # Copie du script : il cherche l'état Terraform à côté de lui, et le test en écrit un faux.
-        for sub_folder in ("scripts/aws", "deploy/terraform/elk", "deploy/ansible"):
+        for sub_folder in ("scripts/aws", "scripts/lib", "deploy/terraform/elk", "deploy/ansible"):
             (folder / "depot" / sub_folder).mkdir(parents=True)
         for name in ("elk_aws.sh", "env_credentials.sh"):
             shutil.copy(SCRIPT.parent / name, folder / "depot" / "scripts" / "aws" / name)
+        shutil.copy(SCRIPT.parent.parent / "lib" / "lib_aws.sh", folder / "depot" / "scripts" / "lib" / "lib_aws.sh")
         self.script = folder / "depot" / "scripts" / "aws" / "elk_aws.sh"
 
     def attach(self, environment="staging"):

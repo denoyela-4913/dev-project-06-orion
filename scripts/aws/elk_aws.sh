@@ -25,6 +25,8 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/lib_aws.sh
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/lib_aws.sh" # log, fail, region
 tf_dir="$root/deploy/terraform/elk"
 command=${1:-}
 environment=${2:-}
@@ -45,7 +47,6 @@ fi
 [[ -z "$option" || ("$option" == --application && "$command" =~ ^(plan|create)$) ]] || usage
 name=microcrm-elk-$environment
 state="$tf_dir/$environment.tfstate" # ignoré par git ; sans lui, Terraform ne sait plus quoi détruire
-region=eu-north-1
 venv=${ANSIBLE_VENV:-$HOME/.cache/orion-ansible}
 application=microcrm
 eks_cluster=microcrm # cluster EKS du même environnement (scripts/aws/eks_aws.sh)
@@ -55,12 +56,6 @@ if [[ "$environment" == staging ]]; then
 fi
 application=${APP_STACK:-$application}
 [[ "$application" =~ ^[a-z0-9-]+$ ]] || usage
-
-log() { echo "[$(date +%H:%M:%S)] $*"; }
-fail() {
-  log "ÉCHEC: $*" >&2
-  exit 1
-}
 
 # Terraform ne lit pas la session `aws login` : il reçoit des identifiants temporaires, dans un sous-shell pour que
 # l'environnement du script n'en garde rien. Ansible, lui, lit la session, qui se renouvelle : une installation peut

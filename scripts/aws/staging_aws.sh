@@ -20,31 +20,17 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/lib_aws.sh
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/lib_aws.sh"
 tf_dir="$root/deploy/terraform/aws"
 name=microcrm-staging
-region=eu-north-1
 port=4444 # 4443 est pris par le tunnel de production et par le Compose staging du poste
 state="$tf_dir/staging.tfstate" # ignoré par git (*.tfstate) ; sans lui, Terraform ne sait plus quoi détruire
 url="https://localhost:$port"
 tunnel_pid=""
 from="" to="" from_front="" from_back="" to_front="" to_back="" repository="" # remplis par resolve_versions
-current_step=préparation
-journal="" detail=/dev/null # fichiers de traces, ouverts par open_journal
-profile=${AWS_PROFILE:-} # profil choisi par la personne qui lance (rôle d'essai, par exemple), s'il y en a un
 login_max_hours=${LOGIN_MAX_HOURS:-12} # durée maximale d'une session `aws login`
 cycle_minutes=45 # marge pour un cycle complet (environ 30 minutes), à ne pas entamer
-
-# --- Traces --------------------------------------------------------------------------------------------------------
-log() { echo "[$(date +%H:%M:%S)] $*"; }
-step() {
-  current_step=$*
-  echo
-  log "=== $* ==="
-}
-fail() {
-  log "ÉCHEC: $*" >&2
-  exit 1
-}
 
 # --- Préparation ---------------------------------------------------------------------------------------------------
 # Les identifiants de `aws login` durent 15 minutes : ils sont rechargés avant chaque étape. Le script d'aide retire
@@ -106,32 +92,6 @@ check_tools() {
   for tool in aws terraform gh curl session-manager-plugin; do
     command -v "$tool" >/dev/null || fail "outil absent : $tool"
   done
-}
-
-# github <arguments de gh> : délai et nouveaux essais. Sans eux, une connexion coupée a bloqué un cycle 16 minutes,
-# instance allumée.
-github() {
-  local attempt answer
-  for attempt in 1 2 3; do
-    if answer=$(timeout 30 gh "$@"); then
-      echo "$answer"
-      return 0
-    fi
-    log "GitHub ne répond pas (essai $attempt/3)" >&2
-    sleep 5
-  done
-  return 1
-}
-
-# Les empreintes sont celles que la CI a jointes à la release : on déploie exactement ce qui a été testé.
-# digests <version> : écrit « <empreinte front> <empreinte back> ».
-digests() {
-  local content front back
-  content=$(github release download "$1" --pattern images-digests.env -O -) || fail "pas d'empreintes pour la version $1"
-  front=$(sed -n 's/^front=//p' <<<"$content")
-  back=$(sed -n 's/^back=//p' <<<"$content")
-  [[ "$front" == sha256:* && "$back" == sha256:* ]] || fail "empreintes illisibles pour la version $1"
-  echo "$front $back"
 }
 
 # Tout ce que GitHub doit fournir est lu en une fois, avant de créer quoi que ce soit : le cycle n'en dépend plus ensuite.
@@ -453,27 +413,6 @@ cmd_all() {
   cmd_create
   cmd_test
   cmd_upgrade
-}
-
-# Tout ce qui s'affiche est gardé dans un journal (dossier ignoré par git), numéro de compte AWS masqué.
-open_journal() {
-  local base
-  mkdir -p "$root/logs/staging-aws"
-  base="$root/logs/staging-aws/$(date -u +%Y%m%dT%H%M%SZ)-$1"
-  journal="$base.log"
-  detail="$base.terraform.log"
-  # `trap '' INT` sur CHACUN des deux : au Ctrl+C, l'écriture du journal doit survivre, sinon la destruction qui suit
-  # meurt avec elle (tube cassé) et l'instance reste facturée.
-  exec > >(
-    (
-      trap '' INT TERM
-      exec sed -u -E 's/\b[0-9]{12}\b/<compte>/g'
-    ) | (
-      trap '' INT TERM
-      exec tee -a "$journal"
-    )
-  ) 2>&1
-  log "journal : $journal"
 }
 
 main() {
