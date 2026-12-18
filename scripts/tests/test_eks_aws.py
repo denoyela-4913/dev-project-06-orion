@@ -113,7 +113,7 @@ class EksAwsTest(unittest.TestCase):
     def test_production_ec2_allumee_refuse_l_ouverture(self):
         result = self.run_code("CLUSTER=; DEADLINE=; EC2=i-exemple; cmd_start v1.2.3")
         self.assert_refused(result, "TERRAFORM", "ECHEANCE")
-        self.assertIn("production_aws.sh stop", result.stdout + result.stderr)
+        self.assertIn("ec2_production.sh stop", result.stdout + result.stderr)
 
     def test_version_non_validee_par_le_staging_est_refusee(self):
         result = self.run_code("CLUSTER=; STAGING=; cmd_start v1.2.3")

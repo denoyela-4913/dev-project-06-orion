@@ -42,7 +42,7 @@ jobs:
       AWS_ROLE_SESSION_SECONDS: ${{ vars.AWS_ROLE_SESSION_SECONDS }}
       # PRODUCTION_CIBLE (variable de dépôt) : « eks » pour le cluster, sinon l'instance EC2. À ne changer qu'avec aucune
       # session ouverte : l'arrêt automatique ne regarde que la cible choisie.
-      PRODUCTION_SCRIPT: ${{ vars.PRODUCTION_CIBLE == 'eks' && 'scripts/aws/eks_aws.sh' || 'scripts/aws/production_aws.sh' }}
+      PRODUCTION_SCRIPT: ${{ vars.PRODUCTION_CIBLE == 'eks' && 'scripts/aws/eks_aws.sh' || 'scripts/aws/ec2_production.sh' }}
       # EKS : administrateur à inscrire sur le cluster que la CI crée (facultatif ; secret, il contient le numéro de compte).
       EKS_ADMIN_ARN: ${{ secrets.EKS_ADMIN_ARN }}
       # Passés par l'environnement, jamais écrits dans la commande : une saisie ne doit pas être interprétée.

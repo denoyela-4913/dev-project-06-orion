@@ -1,4 +1,4 @@
-"""Garde-fous de scripts/aws/staging_aws.sh, sans compte AWS : usage, refus de vider un compartiment étranger, échec d'une
+"""Garde-fous de scripts/aws/ec2_staging.sh, sans compte AWS : usage, refus de vider un compartiment étranger, échec d'une
 lecture d'empreintes, images en service différentes de la version attendue."""
 
 import base64
@@ -11,7 +11,7 @@ import time
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent.parent / "aws" / "staging_aws.sh"
+SCRIPT = Path(__file__).resolve().parent.parent / "aws" / "ec2_staging.sh"
 
 
 def run(code):

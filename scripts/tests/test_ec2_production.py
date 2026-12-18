@@ -1,4 +1,4 @@
-"""Garde-fous de scripts/aws/production_aws.sh (production AWS éphémère), sans compte AWS : le script est sourcé et ses
+"""Garde-fous de scripts/aws/ec2_production.sh (production AWS éphémère), sans compte AWS : le script est sourcé et ses
 accès (aws, GitHub, SSM, Terraform) sont remplacés par des fonctions qui notent leurs appels."""
 
 import os
@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent.parent / "aws" / "production_aws.sh"
+SCRIPT = Path(__file__).resolve().parent.parent / "aws" / "ec2_production.sh"
 
 # Par défaut : une machine en marche, une session ouverte jusqu'en 2286, pas d'ELK.
 FAKES = """
