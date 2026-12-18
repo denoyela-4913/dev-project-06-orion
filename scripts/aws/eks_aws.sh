@@ -4,15 +4,16 @@
 # Fonctionnement: `start` crée le cluster (deploy/terraform/aws-eks), y installe l'application (stacks/aws/eks-application), reprend la
 # dernière session et fixe l'échéance ; pendant une session, il sauvegarde puis met à niveau par
 # scripts/deploy/deploy.sh, qui revient en arrière si la version ne répond pas. `stop` sauvegarde, détruit
-# l'application (et ses volumes), puis le cluster. Échéance, contrôles et empreintes sont ceux de production_aws.sh.
+# l'application (et ses volumes), puis le cluster. Échéance, contrôles et empreintes sont ceux de scripts/lib/lib_aws.sh,
+# commune à toutes les cibles : ce script ne charge aucun code d'EC2.
 # Usage (depuis la racine du dépôt, après `aws login`) :
 #   scripts/aws/eks_aws.sh <plan|start [version]|stop [--sans-sauvegarde]|expire|abandon|extend <heures>|status>
 # Le cluster est FACTURÉ tant que `stop` n'a pas réussi. Rollback à la main, session ouverte :
 #   aws eks update-kubeconfig --region eu-north-1 --name microcrm && scripts/deploy/rollback.sh microcrm-production
 # Paramètres: EKS_ENV (production par défaut, ou staging) ; PRODUCTION_DUREE_HEURES (défaut 8, de 1 à 168) ;
 # EKS_ADMIN_ARN (administrateur à inscrire quand c'est la CI qui crée le cluster) ; SKIP_STAGING_CHECK=1 ; AWS_PROFILE.
-# shellcheck source=aws/production_aws.sh
-. "$(dirname "${BASH_SOURCE[0]}")/production_aws.sh"
+# shellcheck source=../lib/lib_aws.sh
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/lib_aws.sh"
 
 environment=${EKS_ENV:-production}
 case $environment in
@@ -54,7 +55,7 @@ check_tools() {
 
 # --- AWS, cluster et Terraform -------------------------------------------------------------------------------------
 cluster() { aws eks list-clusters --region "$region" --query "clusters[?@=='$name']" --output text; }
-# Les commandes expire, abandon, extend et status de production_aws.sh demandent « la machine » : ici, le cluster.
+# Les commandes expire, abandon, extend et status de lib_aws.sh demandent « la machine » : ici, le cluster.
 instance() { cluster; }
 
 ec2_production() {
@@ -255,4 +256,20 @@ cmd_stop() {
   log "OK: plus de cluster ni de volume (les sauvegardes restent)"
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then production_main "$@"; fi
+main() {
+  local command=${1:-}
+  case $command in
+    plan | start | stop | expire | abandon | extend | status) ;;
+    *)
+      echo "Usage: $0 <plan|start [version]|stop [--sans-sauvegarde]|expire|abandon|extend <heures>|status>" >&2
+      exit 2
+      ;;
+  esac
+  shift
+  check_tools
+  open_detail "$command"
+  "cmd_$command" "$@"
+}
+
+# Rien n'est lancé quand le fichier est sourcé (tests ; staging_eks.sh, qui a son propre main).
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then main "$@"; fi
