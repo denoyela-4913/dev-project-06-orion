@@ -158,9 +158,10 @@ seul dossier, et va dans `lib/` s'il est partagé.
 | `aws/list_instances.sh` | instances EC2 d'une région | `running\|stopped\|all` ; `AWS_REGION` |
 | `aws/get_ubuntu_ami.sh`, `aws/list_free_tier_types.sh`, `aws/show_region.sh` | image Ubuntu, types gratuits, région en service | aucun ; `AWS_REGION` |
 | `aws/staging_eks.sh` | répéter la mise en production sur un cluster EKS jetable et poser le statut `staging-aws` (**facturé**, une trentaine de minutes) | `all [version]\|plan\|destroy` ; `TO_VERSION`, `KEEP=1` |
-| `aws/ec2_staging.sh` | staging AWS sur EC2, à la main (essais d'ELK ; **facturé**) | `plan\|create\|test\|upgrade\|destroy\|all` ; `FROM_VERSION`, `TO_VERSION`, `ALERT_EMAIL`, `KEEP=1` |
+| `aws/ec2_staging.sh` | staging AWS sur une instance EC2, à la main (essais d'ELK ; **facturé**) | `plan\|create\|test\|upgrade\|destroy\|all` ; `FROM_VERSION`, `TO_VERSION`, `ALERT_EMAIL`, `KEEP=1` |
 | `aws/elk_aws.sh` | machine ELK sur AWS : créer, vérifier, sauvegarder les données, détruire (**facturé**) | `plan\|create\|verify\|report\|export\|import\|destroy <staging\|production>` |
-| `aws/ec2_production.sh` | session de la production AWS : ouvrir, arrêter, prolonger (**facturé**) | `plan\|start [version]\|stop\|expire\|abandon\|extend <h>\|status` ; `PRODUCTION_DUREE_HEURES`, `SKIP_STAGING_CHECK=1` |
+| `aws/eks_aws.sh` | session de la production (ou du staging) sur EKS : ouvrir, arrêter, prolonger (**facturé**, `lib_aws.sh`) | `plan\|start [version]\|stop\|expire\|abandon\|extend <h>\|status` ; `EKS_ENV=staging`, `PRODUCTION_DUREE_HEURES`, `SKIP_STAGING_CHECK=1` |
+| `aws/ec2_production.sh` | session de la production AWS sur une instance EC2 (ancienne cible) : ouvrir, arrêter, prolonger (**facturé**, `lib_aws.sh`) | `plan\|start [version]\|stop\|expire\|abandon\|extend <h>\|status` ; `PRODUCTION_DUREE_HEURES`, `SKIP_STAGING_CHECK=1` |
 | `essais/essai_sauvegarde.sh` | sauvegarde et restauration de session sans AWS, avec la vraie application | `[version]` ; `HTTPS_PORT`, `HTTP_PORT` |
 | `aws/configure_app.sh` | installer l'application sur l'instance AWS avec Ansible | `<empreinte front> <empreinte back> [options]` ; `TF_STATE`, `IMAGE_PREFIX` |
 | `aws/install_ansible.sh` | Ansible et ses collections aux versions du dépôt, à part du système | aucun ; `ANSIBLE_VENV` |

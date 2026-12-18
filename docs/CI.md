@@ -13,8 +13,10 @@ commande et les logiciels requis sont dans le README, [« Tester la CI à la mai
 | `production-aws-stop.yml` | toutes les heures, ou à la main | `scripts/aws/eks_aws.sh` (ou `ec2_production.sh`) | production EKS (ou EC2) | arrête la facture |
 
 La variable de dépôt `PRODUCTION_CIBLE` choisit : `eks`, sinon EC2. `ec2_staging.sh` (staging EC2) n'est lancé par aucun
-workflow, mais les scripts EKS **chargent** ses fonctions, ne pas le supprimer : `staging_eks.sh` charge `eks_aws.sh`,
-qui charge `ec2_production.sh`, qui charge `ec2_staging.sh`.
+workflow. Ce que les scripts de session ont en commun (traces, GitHub, empreintes, échéance dans S3, commandes `expire`,
+`abandon`, `extend` et `status`) est dans `scripts/lib/lib_aws.sh`, que chacun charge : les scripts EKS (`eks_aws.sh`,
+puis `staging_eks.sh`) ne chargent aucun code d'EC2, et `ec2_production.sh` charge `ec2_staging.sh` pour le tunnel,
+Ansible et Terraform d'EC2.
 
 ## Workflow « CI » (`.github/workflows/ci.yml`)
 
