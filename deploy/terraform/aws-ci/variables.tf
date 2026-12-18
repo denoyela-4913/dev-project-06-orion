@@ -5,7 +5,7 @@ variable "region" {
 }
 
 variable "name" {
-  description = "Préfixe des ressources du staging que le rôle a le droit de gérer (celui de scripts/aws/staging_aws.sh)."
+  description = "Préfixe des ressources du staging que le rôle a le droit de gérer (celui de scripts/aws/ec2_staging.sh)."
   type        = string
   default     = "microcrm-staging"
 }

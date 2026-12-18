@@ -1,6 +1,6 @@
 # La pile jetable de la production AWS : la même que celle du staging et de l'essai (deploy/terraform/aws), avec le seau et
 # les alertes permanents de deploy/terraform/aws-production-base, et l'état dans S3 : la machine est détruite par un autre
-# job que celui qui l'a créée. Pilotée par scripts/aws/production_aws.sh, qui donne le seau d'état à `init` :
+# job que celui qui l'a créée. Pilotée par scripts/aws/ec2_production.sh, qui donne le seau d'état à `init` :
 #   terraform init -backend-config="bucket=<state_bucket>" -backend-config="region=<région>"
 terraform {
   required_version = "~> 1.17"

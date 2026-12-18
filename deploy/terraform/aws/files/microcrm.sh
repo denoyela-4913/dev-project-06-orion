@@ -115,7 +115,7 @@ check_expiry() {
   deadline=$(aws s3 cp --only-show-errors "s3://$BUCKET/sessions/echeance" - 2>/dev/null) || return 0
   if [[ ! "$deadline" =~ ^[0-9]+$ ]] || (($(date +%s) > deadline)); then
     aws sns publish --topic-arn "$ALERT_TOPIC" --subject "MicroCRM : production à arrêter" \
-      --message "La production AWS a dépassé son échéance et reste facturée : scripts/aws/production_aws.sh stop" >/dev/null
+      --message "La production AWS a dépassé son échéance et reste facturée : scripts/aws/ec2_production.sh stop" >/dev/null
     echo "Échéance dépassée : alerte envoyée."
   fi
 }

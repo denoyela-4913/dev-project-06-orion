@@ -19,7 +19,7 @@ terraform {
 }
 
 # Aucun identifiant ici : le fournisseur lit le profil de l'AWS CLI (AWS_PROFILE) ou les variables d'environnement.
-# « -eks » : production_aws.sh cherche sa machine et son réseau par Projet=microcrm, ils ne doivent pas se confondre.
+# « -eks » : ec2_production.sh cherche sa machine et son réseau par Projet=microcrm, ils ne doivent pas se confondre.
 provider "aws" {
   region = var.region
 

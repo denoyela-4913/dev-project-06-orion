@@ -1,5 +1,5 @@
 # --- Second rôle : lecture seule, pour les PR -----------------------------------------------------------------------------
-# Une PR qui change deploy/** lance `staging_aws.sh plan` : il montre ce qui serait créé et ne crée rien. Le code de la PR
+# Une PR qui change deploy/** lance `ec2_staging.sh plan` : il montre ce qui serait créé et ne crée rien. Le code de la PR
 # s'exécute avec ce rôle, donc il ne reçoit que ce que `plan` lit sur un état vide : zones de disponibilité, image Ubuntu,
 # identité. Aucune écriture, aucun accès au compartiment, aux instances ni à Session Manager. Environnement distinct, sans
 # relecteur obligatoire (rien de facturé) ; le rôle du cycle complet reste derrière l'environnement `staging-aws`.
