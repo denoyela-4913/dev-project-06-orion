@@ -1,4 +1,5 @@
 # shellcheck shell=bash
+# shellcheck disable=SC2034,SC2154 # variables partagées avec le script qui charge la bibliothèque : ShellCheck la lit seule
 # Ce que les scripts de session AWS ont en commun, que la cible soit une instance EC2 (ec2_staging.sh, ec2_production.sh)
 # ou un cluster EKS (eks_aws.sh, staging_eks.sh) : traces, GitHub, empreintes des images, échéance de la session dans S3.
 # À inclure avec `.`, pas à exécuter. Rien n'est lancé au chargement (les tests le chargent seul).
