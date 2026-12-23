@@ -72,7 +72,7 @@ jobs:
           echo "53f51fcc67314a4bf85888a38a3967cd41f8d0f28a60a9469a63acf935ba713e  /tmp/ssm-plugin.deb" | sha256sum --check
           sudo dpkg -i /tmp/ssm-plugin.deb
       - id: aws
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
           # Le dépôt est public, et le nom des seaux et les ARN contiennent le numéro de compte.
